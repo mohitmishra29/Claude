@@ -1,0 +1,180 @@
+{%- comment -%}
+  Vettofit collection hero — sections/vf-collection-hero.liquid
+  From "Vettofit Collection Page Guidelines — Quirky, On-Brand" (The Photobomb Shop).
+
+  Title (the collection's own title; "The shop" on /collections/all), one intro line,
+  the teal Signal Line that draws itself under the title (450ms, then stays),
+  and a results count with a wink: "2 products. Zero filler." (plain once there are 10+).
+  Optional close-cropped real-pet photo on the right (desktop only).
+
+  Intro line comes from the collection metafield vf.collection_intro (one per collection),
+  then the collection description, then the "All products" line below.
+  The count follows the product grid's filters live (event vf:collection:count).
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign is_all = false
+  if collection == blank or collection.handle == 'all'
+    assign is_all = true
+  endif
+
+  assign title = collection.title
+  if is_all and ss.all_title != blank
+    assign title = ss.all_title
+  endif
+  if title == blank
+    assign title = ss.all_title | default: 'The shop'
+  endif
+
+  assign intro = collection.metafields.vf.collection_intro.value
+  if intro == blank and is_all
+    assign intro = ss.all_intro
+  endif
+  if intro == blank
+    assign intro = collection.description | strip_html | strip | truncatewords: 28
+  endif
+
+  assign count = collection.products_count | default: 0
+  assign count_num = count | append: ''
+  if count == 1
+    assign count_text = ss.count_one
+  elsif ss.witty_count and count < 10 and count > 0
+    assign count_text = ss.count_witty | replace: '[count]', count_num
+  else
+    assign count_text = ss.count_plain | replace: '[count]', count_num
+  endif
+-%}
+
+<vf-collection-hero
+  id="vf-ch-{{ section.id }}"
+  class="vf-ch vf-scheme--{{ ss.color_scheme }} vf-ch--pt-{{ ss.space_top }} vf-ch--pb-{{ ss.space_bottom }}{% if ss.photo != blank %} has-photo{% endif %}"
+  data-witty="{% if ss.witty_count %}{{ ss.count_witty | escape }}{% endif %}"
+  data-plain="{{ ss.count_plain | escape }}"
+  data-one="{{ ss.count_one | escape }}"
+>
+  <div class="vf-ch__inner">
+    <div class="vf-ch__words">
+      <h1 class="vf-ch__title">{{ title | escape }}</h1>
+      {%- if ss.show_line -%}<span class="vf-ch__line" aria-hidden="true"></span>{%- endif -%}
+      {%- if intro != blank -%}<p class="vf-ch__intro">{{ intro }}</p>{%- endif -%}
+      {%- if ss.show_count -%}<p class="vf-ch__count" data-count role="status" aria-live="polite">{{ count_text }}</p>{%- endif -%}
+    </div>
+    {%- if ss.photo != blank -%}
+      <div class="vf-ch__photo">
+        {{ ss.photo | image_url: width: 1200 | image_tag: widths: '480, 720, 960, 1200', sizes: '(min-width: 990px) 34vw, 1px', loading: 'eager', fetchpriority: 'high', alt: ss.photo.alt | default: '' }}
+      </div>
+    {%- endif -%}
+  </div>
+</vf-collection-hero>
+
+{%- capture s -%}#vf-ch-{{ section.id }}{%- endcapture -%}
+{% style %}
+  {{ s }}.vf-scheme--chalk  { --h-bg: var(--vf-chalk, #F7F5EF); --h-fg: var(--vf-carbon, #111111); --h-muted: rgba(17,17,17,.66); }
+  {{ s }}.vf-scheme--white  { --h-bg: var(--vf-white, #FFFFFF); --h-fg: var(--vf-carbon, #111111); --h-muted: rgba(17,17,17,.66); }
+  {{ s }}.vf-scheme--carbon { --h-bg: var(--vf-carbon, #111111); --h-fg: var(--vf-chalk, #F7F5EF); --h-muted: rgba(247,245,239,.72); }
+  {{ s }}.vf-scheme--plum   { --h-bg: var(--vf-plum, #2B1B3A); --h-fg: #FFFFFF; --h-muted: rgba(255,255,255,.74); }
+  {{ s }} {
+    --h-signal: var(--vf-teal, #09D1C7);
+    --h-gutter: 20px;
+    --h-font: var(--vf-font-body, "Inter", var(--font-body-family, system-ui, -apple-system, "Segoe UI", sans-serif));
+    --h-display: var(--vf-font-display, "Inter Display", "Inter", var(--font-heading-family, system-ui, sans-serif));
+    display: block; background: var(--h-bg); color: var(--h-fg); font-family: var(--h-font); letter-spacing: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+  {{ s }} *, {{ s }} *::before, {{ s }} *::after { box-sizing: border-box; }
+  {{ s }}.vf-ch--pt-none { padding-top: 0; } {{ s }}.vf-ch--pt-small { padding-top: 24px; } {{ s }}.vf-ch--pt-medium { padding-top: 40px; } {{ s }}.vf-ch--pt-large { padding-top: 64px; }
+  {{ s }}.vf-ch--pb-none { padding-bottom: 0; } {{ s }}.vf-ch--pb-small { padding-bottom: 16px; } {{ s }}.vf-ch--pb-medium { padding-bottom: 32px; } {{ s }}.vf-ch--pb-large { padding-bottom: 56px; }
+  {{ s }} .vf-ch__inner { max-width: 1440px; margin: 0 auto; padding: 0 var(--h-gutter); display: grid; gap: 32px; align-items: end; }
+  {{ s }} .vf-ch__title {
+    margin: 0; padding: 0; font-family: var(--h-display); font-weight: 800; color: var(--h-fg);
+    font-size: clamp(38px, 10.5vw, 44px); line-height: 1.02; letter-spacing: -0.035em; text-transform: none;
+  }
+  {{ s }} .vf-ch__line {
+    display: block; width: 64px; height: 3px; margin: 14px 0 0; border-radius: 3px; background: var(--h-signal);
+    transform-origin: left center; animation: vf-ch-draw-{{ section.id | replace: '-', '' }} 450ms cubic-bezier(.2,.7,.2,1) 120ms both;
+  }
+  @keyframes vf-ch-draw-{{ section.id | replace: '-', '' }} { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  {{ s }} .vf-ch__intro { margin: 16px 0 0; max-width: 44ch; font-size: 17px; line-height: 1.5; color: var(--h-muted); letter-spacing: 0; text-transform: none; }
+  {{ s }} .vf-ch__count { margin: 12px 0 0; font-size: 14px; font-weight: 600; color: var(--h-fg); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  {{ s }} .vf-ch__photo { display: none; }
+  @media (min-width: 750px) {
+    {{ s }} { --h-gutter: clamp(32px, 5vw, 80px); }
+    {{ s }} .vf-ch__title { font-size: clamp(48px, 5vw, 64px); }
+    {{ s }} .vf-ch__intro { font-size: 19px; }
+  }
+  @media (min-width: 990px) {
+    {{ s }}.has-photo .vf-ch__inner { grid-template-columns: minmax(0, 1fr) minmax(0, 34%); }
+    {{ s }} .vf-ch__photo { display: block; border-radius: 24px; overflow: hidden; aspect-ratio: 4 / 3; max-height: 340px; }
+    {{ s }} .vf-ch__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  }
+  @media (prefers-reduced-motion: reduce) { {{ s }} .vf-ch__line { animation: none; } }
+{% endstyle %}
+
+<script>
+  (function () {
+    if (customElements.get('vf-collection-hero')) return;
+    class VfCollectionHero extends HTMLElement {
+      connectedCallback() {
+        var self = this;
+        this.onCount = function (e) {
+          var el = self.querySelector('[data-count]');
+          var n = e && e.detail ? Number(e.detail.count) : NaN;
+          if (!el || isNaN(n)) return;
+          var t = n === 1 ? self.dataset.one : (self.dataset.witty && n < 10 && n > 0 ? self.dataset.witty : self.dataset.plain);
+          el.textContent = (t || '[count] products').replace('[count]', n);
+        };
+        document.addEventListener('vf:collection:count', this.onCount);
+      }
+      disconnectedCallback() { document.removeEventListener('vf:collection:count', this.onCount); }
+    }
+    customElements.define('vf-collection-hero', VfCollectionHero);
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Vettofit collection hero",
+  "tag": "section",
+  "class": "vf-collection-hero-section",
+  "enabled_on": { "templates": ["collection"] },
+  "settings": [
+    {
+      "type": "select",
+      "id": "color_scheme",
+      "label": "Colour scheme",
+      "options": [
+        { "value": "chalk", "label": "Chalk" },
+        { "value": "white", "label": "White" },
+        { "value": "carbon", "label": "Carbon" },
+        { "value": "plum", "label": "Night Plum" }
+      ],
+      "default": "chalk"
+    },
+    { "type": "paragraph", "content": "Title: each collection's own title (change it in Products → Collections). Intro line: the collection metafield \"vf.collection_intro\", else the collection description. Keep intros under 14 words." },
+    { "type": "header", "content": "All products page (/collections/all)" },
+    { "type": "text", "id": "all_title", "label": "Title", "default": "The shop" },
+    { "type": "text", "id": "all_intro", "label": "Intro line", "default": "Small daily rituals for dogs and cats, explained like a friend would." },
+    { "type": "header", "content": "Details" },
+    { "type": "checkbox", "id": "show_line", "label": "Draw the Signal Line under the title", "default": true },
+    { "type": "checkbox", "id": "show_count", "label": "Show results count", "default": true },
+    { "type": "checkbox", "id": "witty_count", "label": "Witty count (under 10 products)", "info": "Shows \"2 products. Zero filler.\"", "default": true },
+    { "type": "text", "id": "count_witty", "label": "Witty count text", "info": "Keep [count].", "default": "[count] products. Zero filler." },
+    { "type": "text", "id": "count_one", "label": "Count for 1 product", "default": "1 product. Zero filler." },
+    { "type": "text", "id": "count_plain", "label": "Plain count text (10+ products)", "info": "Keep [count].", "default": "[count] products" },
+    { "type": "image_picker", "id": "photo", "label": "Side photo", "info": "Optional. A real pet, cropped close. Desktop only." },
+    { "type": "header", "content": "Spacing" },
+    {
+      "type": "select", "id": "space_top", "label": "Space above",
+      "options": [ { "value": "none", "label": "None" }, { "value": "small", "label": "Small" }, { "value": "medium", "label": "Medium" }, { "value": "large", "label": "Large" } ],
+      "default": "medium"
+    },
+    {
+      "type": "select", "id": "space_bottom", "label": "Space below",
+      "options": [ { "value": "none", "label": "None" }, { "value": "small", "label": "Small" }, { "value": "medium", "label": "Medium" }, { "value": "large", "label": "Large" } ],
+      "default": "small"
+    }
+  ],
+  "presets": [ { "name": "Vettofit collection hero" } ]
+}
+{% endschema %}

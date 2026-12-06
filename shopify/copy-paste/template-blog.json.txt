@@ -1,0 +1,117 @@
+{
+  "sections": {
+    "masthead": {
+      "type": "vf-blog-masthead",
+      "settings": {}
+    },
+    "behaviour": {
+      "type": "vf-behaviour-picker",
+      "blocks": {
+        "behaviour_1": {
+          "type": "behaviour",
+          "settings": {
+            "label": "Scratching nonstop",
+            "tag": "behaviour_scratching",
+            "species": "both",
+            "vet_line": "If the skin is broken, red or smelly, there are bald patches, or the scratching keeps them up at night."
+          }
+        },
+        "behaviour_2": {
+          "type": "behaviour",
+          "settings": {
+            "label": "Ignoring dinner",
+            "tag": "behaviour_not-eating",
+            "species": "both",
+            "vet_line": "If a cat skips food for a day or a dog for two, or sooner with vomiting, diarrhoea or low energy."
+          }
+        },
+        "behaviour_3": {
+          "type": "behaviour",
+          "settings": {
+            "label": "Fur on everything",
+            "tag": "behaviour_shedding",
+            "species": "both",
+            "vet_line": "If you see bald patches, sores or flaky skin, or the shedding comes with scratching."
+          }
+        },
+        "behaviour_4": {
+          "type": "behaviour",
+          "settings": {
+            "label": "Eating grass",
+            "tag": "behaviour_eating-grass",
+            "species": "both",
+            "vet_line": "If it comes with repeated vomiting, a sore belly, or a change in appetite."
+          }
+        },
+        "behaviour_5": {
+          "type": "behaviour",
+          "settings": {
+            "label": "Sleeping all day",
+            "tag": "behaviour_sleeping",
+            "species": "both",
+            "vet_line": "If the extra sleep is new and comes with hiding, not eating, or fast or noisy breathing."
+          }
+        },
+        "behaviour_6": {
+          "type": "behaviour",
+          "settings": {
+            "label": "3am zoomies",
+            "tag": "behaviour_zoomies",
+            "species": "both",
+            "vet_line": "Usually normal. Call if night restlessness is new in an older pet, or comes with crying or confusion."
+          }
+        }
+      },
+      "block_order": [
+        "behaviour_1",
+        "behaviour_2",
+        "behaviour_3",
+        "behaviour_4",
+        "behaviour_5",
+        "behaviour_6"
+      ],
+      "settings": {}
+    },
+    "todays_sniff": {
+      "type": "vf-featured-article",
+      "settings": {}
+    },
+    "myth": {
+      "type": "vf-myth-of-week",
+      "settings": {}
+    },
+    "main": {
+      "type": "vf-article-grid",
+      "blocks": {
+        "maths": {
+          "type": "maths",
+          "settings": {}
+        },
+        "spotlight": {
+          "type": "spotlight",
+          "settings": {
+            "series": "two-minute-rituals",
+            "after_row": 2
+          }
+        }
+      },
+      "block_order": [
+        "maths",
+        "spotlight"
+      ],
+      "settings": {}
+    },
+    "sunday_sniff": {
+      "type": "vf-newsletter",
+      "settings": {}
+    }
+  },
+  "order": [
+    "masthead",
+    "behaviour",
+    "todays_sniff",
+    "myth",
+    "main",
+    "sunday_sniff"
+  ]
+}

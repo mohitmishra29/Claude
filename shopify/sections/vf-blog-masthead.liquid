@@ -1,0 +1,125 @@
+{%- comment -%}
+  Vettofit blog masthead — sections/vf-blog-masthead.liquid
+  "The Sniff Test" from the Vettofit Blog Guidelines.
+  Name in Inter Display with the teal Signal Line drawn under it, one tagline (shorter on phones),
+  and an optional "How we rate evidence" legend for the sniff-o-meter.
+  "Checked by vets." stays off until real vet reviewers are named on articles.
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign tagline = ss.tagline
+  if ss.show_vet_claim and ss.vet_claim != blank
+    assign tagline = tagline | append: ' ' | append: ss.vet_claim
+  endif
+-%}
+
+<div id="vf-bm-{{ section.id }}" class="vf-bm vf-scheme--{{ ss.color_scheme }}">
+  <div class="vf-bm__inner">
+    {%- if ss.eyebrow != blank -%}<p class="vf-bm__eyebrow">{{ ss.eyebrow }}</p>{%- endif -%}
+    {%- if template.name == 'blog' and current_tags == blank -%}
+      <h1 class="vf-bm__title">{{ ss.title | default: blog.title }}</h1>
+    {%- else -%}
+      <p class="vf-bm__title" role="presentation">{{ ss.title | default: blog.title }}</p>
+    {%- endif -%}
+    <span class="vf-bm__line" aria-hidden="true"></span>
+    <p class="vf-bm__tagline">
+      <span class="vf-bm__long">{{ tagline }}</span>
+      <span class="vf-bm__short" aria-hidden="true">{{ ss.tagline_short | default: tagline }}</span>
+    </p>
+    {%- if ss.show_legend -%}
+      <details class="vf-bm__legend">
+        <summary>{{ ss.legend_label }}</summary>
+        <div class="vf-bm__legend-body">
+          <ul role="list">
+            <li><span class="vf-sniff" data-level="3"><span class="vf-sniff__dots" aria-hidden="true"><i></i><i></i><i></i></span><span>{{ ss.level_strong }}</span></span><span class="vf-bm__legend-note">{{ ss.note_strong }}</span></li>
+            <li><span class="vf-sniff" data-level="2"><span class="vf-sniff__dots" aria-hidden="true"><i></i><i></i><i></i></span><span>{{ ss.level_some }}</span></span><span class="vf-bm__legend-note">{{ ss.note_some }}</span></li>
+            <li><span class="vf-sniff" data-level="1"><span class="vf-sniff__dots" aria-hidden="true"><i></i><i></i><i></i></span><span>{{ ss.level_expert }}</span></span><span class="vf-bm__legend-note">{{ ss.note_expert }}</span></li>
+          </ul>
+          {%- if ss.legend_link != blank -%}<a class="vf-bm__legend-more" href="{{ ss.legend_link }}">{{ ss.legend_more }}</a>{%- endif -%}
+        </div>
+      </details>
+    {%- endif -%}
+  </div>
+</div>
+
+{%- capture s -%}#vf-bm-{{ section.id }}{%- endcapture -%}
+{% style %}
+  {{ s }}.vf-scheme--chalk { --b-bg: var(--vf-chalk, #F7F5EF); --b-fg: var(--vf-carbon, #111111); --b-muted: rgba(17,17,17,.66); --b-card: #FFFFFF; --b-line: rgba(17,17,17,.12); }
+  {{ s }}.vf-scheme--white { --b-bg: var(--vf-white, #FFFFFF); --b-fg: var(--vf-carbon, #111111); --b-muted: rgba(17,17,17,.66); --b-card: var(--vf-chalk, #F7F5EF); --b-line: rgba(17,17,17,.12); }
+  {{ s }} {
+    --b-signal: var(--vf-teal, #09D1C7);
+    --b-gutter: 20px;
+    --b-font: var(--vf-font-body, "Inter", var(--font-body-family, system-ui, -apple-system, "Segoe UI", sans-serif));
+    --b-display: var(--vf-font-display, "Inter Display", "Inter", var(--font-heading-family, system-ui, sans-serif));
+    background: var(--b-bg); color: var(--b-fg); font-family: var(--b-font); letter-spacing: 0; -webkit-font-smoothing: antialiased;
+    padding: {{ ss.space_top }}px 0 {{ ss.space_bottom }}px;
+  }
+  {{ s }} *, {{ s }} *::before, {{ s }} *::after { box-sizing: border-box; }
+  {{ s }} p, {{ s }} ul, {{ s }} li, {{ s }} h1 { margin: 0; padding: 0; list-style: none; letter-spacing: 0; text-transform: none; color: inherit; }
+  {{ s }} .vf-bm__inner { max-width: 1440px; margin: 0 auto; padding: 0 var(--b-gutter); }
+  {{ s }} .vf-bm__eyebrow { margin-bottom: 10px; font-size: 13px; font-weight: 600; color: var(--b-muted); }
+  {{ s }} .vf-bm__title { display: block; font-family: var(--b-display); font-weight: 800; font-size: clamp(38px, 10.5vw, 44px); line-height: 1.02; letter-spacing: -0.035em; color: var(--b-fg); }
+  {{ s }} .vf-bm__line { display: block; width: 72px; height: 3px; margin-top: 14px; border-radius: 3px; background: var(--b-signal); transform-origin: left center; animation: vf-bm-draw-{{ section.id | replace: '-', '' }} 450ms cubic-bezier(.2,.7,.2,1) 120ms both; }
+  @keyframes vf-bm-draw-{{ section.id | replace: '-', '' }} { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  {{ s }} .vf-bm__tagline { margin-top: 14px; font-size: 17px; line-height: 1.5; color: var(--b-muted); max-width: 52ch; }
+  {{ s }} .vf-bm__long { display: none; }
+  {{ s }} .vf-bm__legend { margin-top: 14px; font-size: 14px; }
+  {{ s }} .vf-bm__legend > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; list-style: none; }
+  {{ s }} .vf-bm__legend > summary::-webkit-details-marker { display: none; }
+  {{ s }} .vf-bm__legend-body { margin-top: 4px; padding: 14px 16px; border-radius: 16px; background: var(--b-card); border: 1px solid var(--b-line); max-width: 560px; }
+  {{ s }} .vf-bm__legend-body ul { display: grid; gap: 10px; }
+  {{ s }} .vf-bm__legend-body li { display: grid; gap: 2px; }
+  {{ s }} .vf-bm__legend-note { font-size: 13px; color: var(--b-muted); line-height: 1.45; }
+  {{ s }} .vf-bm__legend-more { display: inline-block; margin-top: 10px; font-weight: 600; color: inherit; text-underline-offset: 4px; }
+  {{ s }} .vf-sniff { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+  {{ s }} .vf-sniff__dots { display: inline-flex; gap: 3px; }
+  {{ s }} .vf-sniff__dots i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; }
+  {{ s }} .vf-sniff[data-level="3"] i, {{ s }} .vf-sniff[data-level="2"] i:nth-child(-n+2), {{ s }} .vf-sniff[data-level="1"] i:first-child { background: currentColor; }
+  {{ s }} summary:focus-visible, {{ s }} a:focus-visible { outline: 2px solid var(--b-signal); outline-offset: 3px; }
+  @media (min-width: 750px) {
+    {{ s }} { --b-gutter: clamp(32px, 5vw, 80px); }
+    {{ s }} .vf-bm__title { font-size: clamp(52px, 5vw, 64px); }
+    {{ s }} .vf-bm__tagline { font-size: 19px; }
+    {{ s }} .vf-bm__long { display: inline; }
+    {{ s }} .vf-bm__short { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { {{ s }} .vf-bm__line { animation: none; } }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "Vettofit blog masthead",
+  "tag": "section",
+  "class": "vf-blog-masthead-section",
+  "enabled_on": { "templates": ["blog", "article", "page", "search"] },
+  "settings": [
+    {
+      "type": "select", "id": "color_scheme", "label": "Colour scheme",
+      "options": [ { "value": "chalk", "label": "Chalk" }, { "value": "white", "label": "White" } ],
+      "default": "chalk"
+    },
+    { "type": "text", "id": "eyebrow", "label": "Small line above the name", "info": "Optional. e.g. Vettofit's pet-health journal" },
+    { "type": "text", "id": "title", "label": "Masthead name", "default": "The Sniff Test" },
+    { "type": "text", "id": "tagline", "label": "Tagline", "default": "Pet health, sniffed out. Written plainly." },
+    { "type": "text", "id": "tagline_short", "label": "Short tagline (phones)", "default": "Pet health, sniffed out." },
+    { "type": "checkbox", "id": "show_vet_claim", "label": "Add \"Checked by vets.\" to the tagline", "info": "Turn on ONLY once real vet reviewers are named on articles. The brand book requires it.", "default": false },
+    { "type": "text", "id": "vet_claim", "label": "Vet line", "default": "Checked by vets." },
+    { "type": "header", "content": "Evidence legend" },
+    { "type": "checkbox", "id": "show_legend", "label": "Show \"How we rate evidence\"", "default": true },
+    { "type": "text", "id": "legend_label", "label": "Legend link text", "default": "How we rate evidence" },
+    { "type": "text", "id": "level_strong", "label": "Strong label", "default": "Strong evidence" },
+    { "type": "text", "id": "note_strong", "label": "Strong explanation", "default": "Several good studies in dogs or cats agree." },
+    { "type": "text", "id": "level_some", "label": "Some label", "default": "Some evidence" },
+    { "type": "text", "id": "note_some", "label": "Some explanation", "default": "Early or limited studies point the same way." },
+    { "type": "text", "id": "level_expert", "label": "Expert opinion label", "default": "Expert opinion" },
+    { "type": "text", "id": "note_expert", "label": "Expert opinion explanation", "default": "Based on vet experience; research is thin so far." },
+    { "type": "url", "id": "legend_link", "label": "Full method page (optional)" },
+    { "type": "text", "id": "legend_more", "label": "Full method link text", "default": "Our full method" },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 40, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 24, "unit": "px" }
+  ],
+  "presets": [ { "name": "Vettofit blog masthead" } ]
+}
+{% endschema %}

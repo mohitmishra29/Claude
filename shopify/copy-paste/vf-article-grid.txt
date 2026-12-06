@@ -1,0 +1,1337 @@
+{%- comment -%}
+  Vettofit article grid — sections/vf-article-grid.liquid  (main section of templates/blog.json)
+  From the Vettofit Blog Guidelines (The Sniff Test).
+
+  Filters: Dog / Cat switch on the left, series chips and search on the right (desktop).
+  Phones: the Dog / Cat switch stays stuck to the top; series and search open in a bottom sheet.
+  Grid: 3 columns on desktop (9 per page), 2 on tablets, 1 on phones.
+  Card: 3:2 photo, series chip with its icon, species chip, title (never cut off), one-line excerpt,
+  sniff-o-meter (only when a reviewer is named) and reading time (200 words a minute). No author photo.
+
+  Blocks: "Series spotlight" row and "Pet-Parent Maths" strip, each placed after a row you choose.
+  Myth of the week takes the grid's first-row slot on desktop (from its own section).
+  The article shown in Today's Sniff is skipped here, so each article appears once per page.
+
+  Filtering uses Shopify's blog tags (no app):
+    series_sniffed-out  species_dog  species_cat  behaviour_scratching  need_skin-coat
+  Pages like /blogs/news/tagged/series_sniffed-out+species_cat load in place (Section Rendering API)
+  and still work as normal links.
+
+  Also works on a search template (templates/search.sniff.json) as the blog's search results,
+  with the "Nothing to sniff here" empty state and an "Ask the vet" form.
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign is_search = false
+  if template.name == 'search'
+    assign is_search = true
+  endif
+  assign the_blog = blog
+  if the_blog == blank
+    assign the_blog = blogs[ss.blog]
+  endif
+  if the_blog == blank
+    assign the_blog = blogs.news
+  endif
+  assign blog_url = the_blog.url | default: '/blogs/news'
+  assign tag_base = blog_url | append: '/tagged/'
+
+  comment
+    Monoline series icons, looked up by series handle.
+  endcomment
+  capture icons_raw
+    echo 'sniffed-out::<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>~~'
+    echo 'read-the-label::<path d="M3.5 12.5V4h8.5l9 9-8.5 8.5z"/><circle cx="8" cy="8.5" r="1.2"/>~~'
+    echo 'is-this-normal::<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.7M12 17.2v.1"/>~~'
+    echo 'two-minute-rituals::<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.6M9.5 3h5"/>~~'
+    echo 'the-vet-will-see-you-now::<path d="M6 3v5.5a4 4 0 0 0 8 0V3M10 12.5v2a4.5 4.5 0 0 0 9 0v-1.5"/><circle cx="19" cy="11" r="2"/>~~'
+    echo 'pet-parent-maths::<path d="M4 8h6M7 5v6M14 15h6M14 19h6M14.5 4.5l5 5M19.5 4.5l-5 5"/>~~'
+    echo 'kitchen-table-stories::<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.5h1.5a2.25 2.25 0 0 1 0 4.5H16M9 3.5v2.5M12.5 3.5v2.5"/>'
+  endcapture
+  assign icon_pairs = icons_raw | strip | split: '~~'
+
+  assign series_names = ss.series_list | newline_to_br | split: '<br />'
+
+  comment
+    What's filtered right now?
+  endcomment
+  assign active_series_tag = ''
+  assign active_series_name = ''
+  assign species = ''
+  assign other_tag = ''
+  for t in current_tags
+    assign tl = t | downcase | strip
+    if tl == 'species_dog'
+      assign species = 'dog'
+    elsif tl == 'species_cat'
+      assign species = 'cat'
+    elsif tl contains 'series_'
+      assign active_series_tag = tl
+    else
+      assign other_tag = tl
+    endif
+  endfor
+  if active_series_tag != blank
+    for n in series_names
+      assign nn = n | strip
+      assign nh = nn | handleize
+      assign nt = 'series_' | append: nh
+      if nt == active_series_tag
+        assign active_series_name = nn
+      endif
+    endfor
+    if active_series_name == blank
+      assign active_series_name = active_series_tag | remove_first: 'series_' | replace: '-', ' ' | capitalize
+    endif
+  endif
+  assign species_tag = ''
+  if species != blank
+    assign species_tag = 'species_' | append: species
+  endif
+
+  comment
+    Links for the Dog / Cat switch (keep the series), and for "All series" (keep the species).
+  endcomment
+  assign href_both = blog_url
+  if active_series_tag != blank
+    assign href_both = tag_base | append: active_series_tag
+  endif
+  assign pre = ''
+  if active_series_tag != blank
+    assign pre = active_series_tag | append: '+'
+  endif
+  assign href_dog = tag_base | append: pre | append: 'species_dog'
+  assign href_cat = tag_base | append: pre | append: 'species_cat'
+  assign href_all_series = blog_url
+  if species_tag != blank
+    assign href_all_series = tag_base | append: species_tag
+  endif
+
+  assign heading = ss.heading
+  if is_search
+    assign q = search.terms | escape
+    assign rc = search.results_count | append: ''
+    if search.performed
+      assign heading = ss.search_heading | replace: '[q]', q
+    else
+      assign heading = ss.search_heading_blank
+    endif
+  elsif active_series_name != blank
+    assign heading = active_series_name
+  elsif other_tag != blank
+    assign pretty = other_tag | split: '_' | last | replace: '-', ' ' | capitalize
+    assign heading = ss.tag_heading | replace: '[tag]', pretty
+  endif
+
+  assign is_home = false
+  if is_search == false and current_tags == blank
+    assign is_home = true
+  endif
+  assign ask_id = 'vf-ask-' | append: section.id
+-%}
+
+<vf-article-grid
+  id="vf-ag-{{ section.id }}"
+  class="vf-ag vf-scheme--{{ ss.color_scheme }}{% if is_search %} is-search-mode{% endif %}"
+  data-section="{{ section.id }}"
+  data-blog-url="{{ blog_url }}"
+  data-series="{{ active_series_tag }}"
+  data-species="{{ species | default: 'all' }}"
+  data-follow="{% if ss.show_species and ss.follow_saved and is_home %}true{% else %}false{% endif %}"
+  data-listen="{% if ss.show_species and is_search == false %}true{% else %}false{% endif %}"
+  data-search="{{ is_search }}"
+  data-dedupe="{% if is_home and current_page == 1 %}true{% else %}false{% endif %}"
+>
+  <div class="vf-ag__inner" data-swap>
+    <div class="vf-ag__head">
+      <h2 class="vf-ag__title{% if ss.show_heading == false and is_search == false and active_series_name == blank and other_tag == blank %} vf-ag__vh{% endif %}" id="vf-ag-title-{{ section.id }}" tabindex="-1" data-title>
+        {%- if active_series_name != blank -%}
+          {%- liquid
+            assign ah = active_series_tag | remove_first: 'series_'
+            assign aicon = ''
+            for p in icon_pairs
+              assign kv = p | strip | split: '::'
+              if kv[0] == ah
+                assign aicon = kv[1]
+              endif
+            endfor
+          -%}
+          {%- if aicon != blank -%}<svg class="vf-ag__title-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{{ aicon }}</svg>{%- endif -%}
+        {%- endif -%}
+        {{ heading }}
+      </h2>
+      {%- if is_search and search.performed -%}
+        <p class="vf-ag__count">{{ ss.search_count | replace: '[count]', rc }}</p>
+      {%- endif -%}
+      {%- if is_search or current_tags != blank -%}
+        <a class="vf-ag__back" href="{{ blog_url }}" data-nav>{{ ss.back_text }}</a>
+      {%- endif -%}
+    </div>
+
+    {%- unless is_search and ss.show_search == false -%}
+    <div class="vf-ag__bar" data-bar>
+      {%- if ss.show_species and is_search == false -%}
+        <nav class="vf-ag__switch" aria-label="{{ ss.switch_label | escape }}">
+          <a href="{{ href_both }}" data-nav data-key="sp-all" data-sp="all" {% if species == blank %}aria-current="page"{% endif %}>{{ ss.both_text }}</a>
+          <a href="{{ href_dog }}" data-nav data-key="sp-dog" data-sp="dog" {% if species == 'dog' %}aria-current="page"{% endif %}>{{ ss.dog_text }}</a>
+          <a href="{{ href_cat }}" data-nav data-key="sp-cat" data-sp="cat" {% if species == 'cat' %}aria-current="page"{% endif %}>{{ ss.cat_text }}</a>
+        </nav>
+      {%- endif -%}
+
+      {%- liquid
+        assign has_panel = ss.show_search
+        if ss.show_series_chips and is_search == false
+          assign has_panel = true
+        endif
+      -%}
+      {%- if has_panel -%}
+        <button type="button" class="vf-ag__sheet-btn" data-sheet-open aria-controls="vf-ag-panel-{{ section.id }}" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
+          <span>{% if ss.show_series_chips and is_search == false %}{{ ss.sheet_button }}{% else %}{{ ss.search_button }}{% endif %}</span>
+          {%- if active_series_tag != blank -%}<span class="vf-ag__badge" aria-label="{{ ss.badge_label | escape }}">1</span>{%- endif -%}
+        </button>
+
+        <div class="vf-ag__panel" id="vf-ag-panel-{{ section.id }}" data-panel aria-labelledby="vf-ag-sheet-title-{{ section.id }}">
+          <div class="vf-ag__sheet-head">
+            <h2 class="vf-ag__sheet-title" id="vf-ag-sheet-title-{{ section.id }}" tabindex="-1">{{ ss.sheet_title }}</h2>
+            <button type="button" class="vf-ag__x" data-sheet-close aria-label="{{ ss.close_label | escape }}">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+
+          {%- if ss.show_search -%}
+            <form class="vf-ag__search" action="{{ routes.search_url }}" method="get" role="search">
+              <label class="vf-ag__vh" for="vf-ag-q-{{ section.id }}">{{ ss.search_label }}</label>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
+              <input type="search" id="vf-ag-q-{{ section.id }}" name="q" value="{% if is_search %}{{ search.terms | escape }}{% endif %}" placeholder="{{ ss.search_placeholder | escape }}" autocomplete="off" enterkeyhint="search">
+              <input type="hidden" name="type" value="article">
+              <input type="hidden" name="options[prefix]" value="last">
+              {%- if ss.search_view != blank -%}<input type="hidden" name="view" value="{{ ss.search_view | escape }}">{%- endif -%}
+              <button type="submit" class="vf-ag__go">{{ ss.search_go }}</button>
+            </form>
+          {%- endif -%}
+
+          {%- if ss.show_series_chips and is_search == false -%}
+            <nav class="vf-ag__series" aria-label="{{ ss.series_label | escape }}">
+              <p class="vf-ag__series-label" aria-hidden="true">{{ ss.series_label }}</p>
+              <ul role="list">
+                <li><a class="vf-ag__chip" href="{{ href_all_series }}" data-nav data-key="se-all" {% if active_series_tag == blank %}aria-current="page"{% endif %}>{{ ss.all_series }}</a></li>
+                {%- for n in series_names -%}
+                  {%- liquid
+                    assign nn = n | strip
+                    if nn == blank
+                      continue
+                    endif
+                    assign nh = nn | handleize
+                    assign nt = 'series_' | append: nh
+                    assign nhref = tag_base | append: nt
+                    if species_tag != blank
+                      assign nhref = nhref | append: '+' | append: species_tag
+                    endif
+                    assign nicon = ''
+                    for p in icon_pairs
+                      assign kv = p | strip | split: '::'
+                      if kv[0] == nh
+                        assign nicon = kv[1]
+                      endif
+                    endfor
+                  -%}
+                  <li>
+                    <a class="vf-ag__chip" href="{{ nhref }}" data-nav data-key="se-{{ nh }}" {% if nt == active_series_tag %}aria-current="page"{% endif %}>
+                      {%- if nicon != blank -%}<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">{{ nicon }}</svg>{%- endif -%}
+                      {{ nn }}
+                    </a>
+                  </li>
+                {%- endfor -%}
+              </ul>
+            </nav>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+    </div>
+    <div class="vf-ag__scrim" data-sheet-close hidden></div>
+    {%- endunless -%}
+
+    <div class="vf-ag__results" data-results>
+      {%- comment -%} ===================== SEARCH RESULTS ===================== {%- endcomment -%}
+      {%- if is_search -%}
+        {%- paginate search.results by ss.per_page -%}
+          {%- liquid
+            assign shown = 0
+            for item in search.results
+              if item.object_type == 'article'
+                assign shown = shown | plus: 1
+              endif
+            endfor
+          -%}
+          {%- if shown > 0 -%}
+            <ul class="vf-ag__list" role="list" data-list>
+              {%- for article in search.results -%}
+                {%- if article.object_type != 'article' -%}{%- continue -%}{%- endif -%}
+                {%- liquid
+                  assign series = article.metafields.vf.series.value | default: ''
+                  assign shandle = ''
+                  if series != blank
+                    assign shandle = series | handleize
+                  else
+                    for t in article.tags
+                      assign tl = t | downcase
+                      if tl contains 'series_'
+                        assign shandle = tl | remove_first: 'series_'
+                        for n in series_names
+                          assign nn = n | strip
+                          assign nh = nn | handleize
+                          if nh == shandle
+                            assign series = nn
+                          endif
+                        endfor
+                        break
+                      endif
+                    endfor
+                  endif
+                  assign icon = ''
+                  for p in icon_pairs
+                    assign kv = p | strip | split: '::'
+                    if kv[0] == shandle
+                      assign icon = kv[1]
+                    endif
+                  endfor
+                  assign sp = article.metafields.vf.species.value | default: '' | downcase
+                  if sp == blank
+                    assign tags_l = article.tags | join: ',' | downcase
+                    if tags_l contains 'species_dog' and tags_l contains 'species_cat'
+                      assign sp = 'both'
+                    elsif tags_l contains 'species_dog'
+                      assign sp = 'dog'
+                    elsif tags_l contains 'species_cat'
+                      assign sp = 'cat'
+                    endif
+                  endif
+                  assign level = 0
+                  if ss.show_sniff and article.metafields.vf.reviewed_by.value != blank
+                    assign ev = article.metafields.vf.evidence_level.value | default: '' | downcase
+                    if ev contains 'strong'
+                      assign level = 3
+                    elsif ev contains 'some'
+                      assign level = 2
+                    elsif ev contains 'expert'
+                      assign level = 1
+                    endif
+                  endif
+                  assign excerpt = article.excerpt | strip_html | strip
+                  if excerpt == blank
+                    assign excerpt = article.content | strip_html | strip | truncatewords: 24
+                  endif
+                  assign words = article.content | strip_html | split: ' ' | size
+                  assign mins = words | divided_by: 200.0 | ceil
+                  if mins < 1
+                    assign mins = 1
+                  endif
+                  assign mins = mins | append: ''
+                -%}
+                <li class="vf-ac" data-card data-article-id="{{ article.id }}">
+                  <article class="vf-ac__in">
+                    <div class="vf-ac__media">
+                      {%- if article.image -%}
+                        {{ article.image | image_url: width: 900 | image_tag: widths: '360, 540, 720, 900', sizes: '(min-width: 990px) 30vw, (min-width: 750px) 45vw, 92vw', loading: 'lazy', alt: article.image.alt | default: '' }}
+                      {%- elsif icon != blank -%}
+                        <svg class="vf-ac__ph" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{{ icon }}</svg>
+                      {%- endif -%}
+                    </div>
+                    <div class="vf-ac__body">
+                      <div class="vf-ac__chips">
+                        {%- if series != blank -%}<span class="vf-ac__chip">{% if icon != blank %}<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">{{ icon }}</svg>{% endif %}{{ series }}</span>{%- endif -%}
+                        {%- case sp -%}
+                          {%- when 'dog', 'dogs' -%}<span class="vf-ac__chip vf-ac__chip--sp">{{ ss.dog_chip }}</span>
+                          {%- when 'cat', 'cats' -%}<span class="vf-ac__chip vf-ac__chip--sp">{{ ss.cat_chip }}</span>
+                          {%- when 'both' -%}<span class="vf-ac__chip vf-ac__chip--sp">{{ ss.both_chip }}</span>
+                        {%- endcase -%}
+                      </div>
+                      <h3 class="vf-ac__title"><a href="{{ article.url }}" class="vf-ac__link">{{ article.title }}</a></h3>
+                      {%- if ss.show_excerpt and excerpt != blank -%}<p class="vf-ac__excerpt">{{ excerpt }}</p>{%- endif -%}
+                      <p class="vf-ac__meta">
+                        {%- if level > 0 -%}<span class="vf-sniff" data-level="{{ level }}"><span class="vf-sniff__dots" aria-hidden="true"><i></i><i></i><i></i></span><span>{% if level == 3 %}{{ ss.level_strong }}{% elsif level == 2 %}{{ ss.level_some }}{% else %}{{ ss.level_expert }}{% endif %}</span></span>{%- endif -%}
+                        {%- if ss.show_date -%}<span><time datetime="{{ article.published_at | date: '%Y-%m-%d' }}">{{ article.published_at | date: '%-d %b %Y' }}</time></span>{%- endif -%}
+                        {%- if ss.show_time -%}<span class="vf-ac__time">{{ ss.read_text | replace: '[mins]', mins }}</span>{%- endif -%}
+                      </p>
+                    </div>
+                  </article>
+                </li>
+              {%- endfor -%}
+            </ul>
+          {%- else -%}
+            <div class="vf-ag__empty">
+              {%- if search.performed -%}
+                <p class="vf-ag__empty-title">{{ ss.search_empty | replace: '[q]', q }}</p>
+              {%- else -%}
+                <p class="vf-ag__empty-title">{{ ss.search_prompt }}</p>
+              {%- endif -%}
+              {%- if ss.show_ask -%}
+                {%- form 'contact', id: ask_id, class: 'vf-ag__ask' -%}
+                  {%- if form.posted_successfully? -%}
+                    <p class="vf-ag__ask-done" role="status" tabindex="-1">{{ ss.ask_done }}</p>
+                  {%- else -%}
+                    <details class="vf-ag__ask-box"{% if form.errors %} open{% endif %}>
+                      <summary class="vf-btn">{{ ss.ask_button }}</summary>
+                      <div class="vf-ag__ask-body">
+                        <input type="hidden" name="contact[Topic]" value="vet-question">
+                        <input type="hidden" name="contact[Searched for]" value="{{ search.terms | escape }}">
+                        <label for="{{ ask_id }}-q">{{ ss.ask_q_label }}</label>
+                        <textarea id="{{ ask_id }}-q" name="contact[body]" rows="3" required>{% if search.performed %}{{ search.terms | escape }}{% endif %}</textarea>
+                        <label for="{{ ask_id }}-e">{{ ss.ask_email_label }}</label>
+                        <input type="email" id="{{ ask_id }}-e" name="contact[email]" autocomplete="email" required value="{{ customer.email }}">
+                        {%- if form.errors -%}<p class="vf-ag__ask-err" role="alert">{{ form.errors | default_errors }}</p>{%- endif -%}
+                        <button type="submit" class="vf-btn">{{ ss.ask_send }}</button>
+                        <p class="vf-ag__ask-small">{{ ss.ask_small }}</p>
+                      </div>
+                    </details>
+                  {%- endif -%}
+                {%- endform -%}
+              {%- endif -%}
+              <a class="vf-ag__empty-link" href="{{ blog_url }}">{{ ss.back_text }}</a>
+            </div>
+          {%- endif -%}
+          {%- if paginate.pages > 1 -%}
+            <nav class="vf-ag__pages" aria-label="{{ ss.pages_label | escape }}">
+              {%- if paginate.previous -%}<a class="vf-ag__pg" href="{{ paginate.previous.url }}">{{ ss.prev_text }}</a>{%- endif -%}
+              {%- for part in paginate.parts -%}
+                {%- if part.is_link -%}<a class="vf-ag__pg" href="{{ part.url }}">{{ part.title }}</a>
+                {%- elsif part.title == paginate.current_page -%}<span class="vf-ag__pg is-current" aria-current="page">{{ part.title }}</span>
+                {%- else -%}<span class="vf-ag__pg is-gap">{{ part.title }}</span>{%- endif -%}
+              {%- endfor -%}
+              {%- if paginate.next -%}<a class="vf-ag__pg" href="{{ paginate.next.url }}">{{ ss.next_text }}</a>{%- endif -%}
+            </nav>
+          {%- endif -%}
+        {%- endpaginate -%}
+
+      {%- comment -%} ===================== BLOG ARTICLES ===================== {%- endcomment -%}
+      {%- else -%}
+        {%- paginate the_blog.articles by ss.per_page -%}
+          {%- liquid
+            assign page_ids = ''
+            assign total = 0
+            for article in the_blog.articles
+              assign page_ids = page_ids | append: ',' | append: article.id | append: ','
+              assign total = total | plus: 1
+            endfor
+            assign first_page = false
+            if paginate.current_page == 1
+              assign first_page = true
+            endif
+          -%}
+          {%- if total > 0 -%}
+            <ul class="vf-ag__list" role="list" data-list>
+              {%- for article in the_blog.articles -%}
+                {%- liquid
+                  assign series = article.metafields.vf.series.value | default: ''
+                  assign shandle = ''
+                  if series != blank
+                    assign shandle = series | handleize
+                  else
+                    for t in article.tags
+                      assign tl = t | downcase
+                      if tl contains 'series_'
+                        assign shandle = tl | remove_first: 'series_'
+                        for n in series_names
+                          assign nn = n | strip
+                          assign nh = nn | handleize
+                          if nh == shandle
+                            assign series = nn
+                          endif
+                        endfor
+                        break
+                      endif
+                    endfor
+                  endif
+                  assign icon = ''
+                  for p in icon_pairs
+                    assign kv = p | strip | split: '::'
+                    if kv[0] == shandle
+                      assign icon = kv[1]
+                    endif
+                  endfor
+                  assign sp = article.metafields.vf.species.value | default: '' | downcase
+                  if sp == blank
+                    assign tags_l = article.tags | join: ',' | downcase
+                    if tags_l contains 'species_dog' and tags_l contains 'species_cat'
+                      assign sp = 'both'
+                    elsif tags_l contains 'species_dog'
+                      assign sp = 'dog'
+                    elsif tags_l contains 'species_cat'
+                      assign sp = 'cat'
+                    endif
+                  endif
+                  assign level = 0
+                  if ss.show_sniff and article.metafields.vf.reviewed_by.value != blank
+                    assign ev = article.metafields.vf.evidence_level.value | default: '' | downcase
+                    if ev contains 'strong'
+                      assign level = 3
+                    elsif ev contains 'some'
+                      assign level = 2
+                    elsif ev contains 'expert'
+                      assign level = 1
+                    endif
+                  endif
+                  assign excerpt = article.excerpt | strip_html | strip
+                  if excerpt == blank
+                    assign excerpt = article.content | strip_html | strip | truncatewords: 24
+                  endif
+                  assign words = article.content | strip_html | split: ' ' | size
+                  assign mins = words | divided_by: 200.0 | ceil
+                  if mins < 1
+                    assign mins = 1
+                  endif
+                  assign mins = mins | append: ''
+                  assign eager = false
+                  if first_page and forloop.index <= 3
+                    assign eager = true
+                  endif
+                -%}
+                <li class="vf-ac" data-card data-article-id="{{ article.id }}">
+                  <article class="vf-ac__in">
+                    <div class="vf-ac__media">
+                      {%- if article.image -%}
+                        {%- if eager -%}
+                          {{ article.image | image_url: width: 900 | image_tag: widths: '360, 540, 720, 900', sizes: '(min-width: 990px) 30vw, (min-width: 750px) 45vw, 92vw', loading: 'eager', alt: article.image.alt | default: '' }}
+                        {%- else -%}
+                          {{ article.image | image_url: width: 900 | image_tag: widths: '360, 540, 720, 900', sizes: '(min-width: 990px) 30vw, (min-width: 750px) 45vw, 92vw', loading: 'lazy', alt: article.image.alt | default: '' }}
+                        {%- endif -%}
+                      {%- elsif icon != blank -%}
+                        <svg class="vf-ac__ph" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{{ icon }}</svg>
+                      {%- endif -%}
+                    </div>
+                    <div class="vf-ac__body">
+                      <div class="vf-ac__chips">
+                        {%- if series != blank -%}<span class="vf-ac__chip">{% if icon != blank %}<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">{{ icon }}</svg>{% endif %}{{ series }}</span>{%- endif -%}
+                        {%- case sp -%}
+                          {%- when 'dog', 'dogs' -%}<span class="vf-ac__chip vf-ac__chip--sp">{{ ss.dog_chip }}</span>
+                          {%- when 'cat', 'cats' -%}<span class="vf-ac__chip vf-ac__chip--sp">{{ ss.cat_chip }}</span>
+                          {%- when 'both' -%}<span class="vf-ac__chip vf-ac__chip--sp">{{ ss.both_chip }}</span>
+                        {%- endcase -%}
+                      </div>
+                      <h3 class="vf-ac__title"><a href="{{ article.url }}" class="vf-ac__link">{{ article.title }}</a></h3>
+                      {%- if ss.show_excerpt and excerpt != blank -%}<p class="vf-ac__excerpt">{{ excerpt }}</p>{%- endif -%}
+                      <p class="vf-ac__meta">
+                        {%- if level > 0 -%}<span class="vf-sniff" data-level="{{ level }}"><span class="vf-sniff__dots" aria-hidden="true"><i></i><i></i><i></i></span><span>{% if level == 3 %}{{ ss.level_strong }}{% elsif level == 2 %}{{ ss.level_some }}{% else %}{{ ss.level_expert }}{% endif %}</span></span>{%- endif -%}
+                        {%- if ss.show_date -%}<span><time datetime="{{ article.published_at | date: '%Y-%m-%d' }}">{{ article.published_at | date: '%-d %b %Y' }}</time></span>{%- endif -%}
+                        {%- if ss.show_time -%}<span class="vf-ac__time">{{ ss.read_text | replace: '[mins]', mins }}</span>{%- endif -%}
+                      </p>
+                    </div>
+                  </article>
+                </li>
+
+                {%- comment -%} Myth of the week slot: the first row's last spot (desktop). Empty slots don't show. {%- endcomment -%}
+                {%- if first_page and active_series_tag == blank and other_tag == blank and forloop.index == 2 -%}
+                  <li class="vf-ag__slot" data-vf-myth-slot></li>
+                {%- endif -%}
+
+                {%- comment -%} Full-width rows from blocks, placed after the chosen row. {%- endcomment -%}
+                {%- if first_page and active_series_tag == blank and other_tag == blank -%}
+                  {%- assign art_i = forloop.index -%}
+                  {%- for block in section.blocks -%}
+                    {%- liquid
+                      assign after = block.settings.after_row | times: 3
+                      if art_i != after
+                        continue
+                      endif
+                    -%}
+                    {%- case block.type -%}
+                      {%- when 'maths' -%}
+                        {%- liquid
+                          assign lines = block.settings.lines | newline_to_br | split: '<br />'
+                          assign clean = ''
+                          for l in lines
+                            assign lt = l | strip
+                            if lt != blank
+                              assign clean = clean | append: lt | append: '~~'
+                            endif
+                          endfor
+                          assign lines = clean | split: '~~'
+                          assign line = ''
+                          if lines.size > 0
+                            assign wk = 'now' | date: '%U' | plus: 0
+                            assign idx = wk | modulo: lines.size
+                            assign line = lines[idx]
+                          endif
+                          assign mlink = block.settings.link
+                          if mlink == blank
+                            assign mlink = tag_base | append: 'series_pet-parent-maths'
+                          endif
+                        -%}
+                        {%- if line != blank -%}
+                          <li class="vf-ag__band vf-ag__maths" data-band data-row="{{ block.settings.after_row }}" {{ block.shopify_attributes }}>
+                            <p class="vf-ag__maths-label">
+                              {%- for p in icon_pairs -%}{%- assign kv = p | strip | split: '::' -%}{%- if kv[0] == 'pet-parent-maths' -%}<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">{{ kv[1] }}</svg>{%- endif -%}{%- endfor -%}
+                              {{ block.settings.label }}
+                            </p>
+                            <p class="vf-ag__maths-line">{{ line }}</p>
+                            {%- if block.settings.link_text != blank -%}<a class="vf-ag__maths-link" href="{{ mlink }}">{{ block.settings.link_text }}</a>{%- endif -%}
+                          </li>
+                        {%- endif -%}
+
+                      {%- when 'spotlight' -%}
+                        {%- liquid
+                          assign sh = block.settings.series
+                          assign st = 'series_' | append: sh
+                          assign sname = block.settings.heading
+                          if sname == blank
+                            for n in series_names
+                              assign nn = n | strip
+                              assign nh = nn | handleize
+                              if nh == sh
+                                assign sname = nn
+                              endif
+                            endfor
+                          endif
+                          assign sicon = ''
+                          for p in icon_pairs
+                            assign kv = p | strip | split: '::'
+                            if kv[0] == sh
+                              assign sicon = kv[1]
+                            endif
+                          endfor
+                          assign picked = 0
+                          assign maxp = block.settings.count | plus: 0
+                        -%}
+                        {%- capture spot_items -%}
+                            {%- for sa in blogs[the_blog.handle].articles -%}
+                              {%- if picked >= maxp -%}{%- break -%}{%- endif -%}
+                              {%- liquid
+                                assign sa_tags = sa.tags | join: ',' | downcase | prepend: ',' | append: ','
+                                assign needle = ',' | append: st | append: ','
+                                assign sa_series = sa.metafields.vf.series.value | default: '' | handleize
+                                assign hit = false
+                                if sa_tags contains needle or sa_series == sh
+                                  assign hit = true
+                                endif
+                                assign idk = ',' | append: sa.id | append: ','
+                                if page_ids contains idk
+                                  assign hit = false
+                                endif
+                              -%}
+                              {%- if hit -%}
+                                {%- assign picked = picked | plus: 1 -%}
+                                <li class="vf-ag__spot-item" data-article-id="{{ sa.id }}">
+                                  <a href="{{ sa.url }}" class="vf-ag__spot-link">
+                                    <span class="vf-ag__spot-img">{%- if sa.image -%}{{ sa.image | image_url: width: 600 | image_tag: widths: '300, 450, 600', sizes: '(min-width: 990px) 22vw, 60vw', loading: 'lazy', alt: '' }}{%- endif -%}</span>
+                                    <span class="vf-ag__spot-name">{{ sa.title }}</span>
+                                  </a>
+                                </li>
+                              {%- endif -%}
+                            {%- endfor -%}
+                        {%- endcapture -%}
+                        {%- if picked > 0 or request.design_mode -%}
+                        <li class="vf-ag__band vf-ag__spot" data-band data-row="{{ block.settings.after_row }}" {{ block.shopify_attributes }}>
+                          <div class="vf-ag__spot-head">
+                            <h3 class="vf-ag__spot-title">
+                              {%- if sicon != blank -%}<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">{{ sicon }}</svg>{%- endif -%}
+                              {{ sname }}
+                            </h3>
+                            {%- if block.settings.line != blank -%}<p class="vf-ag__spot-line">{{ block.settings.line }}</p>{%- endif -%}
+                            <a class="vf-ag__spot-all" href="{{ tag_base }}{{ st }}">{{ ss.spot_all }}</a>
+                          </div>
+                          <ul class="vf-ag__spot-list" role="list">{{ spot_items }}</ul>
+                          {%- if picked == 0 -%}<p class="vf-ag__note">No other articles tagged {{ st }} to show here yet. Hidden on the live site. (Only you see this note.)</p>{%- endif -%}
+                        </li>
+                        {%- endif -%}
+                    {%- endcase -%}
+                  {%- endfor -%}
+                {%- endif -%}
+              {%- endfor -%}
+            </ul>
+
+            <p class="vf-ag__none" data-none hidden>{{ ss.species_empty }} <a href="{{ href_both }}" data-nav>{{ ss.species_empty_link }}</a></p>
+          {%- else -%}
+            <div class="vf-ag__empty">
+              <p class="vf-ag__empty-title">{{ ss.tag_empty }}</p>
+              <a class="vf-btn" href="{{ blog_url }}" data-nav>{{ ss.tag_empty_link }}</a>
+            </div>
+          {%- endif -%}
+
+          {%- if paginate.pages > 1 -%}
+            {%- if ss.paging == 'load_more' -%}
+              {%- if paginate.next -%}
+                <div class="vf-ag__more">
+                  <a class="vf-btn vf-btn--ghost" href="{{ paginate.next.url }}" data-more data-busy-text="{{ ss.more_busy | escape }}">{{ ss.more_text }}</a>
+                  {%- liquid
+                    assign shown_n = paginate.current_offset | plus: total | append: ''
+                    assign total_n = paginate.items | append: ''
+                  -%}
+                  <p class="vf-ag__more-count">{{ ss.more_count | replace: '[shown]', shown_n | replace: '[total]', total_n }}</p>
+                </div>
+              {%- endif -%}
+            {%- else -%}
+              <nav class="vf-ag__pages" aria-label="{{ ss.pages_label | escape }}">
+                {%- if paginate.previous -%}<a class="vf-ag__pg" href="{{ paginate.previous.url }}" data-nav>{{ ss.prev_text }}</a>{%- endif -%}
+                {%- for part in paginate.parts -%}
+                  {%- if part.is_link -%}<a class="vf-ag__pg" href="{{ part.url }}" data-nav>{{ part.title }}</a>
+                  {%- elsif part.title == paginate.current_page -%}<span class="vf-ag__pg is-current" aria-current="page">{{ part.title }}</span>
+                  {%- else -%}<span class="vf-ag__pg is-gap">{{ part.title }}</span>{%- endif -%}
+                {%- endfor -%}
+                {%- if paginate.next -%}<a class="vf-ag__pg" href="{{ paginate.next.url }}" data-nav>{{ ss.next_text }}</a>{%- endif -%}
+              </nav>
+            {%- endif -%}
+          {%- endif -%}
+
+          {%- if ss.add_schema and total > 0 -%}
+            <script type="application/ld+json">
+              {
+                "@context": "https://schema.org",
+                "@type": "Blog",
+                "@id": {{ shop.url | append: blog_url | append: '#blog' | json }},
+                "name": {{ ss.schema_name | default: the_blog.title | json }},
+                "url": {{ shop.url | append: blog_url | json }},
+                "inLanguage": {{ request.locale.iso_code | json }},
+                "publisher": { "@type": "Organization", "name": {{ ss.schema_author | default: shop.name | json }}, "url": {{ shop.url | json }} },
+                "blogPost": [
+                  {%- for article in the_blog.articles -%}
+                    {
+                      "@type": "BlogPosting",
+                      "headline": {{ article.title | strip_html | truncate: 110 | json }},
+                      "url": {{ shop.url | append: article.url | json }},
+                      "datePublished": {{ article.published_at | date: '%Y-%m-%dT%H:%M:%S%z' | json }},
+                      "dateModified": {{ article.updated_at | default: article.published_at | date: '%Y-%m-%dT%H:%M:%S%z' | json }},
+                      {%- if article.image -%}"image": {{ article.image | image_url: width: 1200 | prepend: 'https:' | json }},{%- endif -%}
+                      "author": {%- if ss.schema_author_mode == 'staff' and article.author != blank -%}{ "@type": "Person", "name": {{ article.author | json }} }{%- else -%}{ "@type": "Organization", "name": {{ ss.schema_author | default: shop.name | json }} }{%- endif -%}
+                    }{%- unless forloop.last -%},{%- endunless -%}
+                  {%- endfor -%}
+                ]
+              }
+            </script>
+            <script type="application/ld+json">
+              {
+                "@context": "https://schema.org",
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                  { "@type": "ListItem", "position": 1, "name": "Home", "item": {{ shop.url | append: '/' | json }} },
+                  { "@type": "ListItem", "position": 2, "name": {{ ss.schema_name | default: the_blog.title | json }}, "item": {{ shop.url | append: blog_url | json }} }
+                  {%- if active_series_name != blank -%},
+                  { "@type": "ListItem", "position": 3, "name": {{ active_series_name | json }}, "item": {{ shop.url | append: tag_base | append: active_series_tag | json }} }
+                  {%- endif -%}
+                ]
+              }
+            </script>
+          {%- endif -%}
+        {%- endpaginate -%}
+      {%- endif -%}
+    </div>
+  </div>
+</vf-article-grid>
+
+{%- capture s -%}#vf-ag-{{ section.id }}{%- endcapture -%}
+{% style %}
+  {{ s }}.vf-scheme--chalk { --g-bg: var(--vf-chalk, #F7F5EF); --g-card: #FFFFFF; }
+  {{ s }}.vf-scheme--white { --g-bg: var(--vf-white, #FFFFFF); --g-card: var(--vf-chalk, #F7F5EF); }
+  {{ s }} {
+    --g-fg: var(--vf-carbon, #111111); --g-muted: rgba(17,17,17,.66); --g-line: rgba(17,17,17,.12); --g-soft: rgba(17,17,17,.06);
+    --g-signal: var(--vf-teal, #09D1C7); --g-gutter: 20px; --g-top: 0px;
+    --g-font: var(--vf-font-body, "Inter", var(--font-body-family, system-ui, -apple-system, "Segoe UI", sans-serif));
+    --g-display: var(--vf-font-display, "Inter Display", "Inter", var(--font-heading-family, system-ui, sans-serif));
+    display: block; background: var(--g-bg); color: var(--g-fg); font-family: var(--g-font); letter-spacing: 0;
+    padding: {{ ss.space_top }}px 0 {{ ss.space_bottom }}px; -webkit-font-smoothing: antialiased;
+  }
+  {{ s }} *, {{ s }} *::before, {{ s }} *::after { box-sizing: border-box; }
+  {{ s }} h2, {{ s }} h3, {{ s }} p, {{ s }} ul, {{ s }} li { margin: 0; padding: 0; list-style: none; letter-spacing: 0; text-transform: none; color: inherit; }
+  {{ s }} .vf-ag__inner { max-width: 1440px; margin: 0 auto; padding: 0 var(--g-gutter); }
+  {{ s }} .vf-ag__vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  {{ s }} .vf-ag__note { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: #FFF6C8; font-size: 13px; }
+
+  /* Heading */
+  {{ s }} .vf-ag__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 14px; }
+  {{ s }} .vf-ag__title { display: inline-flex; align-items: center; gap: 10px; font-family: var(--g-display); font-weight: 800; font-size: 26px; line-height: 1.12; letter-spacing: -0.02em; color: var(--g-fg); }
+  {{ s }} .vf-ag__title:focus { outline: none; }
+  {{ s }} .vf-ag__title-icon { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  {{ s }} .vf-ag__count { font-size: 14px; color: var(--g-muted); }
+  {{ s }} .vf-ag__back { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--g-fg); text-decoration: underline; text-underline-offset: 4px; }
+
+  /* Bar */
+  {{ s }} .vf-ag__bar {
+    position: sticky; top: var(--g-top); z-index: 20; display: flex; align-items: center; gap: 10px;
+    margin: 0 calc(var(--g-gutter) * -1) 16px; padding: 10px var(--g-gutter); background: var(--g-bg);
+  }
+  {{ s }} .vf-ag__switch { display: inline-flex; flex: 1 1 auto; max-width: 340px; padding: 4px; border-radius: 14px; background: var(--g-soft); }
+  {{ s }} .vf-ag__switch a {
+    flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 12px; border-radius: 10px;
+    color: var(--g-fg); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-color 160ms ease;
+  }
+  {{ s }} .vf-ag__switch a[aria-current="page"] { background: var(--g-signal); color: var(--vf-carbon, #111111); }
+  {{ s }} .vf-ag__sheet-btn {
+    position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px;
+    border: 1px solid var(--g-line); border-radius: 14px; background: var(--g-card); color: var(--g-fg); font: 600 14px/1 var(--g-font); cursor: pointer;
+  }
+  {{ s }} .vf-ag__sheet-btn svg, {{ s }} .vf-ag__search svg, {{ s }} .vf-ag__x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  {{ s }} .vf-ag__badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--g-signal); color: var(--vf-carbon, #111111); font-size: 12px; font-weight: 700; }
+  {{ s }} .vf-ag__sheet-head { display: none; }
+  {{ s }} .vf-ag__x { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+
+  /* Search */
+  {{ s }} .vf-ag__search { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  {{ s }} .vf-ag__search > svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--g-muted); pointer-events: none; }
+  {{ s }} .vf-ag__search input[type="search"] {
+    flex: 1 1 auto; min-width: 0; height: 48px; padding: 0 14px 0 42px; border: 1px solid var(--g-line); border-radius: 14px; background: var(--g-card);
+    color: var(--g-fg); font: 400 16px/1 var(--g-font); -webkit-appearance: none; appearance: none;
+  }
+  {{ s }} .vf-ag__search input[type="search"]:focus { outline: 2px solid var(--g-signal); outline-offset: 1px; border-color: var(--g-fg); }
+  {{ s }} .vf-ag__go { flex: 0 0 auto; height: 48px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--vf-carbon, #111111); color: #FFFFFF; font: 600 15px/1 var(--g-font); cursor: pointer; }
+
+  /* Series chips */
+  {{ s }} .vf-ag__series-label { font-size: 13px; font-weight: 600; color: var(--g-muted); margin-bottom: 8px; }
+  {{ s }} .vf-ag__series ul { display: flex; flex-wrap: wrap; gap: 8px; }
+  {{ s }} .vf-ag__chip {
+    display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--g-line);
+    background: var(--g-card); color: var(--g-fg); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;
+  }
+  {{ s }} .vf-ag__chip svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  {{ s }} .vf-ag__chip[aria-current="page"] { background: var(--g-signal); border-color: var(--g-signal); color: var(--vf-carbon, #111111); }
+  {{ s }} a:focus-visible, {{ s }} button:focus-visible, {{ s }} summary:focus-visible { outline: 2px solid var(--g-signal); outline-offset: 2px; }
+
+  /* Grid */
+  {{ s }} .vf-ag__results { transition: opacity 110ms ease; }
+  {{ s }}.is-loading .vf-ag__results { opacity: .45; pointer-events: none; }
+  {{ s }} .vf-ag__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  {{ s }} .vf-ac[hidden], {{ s }} .vf-ag__slot:empty { display: none; }
+  {{ s }} .vf-ac__in { position: relative; display: flex; flex-direction: column; height: 100%; border-radius: 20px; overflow: hidden; background: var(--g-card); }
+  {{ s }} .vf-ac__media { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 2; background: var(--g-soft); overflow: hidden; }
+  {{ s }} .vf-ac__media img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 500ms cubic-bezier(.2,.7,.2,1); }
+  {{ s }} .vf-ac__ph { width: 56px; height: 56px; fill: none; stroke: rgba(17,17,17,.35); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+  {{ s }} .vf-ac__body { display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto; padding: 16px 16px 18px; }
+  {{ s }} .vf-ac__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  {{ s }} .vf-ac__chip { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 3px 10px; border-radius: 999px; background: var(--g-soft); font-size: 12px; font-weight: 600; line-height: 1.2; }
+  {{ s }} .vf-ac__chip svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  {{ s }} .vf-ac__chip--sp { background: transparent; border: 1px solid var(--g-line); }
+  {{ s }} .vf-ac__title { font-family: var(--g-display); font-weight: 700; font-size: 22px; line-height: 1.2; letter-spacing: -0.015em; color: var(--g-fg); text-wrap: pretty; }
+  {{ s }} .vf-ac__link { color: inherit; text-decoration: none; }
+  {{ s }} .vf-ac__link::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+  {{ s }} .vf-ac__link:focus-visible { outline: none; }
+  {{ s }} .vf-ac__in:has(.vf-ac__link:focus-visible) { outline: 2px solid var(--g-signal); outline-offset: 3px; }
+  {{ s }} .vf-ac__excerpt { font-size: 15px; line-height: 1.45; color: var(--g-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  {{ s }} .vf-ac__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: auto; padding-top: 4px; font-size: 13px; color: var(--g-muted); }
+  {{ s }} .vf-ac__meta:empty { display: none; }
+  {{ s }} .vf-ac__meta .vf-sniff { color: var(--g-fg); }
+  {{ s }} .vf-sniff { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; }
+  {{ s }} .vf-sniff__dots { display: inline-flex; gap: 3px; }
+  {{ s }} .vf-sniff__dots i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; }
+  {{ s }} .vf-sniff[data-level="3"] i, {{ s }} .vf-sniff[data-level="2"] i:nth-child(-n+2), {{ s }} .vf-sniff[data-level="1"] i:first-child { background: currentColor; }
+  @media (hover: hover) {
+    {{ s }} .vf-ac__in:hover .vf-ac__media img { transform: scale(1.03); }
+    {{ s }} .vf-ac__in:hover .vf-ac__title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+    {{ s }} .vf-ag__chip:hover { border-color: rgba(17,17,17,.4); }
+  }
+
+  /* Wide last card so the final row ends evenly */
+  {{ s }} .vf-ac.is-wide .vf-ac__in { flex-direction: row; }
+  {{ s }} .vf-ac.is-wide .vf-ac__media { flex: 0 0 50%; aspect-ratio: auto; min-height: 260px; }
+  {{ s }} .vf-ac.is-wide .vf-ac__body { flex: 1 1 0; min-width: 0; padding: 28px; justify-content: center; }
+  {{ s }} .vf-ac.is-wide .vf-ac__title { font-size: 28px; }
+
+  /* Bands */
+  {{ s }} .vf-ag__band { grid-column: 1 / -1; }
+  {{ s }} .vf-ag__maths {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 16px 0; border-top: 1px solid var(--g-line); border-bottom: 1px solid var(--g-line);
+  }
+  {{ s }} .vf-ag__maths-label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+  {{ s }} .vf-ag__maths-label svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  {{ s }} .vf-ag__maths-line { flex: 1 1 280px; font-family: var(--g-display); font-weight: 700; font-size: 20px; line-height: 1.25; letter-spacing: -0.01em; }
+  {{ s }} .vf-ag__maths-link, {{ s }} .vf-ag__spot-all { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--g-fg); text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
+  {{ s }} .vf-ag__spot { padding: 20px 0 4px; }
+  {{ s }} .vf-ag__spot-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 12px; }
+  {{ s }} .vf-ag__spot-title { display: inline-flex; align-items: center; gap: 8px; font-family: var(--g-display); font-size: 22px; font-weight: 800; letter-spacing: -0.015em; }
+  {{ s }} .vf-ag__spot-title svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  {{ s }} .vf-ag__spot-line { flex: 1 1 260px; font-size: 15px; color: var(--g-muted); }
+  {{ s }} .vf-ag__spot-list {
+    display: grid; grid-auto-flow: column; grid-auto-columns: 62%; gap: 14px; margin: 0 calc(var(--g-gutter) * -1); padding: 0 var(--g-gutter) 4px;
+    overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--g-gutter); scrollbar-width: none;
+  }
+  {{ s }} .vf-ag__spot-list::-webkit-scrollbar { display: none; }
+  {{ s }} .vf-ag__spot-item { scroll-snap-align: start; min-width: 0; }
+  {{ s }} .vf-ag__spot-link { display: grid; gap: 8px; color: inherit; text-decoration: none; }
+  {{ s }} .vf-ag__spot-img { display: block; aspect-ratio: 3 / 2; border-radius: 14px; overflow: hidden; background: var(--g-soft); }
+  {{ s }} .vf-ag__spot-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  {{ s }} .vf-ag__spot-name { font-family: var(--g-display); font-size: 16px; font-weight: 700; line-height: 1.3; }
+  {{ s }} .vf-ag__spot-link:hover .vf-ag__spot-name { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Buttons, empty states, paging */
+  {{ s }} .vf-btn {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 1px solid var(--vf-carbon, #111111);
+    border-radius: 14px; background: var(--vf-carbon, #111111); color: #FFFFFF; font: 600 15px/1 var(--g-font); text-decoration: none; cursor: pointer; list-style: none;
+  }
+  {{ s }} summary.vf-btn::-webkit-details-marker { display: none; }
+  {{ s }} .vf-btn--ghost { background: transparent; color: var(--g-fg); }
+  {{ s }} .vf-ag__none { margin-top: 12px; font-size: 15px; }
+  {{ s }} .vf-ag__none[hidden] { display: none; }
+  {{ s }} .vf-ag__none a, {{ s }} .vf-ag__empty-link { color: var(--g-fg); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+  {{ s }} .vf-ag__empty { display: grid; justify-items: start; gap: 14px; padding: 28px 20px; border-radius: 20px; background: var(--g-card); }
+  {{ s }} .vf-ag__empty-title { font-family: var(--g-display); font-size: 22px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; max-width: 34ch; }
+  {{ s }} .vf-ag__ask { width: 100%; max-width: 520px; }
+  {{ s }} .vf-ag__ask-body { display: grid; gap: 8px; margin-top: 14px; }
+  {{ s }} .vf-ag__ask-body label { font-size: 14px; font-weight: 600; }
+  {{ s }} .vf-ag__ask-body textarea, {{ s }} .vf-ag__ask-body input[type="email"] {
+    width: 100%; padding: 12px 14px; border: 1px solid var(--g-line); border-radius: 12px; background: var(--g-bg); color: var(--g-fg); font: 400 16px/1.4 var(--g-font);
+  }
+  {{ s }} .vf-ag__ask-body input[type="email"] { height: 48px; }
+  {{ s }} .vf-ag__ask-body button { justify-self: start; margin-top: 4px; }
+  {{ s }} .vf-ag__ask-small { font-size: 13px; color: var(--g-muted); }
+  {{ s }} .vf-ag__ask-err { font-size: 14px; color: #A1260D; }
+  {{ s }} .vf-ag__ask-done { font-size: 16px; font-weight: 600; }
+  {{ s }} .vf-ag__more { display: grid; justify-items: center; gap: 8px; margin-top: 28px; }
+  {{ s }} .vf-ag__more-count { font-size: 13px; color: var(--g-muted); }
+  {{ s }} .vf-ag__pages { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 28px; }
+  {{ s }} .vf-ag__pg { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 12px; color: var(--g-fg); font-weight: 600; text-decoration: none; }
+  {{ s }} a.vf-ag__pg:hover { background: var(--g-soft); }
+  {{ s }} .vf-ag__pg.is-current { background: var(--vf-carbon, #111111); color: #FFFFFF; }
+
+  /* Phones: series and search in a bottom sheet */
+  @media (max-width: 989px) {
+    {{ s }} .vf-ag__panel {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 2147482001; max-height: 86vh; overflow-y: auto; overscroll-behavior: contain;
+      padding: 0 var(--g-gutter) calc(20px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: var(--g-bg);
+      transform: translateY(105%); visibility: hidden; transition: transform 240ms cubic-bezier(.2,.7,.2,1), visibility 0s linear 240ms;
+    }
+    {{ s }}.is-sheet-open .vf-ag__bar { z-index: 2147482000; }
+    {{ s }}.is-sheet-open .vf-ag__panel { transform: none; visibility: visible; transition: transform 280ms cubic-bezier(.2,.7,.2,1); }
+    {{ s }} .vf-ag__scrim { position: fixed; inset: 0; z-index: 2147481999; background: rgba(17,17,17,.45); }
+    {{ s }} .vf-ag__scrim[hidden] { display: none; }
+    {{ s }} .vf-ag__sheet-head { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 1; padding: 14px 0 8px; background: var(--g-bg); }
+    {{ s }} .vf-ag__sheet-title { font-family: var(--g-display); font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    {{ s }} .vf-ag__sheet-title:focus { outline: none; }
+    {{ s }} .vf-ag__search { margin: 6px 0 20px; }
+  }
+  @media (max-width: 989px) {
+    {{ s }}.is-search-mode .vf-ag__bar { position: static; }
+    {{ s }}.is-search-mode .vf-ag__panel { position: static; z-index: auto; flex: 1 1 auto; max-height: none; overflow: visible; padding: 0; border-radius: 0; background: none; transform: none; visibility: visible; }
+    {{ s }}.is-search-mode .vf-ag__sheet-btn, {{ s }}.is-search-mode .vf-ag__sheet-head { display: none; }
+    {{ s }}.is-search-mode .vf-ag__search { margin: 0; }
+  }
+  @media (max-width: 420px) {
+    {{ s }} .vf-ag__sheet-btn { padding: 0 12px; }
+    {{ s }} .vf-ag__sheet-btn span:first-of-type { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  }
+  @media (min-width: 750px) {
+    {{ s }} { --g-gutter: clamp(32px, 5vw, 80px); }
+    {{ s }} .vf-ag__title { font-size: 32px; }
+    {{ s }} .vf-ag__list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+    {{ s }} .vf-ac__title { font-size: 23px; }
+    {{ s }} .vf-ag__spot-list { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; overflow: visible; }
+    {{ s }} .vf-ag__empty { padding: 40px; }
+  }
+  @media (min-width: 990px) {
+    {{ s }} .vf-ag__list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+    {{ s }} .vf-ac__title { font-size: 24px; }
+    {{ s }} .vf-ag__bar {
+      position: static; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 24px; margin: 0 0 24px; padding: 0;
+    }
+    {{ s }} .vf-ag__switch { min-width: 300px; }
+    {{ s }} .vf-ag__panel { display: contents; }
+    {{ s }} .vf-ag__sheet-btn, {{ s }} .vf-ag__scrim, {{ s }} .vf-ag__x { display: none !important; }
+    {{ s }} .vf-ag__search { grid-column: 2; justify-self: end; width: min(100%, 440px); }
+    {{ s }} .vf-ag__series { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
+    {{ s }} .vf-ag__series-label { display: none; }
+    {{ s }} .vf-ag__maths { padding: 18px 0; }
+    {{ s }} .vf-ag__maths-line { font-size: 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    {{ s }} .vf-ac__media img, {{ s }} .vf-ag__panel, {{ s }} .vf-ag__results, {{ s }} .vf-ag__switch a { transition: none !important; }
+    {{ s }} .vf-ac__in:hover .vf-ac__media img { transform: none; }
+  }
+{% endstyle %}
+
+<script>
+  (function () {
+    if (customElements.get('vf-article-grid')) return;
+    function push(o) { try { window.dataLayer = window.dataLayer || []; window.dataLayer.push(o); } catch (e) {} }
+    class VfArticleGrid extends HTMLElement {
+      connectedCallback() {
+        var self = this;
+        this.addEventListener('click', function (e) {
+          var a = e.target.closest('a[data-nav]');
+          if (a && !(e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0)) {
+            e.preventDefault();
+            if (a.dataset.sp) self.remember(a.dataset.sp);
+            if (a.dataset.key && a.dataset.key.indexOf('se-') === 0) push({ event: 'series_filter', series: a.dataset.key.slice(3) });
+            self.closeSheet(true);
+            self.load(a.href, 'push', { focusKey: a.dataset.key });
+            return;
+          }
+          var more = e.target.closest('[data-more]');
+          if (more && !(e.metaKey || e.ctrlKey)) { e.preventDefault(); self.loadMore(more); return; }
+          if (e.target.closest('[data-sheet-open]')) { self.openSheet(e.target.closest('[data-sheet-open]')); return; }
+          if (e.target.closest('[data-sheet-close]')) { self.closeSheet(); }
+        });
+        this.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && self.classList.contains('is-sheet-open')) self.closeSheet();
+          if (e.key === 'Tab' && self.classList.contains('is-sheet-open')) self.trap(e);
+        });
+        this.addEventListener('submit', function (e) {
+          if (e.target.matches('.vf-ag__search')) push({ event: 'blog_search', search_term: (e.target.q && e.target.q.value) || '' });
+        });
+        this.onPop = function () {
+          if (!history.state || history.state.vfBlog !== self.dataset.section) return;
+          self.load(window.location.href, 'none');
+        };
+        window.addEventListener('popstate', this.onPop);
+        try { history.replaceState(Object.assign({}, history.state || {}, { vfBlog: this.dataset.section }), ''); } catch (e) {}
+
+        /* The shared Dog / Cat switch */
+        this.onSpecies = function (e) {
+          if (self._self || self.dataset.listen !== 'true') return;
+          var d = (e && e.detail) || {};
+          var sp = d.species || d.pet || d.value;
+          if ((sp === 'dog' || sp === 'cat' || sp === 'all') && sp !== self.dataset.species) self.load(self.urlFor(sp), 'push', { needResults: true });
+        };
+        document.addEventListener('vf:species-change', this.onSpecies);
+        if (this.dataset.follow === 'true') {
+          var s = null;
+          try { s = localStorage.getItem('vf_pet'); } catch (e) {}
+          /* Opens on the saved choice only when there are articles for it; otherwise stays on both. */
+          if (s === 'dog' || s === 'cat') this.load(this.urlFor(s), 'replace', { needResults: true, quiet: true });
+        }
+
+        this.onSlot = function () { self.layout(); };
+        document.addEventListener('vf:article-grid:slot', this.onSlot);
+        this.onResize = function () { clearTimeout(self._rz); self._rz = setTimeout(function () { self.layout(); }, 120); };
+        window.addEventListener('resize', this.onResize);
+        this.trackStickyTop();
+        this.after();
+      }
+
+      disconnectedCallback() {
+        document.removeEventListener('vf:species-change', this.onSpecies);
+        document.removeEventListener('vf:article-grid:slot', this.onSlot);
+        window.removeEventListener('popstate', this.onPop);
+        window.removeEventListener('resize', this.onResize);
+        if (this.onScroll) window.removeEventListener('scroll', this.onScroll);
+      }
+
+      urlFor(sp) {
+        var tags = [];
+        if (this.dataset.series) tags.push(this.dataset.series);
+        if (sp === 'dog' || sp === 'cat') tags.push('species_' + sp);
+        var base = this.dataset.blogUrl || '/blogs/news';
+        return tags.length ? base + '/tagged/' + tags.join('+') : base;
+      }
+
+      remember(sp) {
+        try { if (sp === 'dog' || sp === 'cat') localStorage.setItem('vf_pet', sp); else localStorage.removeItem('vf_pet'); } catch (e) {}
+        push({ event: 'species_toggle', species: sp, list: 'blog' });
+        this._self = true;
+        document.dispatchEvent(new CustomEvent('vf:species-change', { detail: { species: sp, source: 'article-grid' } }));
+        this._self = false;
+      }
+
+      fetchSection(url) {
+        var u = new URL(url, window.location.origin);
+        u.searchParams.set('section_id', this.dataset.section);
+        return fetch(u.toString(), { credentials: 'same-origin' }).then(function (r) {
+          if (!r.ok) throw new Error(r.status);
+          return r.text();
+        }).then(function (html) { return new DOMParser().parseFromString(html, 'text/html'); });
+      }
+
+      /* Swap in a filtered view. mode: push | replace | none */
+      load(url, mode, opts) {
+        var self = this;
+        opts = opts || {};
+        var token = (this._t = (this._t || 0) + 1);
+        if (!opts.quiet) this.classList.add('is-loading');
+        return this.fetchSection(url).then(function (doc) {
+          if (token !== self._t) return;
+          var fresh = doc.querySelector('vf-article-grid');
+          if (!fresh) throw new Error('no section');
+          if (opts.needResults && !fresh.querySelector('[data-card]')) { self.classList.remove('is-loading'); return; }
+          document.dispatchEvent(new CustomEvent('vf:article-grid:before-render'));
+          var focusKey = opts.focusKey;
+          var swap = self.querySelector('[data-swap]');
+          var next = fresh.querySelector('[data-swap]');
+          if (swap && next) swap.innerHTML = next.innerHTML;
+          ['series', 'species', 'follow', 'listen', 'dedupe'].forEach(function (k) { self.dataset[k] = fresh.dataset[k] || ''; });
+          self.classList.remove('is-loading');
+          var clean = new URL(url, window.location.origin);
+          clean.searchParams.delete('section_id');
+          if (mode === 'push') history.pushState({ vfBlog: self.dataset.section }, '', clean.pathname + clean.search);
+          else if (mode === 'replace') history.replaceState({ vfBlog: self.dataset.section }, '', clean.pathname + clean.search);
+          self.after();
+          document.dispatchEvent(new CustomEvent('vf:article-grid:ready'));
+          if (focusKey) {
+            var el = self.querySelector('[data-key="' + focusKey + '"]');
+            if (el && el.offsetParent !== null) el.focus({ preventScroll: true });
+            else { var t = self.querySelector('[data-title]'); if (t) t.focus({ preventScroll: true }); }
+          }
+          if (!opts.quiet) {
+            var top = self.getBoundingClientRect().top;
+            if (top < 0) self.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+          }
+        }).catch(function () {
+          if (token !== self._t) return;
+          self.classList.remove('is-loading');
+          if (!opts.quiet && !opts.needResults) window.location.href = url;
+        });
+      }
+
+      loadMore(btn) {
+        var self = this;
+        if (btn.getAttribute('aria-busy') === 'true') return;
+        var label = btn.textContent;
+        btn.setAttribute('aria-busy', 'true');
+        btn.textContent = btn.dataset.busyText || label;
+        this.fetchSection(btn.href).then(function (doc) {
+          var list = self.querySelector('[data-list]');
+          var add = doc.querySelectorAll('[data-list] > [data-card]');
+          var firstNew = null;
+          add.forEach(function (li) {
+            if (list.querySelector('[data-article-id="' + li.dataset.articleId + '"]')) return;
+            var node = document.importNode(li, true);
+            list.appendChild(node);
+            if (!firstNew) firstNew = node;
+          });
+          var oldMore = self.querySelector('.vf-ag__more');
+          var newMore = doc.querySelector('.vf-ag__more');
+          if (oldMore) { if (newMore) oldMore.replaceWith(document.importNode(newMore, true)); else oldMore.remove(); }
+          self.after();
+          if (firstNew) { var l = firstNew.querySelector('a'); if (l) l.focus({ preventScroll: true }); }
+          push({ event: 'blog_load_more' });
+        }).catch(function () { window.location.href = btn.href; });
+      }
+
+      /* After every render: skip Today's Sniff's article, then tidy the rows. */
+      after() {
+        var f = document.querySelector('[data-vf-featured]');
+        var fid = f && this.dataset.dedupe === 'true' ? f.getAttribute('data-vf-featured') : '';
+        var cards = this.querySelectorAll('[data-list] > [data-card]');
+        var visible = 0;
+        cards.forEach(function (c) {
+          c.hidden = !!fid && c.dataset.articleId === fid;
+          if (!c.hidden) visible++;
+        });
+        var none = this.querySelector('[data-none]');
+        if (none) none.hidden = !(cards.length > 0 && visible === 0);
+        this.layout();
+      }
+
+      /* Put each full-width row after the right grid row, and stretch the last card so the final row ends evenly. */
+      layout() {
+        var list = this.querySelector('[data-list]');
+        if (!list) return;
+        var cols = getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length || 1;
+        var kids = Array.prototype.slice.call(list.children);
+        kids.forEach(function (el) { if (el.classList.contains('is-wide')) { el.classList.remove('is-wide'); el.style.gridColumn = ''; } });
+        var cells = kids.filter(function (el) {
+          if (el.hasAttribute('data-card')) return !el.hidden;
+          if (el.hasAttribute('data-vf-myth-slot')) return el.children.length > 0;
+          return false;
+        });
+        var bands = kids.filter(function (el) { return el.hasAttribute('data-band'); });
+        bands.sort(function (a, b) { return Number(a.dataset.row) - Number(b.dataset.row); });
+        bands.forEach(function (band) {
+          var anchor = cells[Math.min(cells.length, Number(band.dataset.row) * (cols === 1 ? 3 : cols)) - 1];
+          if (anchor && anchor.nextElementSibling !== band) {
+            var after = anchor;
+            while (after.nextElementSibling && after.nextElementSibling.hasAttribute('data-band') && after.nextElementSibling !== band && Number(after.nextElementSibling.dataset.row) <= Number(band.dataset.row)) after = after.nextElementSibling;
+            after.after(band);
+          }
+        });
+        var rem = cells.length % cols;
+        var last = cells[cells.length - 1];
+        if (cols > 1 && rem > 0 && last && last.hasAttribute('data-card') && window.matchMedia('(min-width: 750px)').matches) {
+          last.classList.add('is-wide');
+          last.style.gridColumn = 'span ' + (cols - rem + 1);
+        }
+      }
+
+      openSheet(btn) {
+        this._opener = btn;
+        this.classList.add('is-sheet-open');
+        var scrim = this.querySelector('.vf-ag__scrim');
+        if (scrim) scrim.hidden = false;
+        var panel = this.querySelector('[data-panel]');
+        if (panel) { panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); }
+        btn.setAttribute('aria-expanded', 'true');
+        document.documentElement.style.overflow = 'hidden';
+        var t = this.querySelector('.vf-ag__sheet-title');
+        if (t) setTimeout(function () { t.focus({ preventScroll: true }); }, 30);
+      }
+      closeSheet(silent) {
+        if (!this.classList.contains('is-sheet-open')) return;
+        this.classList.remove('is-sheet-open');
+        var scrim = this.querySelector('.vf-ag__scrim');
+        if (scrim) scrim.hidden = true;
+        var panel = this.querySelector('[data-panel]');
+        if (panel) { panel.removeAttribute('role'); panel.removeAttribute('aria-modal'); }
+        document.documentElement.style.overflow = '';
+        var o = this.querySelector('[data-sheet-open]');
+        if (o) { o.setAttribute('aria-expanded', 'false'); if (!silent) o.focus(); }
+      }
+      trap(e) {
+        var panel = this.querySelector('[data-panel]');
+        if (!panel) return;
+        var f = panel.querySelectorAll('a[href], button:not([disabled]), input:not([type="hidden"]), textarea');
+        if (!f.length) return;
+        var first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+
+      /* The phone bar sticks just under a sticky header */
+      trackStickyTop() {
+        var self = this;
+        var hdr = document.querySelector('.vf-hdr__bar, sticky-header, .section-header');
+        if (!hdr) return;
+        this.onScroll = function () {
+          if (self._st) return;
+          self._st = requestAnimationFrame(function () {
+            self._st = null;
+            var pos = getComputedStyle(hdr).position;
+            var b = (pos === 'fixed' || pos === 'sticky') ? Math.max(0, Math.round(hdr.getBoundingClientRect().bottom)) : 0;
+            self.style.setProperty('--g-top', b + 'px');
+          });
+        };
+        window.addEventListener('scroll', this.onScroll, { passive: true });
+        this.onScroll();
+      }
+    }
+    customElements.define('vf-article-grid', VfArticleGrid);
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Vettofit article grid",
+  "tag": "section",
+  "class": "vf-article-grid-section",
+  "enabled_on": { "templates": ["blog", "search"] },
+  "settings": [
+    {
+      "type": "select", "id": "color_scheme", "label": "Colour scheme",
+      "options": [ { "value": "chalk", "label": "Chalk" }, { "value": "white", "label": "White" } ],
+      "default": "chalk"
+    },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Fresh sniffs" },
+    { "type": "checkbox", "id": "show_heading", "label": "Show heading on the blog home", "info": "Series pages always show the series name.", "default": true },
+    { "type": "text", "id": "tag_heading", "label": "Heading on other tag pages", "info": "Keep [tag].", "default": "Articles on [tag]" },
+    { "type": "range", "id": "per_page", "label": "Articles per page", "min": 9, "max": 24, "step": 1, "default": 9 },
+    {
+      "type": "select", "id": "paging", "label": "More articles",
+      "options": [ { "value": "load_more", "label": "\"Show more\" button" }, { "value": "numbers", "label": "Page numbers" } ],
+      "default": "load_more"
+    },
+    { "type": "blog", "id": "blog", "label": "Blog", "info": "Only used on the search page. Default: News." },
+    { "type": "header", "content": "Cards" },
+    { "type": "checkbox", "id": "show_excerpt", "label": "Show one-line excerpt", "default": true },
+    { "type": "checkbox", "id": "show_sniff", "label": "Show sniff-o-meter", "info": "Only on articles with a named reviewer (vf.reviewed_by) and an evidence level.", "default": true },
+    { "type": "checkbox", "id": "show_time", "label": "Show reading time", "default": true },
+    { "type": "checkbox", "id": "show_date", "label": "Show date", "default": false },
+    { "type": "text", "id": "read_text", "label": "Reading time", "info": "Keep [mins]. 200 words a minute.", "default": "[mins] min read" },
+    { "type": "text", "id": "dog_chip", "label": "Dog chip", "default": "Dogs" },
+    { "type": "text", "id": "cat_chip", "label": "Cat chip", "default": "Cats" },
+    { "type": "text", "id": "both_chip", "label": "Both chip", "default": "Dogs and cats" },
+    { "type": "text", "id": "level_strong", "label": "Strong evidence", "default": "Strong evidence" },
+    { "type": "text", "id": "level_some", "label": "Some evidence", "default": "Some evidence" },
+    { "type": "text", "id": "level_expert", "label": "Expert opinion", "default": "Expert opinion" },
+    { "type": "header", "content": "Dog / Cat switch" },
+    { "type": "checkbox", "id": "show_species", "label": "Show Dog / Cat switch", "info": "Uses tags species_dog and species_cat. Tag articles for both with both tags.", "default": true },
+    { "type": "checkbox", "id": "follow_saved", "label": "Open on the shopper's saved choice", "info": "Only when there are articles for it.", "default": true },
+    { "type": "text", "id": "switch_label", "label": "Switch name (screen readers)", "default": "Show articles for" },
+    { "type": "text", "id": "both_text", "label": "Both", "default": "Both" },
+    { "type": "text", "id": "dog_text", "label": "Dogs", "default": "Dogs" },
+    { "type": "text", "id": "cat_text", "label": "Cats", "default": "Cats" },
+    { "type": "text", "id": "species_empty", "label": "Nothing for this species", "default": "Nothing for this one on this page yet." },
+    { "type": "text", "id": "species_empty_link", "label": "Show both link", "default": "Show both" },
+    { "type": "header", "content": "Series chips" },
+    { "type": "checkbox", "id": "show_series_chips", "label": "Show series chips", "default": true },
+    { "type": "textarea", "id": "series_list", "label": "Series (one per line)", "info": "Each links to tag series_[name-with-dashes], e.g. series_sniffed-out.", "default": "Sniffed Out\nRead the Label\nIs This Normal?\nTwo-Minute Rituals\nThe Vet Will See You Now\nPet-Parent Maths\nKitchen Table Stories" },
+    { "type": "text", "id": "series_label", "label": "Series label", "default": "Series" },
+    { "type": "text", "id": "all_series", "label": "All series chip", "default": "Everything" },
+    { "type": "text", "id": "sheet_button", "label": "Phone button", "default": "Series and search" },
+    { "type": "text", "id": "sheet_title", "label": "Phone sheet title", "default": "Find a read" },
+    { "type": "text", "id": "badge_label", "label": "Badge (screen readers)", "default": "1 series chosen" },
+    { "type": "text", "id": "close_label", "label": "Close (screen readers)", "default": "Close" },
+    { "type": "text", "id": "back_text", "label": "Back to all link", "default": "All articles" },
+    { "type": "header", "content": "Search" },
+    { "type": "checkbox", "id": "show_search", "label": "Show search", "default": true },
+    { "type": "text", "id": "search_label", "label": "Search label (screen readers)", "default": "Search The Sniff Test" },
+    { "type": "text", "id": "search_placeholder", "label": "Placeholder", "default": "Try \"itchy\" or \"fish oil\"" },
+    { "type": "text", "id": "search_go", "label": "Search button", "default": "Sniff" },
+    { "type": "text", "id": "search_button", "label": "Phone button (search only)", "default": "Search" },
+    { "type": "text", "id": "search_view", "label": "Search page template", "info": "Name of your blog search template, e.g. sniff for search.sniff. Leave empty for the normal search page.", "default": "sniff" },
+    { "type": "header", "content": "Search page" },
+    { "type": "paragraph", "content": "Used when this section sits on a search template." },
+    { "type": "text", "id": "search_heading", "label": "Results heading", "info": "Keep [q].", "default": "Sniffing for \"[q]\"" },
+    { "type": "text", "id": "search_heading_blank", "label": "Heading before a search", "default": "Search The Sniff Test" },
+    { "type": "text", "id": "search_count", "label": "Results count", "info": "Keep [count].", "default": "[count] results" },
+    { "type": "text", "id": "search_prompt", "label": "Before a search", "default": "Search by what you're seeing: scratching, shedding, not eating." },
+    { "type": "text", "id": "search_empty", "label": "No results", "info": "Keep [q].", "default": "No articles on \"[q]\" yet. Our vet's taking notes." },
+    { "type": "checkbox", "id": "show_ask", "label": "Show \"Ask the vet\"", "info": "Sends the question to your store's contact inbox, marked Topic: vet-question.", "default": true },
+    { "type": "text", "id": "ask_button", "label": "Ask button", "default": "Ask the vet" },
+    { "type": "text", "id": "ask_q_label", "label": "Question label", "default": "Your question" },
+    { "type": "text", "id": "ask_email_label", "label": "Email label", "default": "Your email, for the answer" },
+    { "type": "text", "id": "ask_send", "label": "Send button", "default": "Send to our vet" },
+    { "type": "text", "id": "ask_small", "label": "Small print", "default": "Not for emergencies. If your pet is unwell right now, call your vet." },
+    { "type": "text", "id": "ask_done", "label": "Sent message", "default": "Got it. Our vet reads every question." },
+    { "type": "header", "content": "Empty and paging" },
+    { "type": "text", "id": "tag_empty", "label": "Empty tag page", "default": "Nothing sniffed here yet. It's on the list." },
+    { "type": "text", "id": "tag_empty_link", "label": "Empty tag page button", "default": "See all articles" },
+    { "type": "text", "id": "more_text", "label": "Show more button", "default": "Show more" },
+    { "type": "text", "id": "more_busy", "label": "Loading text", "default": "Fetching more…" },
+    { "type": "text", "id": "more_count", "label": "Count under the button", "info": "Keep [shown] and [total].", "default": "[shown] of [total] articles" },
+    { "type": "text", "id": "spot_all", "label": "Spotlight see-all link", "default": "See the series" },
+    { "type": "text", "id": "pages_label", "label": "Pages (screen readers)", "default": "Pages" },
+    { "type": "text", "id": "prev_text", "label": "Previous", "default": "Previous" },
+    { "type": "text", "id": "next_text", "label": "Next", "default": "Next" },
+    { "type": "header", "content": "Search engines" },
+    { "type": "checkbox", "id": "add_schema", "label": "Add blog structured data", "default": true },
+    { "type": "text", "id": "schema_name", "label": "Blog name", "default": "The Sniff Test" },
+    {
+      "type": "select", "id": "schema_author_mode", "label": "Author shown to search engines",
+      "options": [ { "value": "team", "label": "The team (name below)" }, { "value": "staff", "label": "Each post's Shopify author" } ],
+      "default": "team"
+    },
+    { "type": "text", "id": "schema_author", "label": "Team name", "default": "The Vettofit team" },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 16, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 56, "unit": "px" }
+  ],
+  "blocks": [
+    {
+      "type": "maths",
+      "name": "Pet-Parent Maths strip",
+      "limit": 1,
+      "settings": [
+        { "type": "text", "id": "label", "label": "Label", "default": "Pet-Parent Maths" },
+        { "type": "textarea", "id": "lines", "label": "Lines (one per line)", "info": "One shows each week, in turn. Light and relatable only. No health claims.", "default": "One toy = apparently not enough toys\nNew bed bought + old cardboard box = the box wins\n1 sofa ÷ 1 dog = 0.2 sofa for you\nDinner at 7 − cat's opinion = dinner at 5:30" },
+        { "type": "url", "id": "link", "label": "Link", "info": "Default: the Pet-Parent Maths series page." },
+        { "type": "text", "id": "link_text", "label": "Link text", "default": "More Pet-Parent Maths" },
+        { "type": "range", "id": "after_row", "label": "Show after row", "min": 1, "max": 5, "step": 1, "default": 1 }
+      ]
+    },
+    {
+      "type": "spotlight",
+      "name": "Series spotlight",
+      "settings": [
+        {
+          "type": "select", "id": "series", "label": "Series",
+          "options": [
+            { "value": "sniffed-out", "label": "Sniffed Out" },
+            { "value": "read-the-label", "label": "Read the Label" },
+            { "value": "is-this-normal", "label": "Is This Normal?" },
+            { "value": "two-minute-rituals", "label": "Two-Minute Rituals" },
+            { "value": "the-vet-will-see-you-now", "label": "The Vet Will See You Now" },
+            { "value": "pet-parent-maths", "label": "Pet-Parent Maths" },
+            { "value": "kitchen-table-stories", "label": "Kitchen Table Stories" }
+          ],
+          "default": "two-minute-rituals"
+        },
+        { "type": "text", "id": "heading", "label": "Heading", "info": "Default: the series name." },
+        { "type": "text", "id": "line", "label": "Line", "default": "Short routines that fit between the walk and breakfast." },
+        { "type": "select", "id": "count", "label": "Articles", "options": [ { "value": "2", "label": "2" }, { "value": "3", "label": "3" }, { "value": "4", "label": "4" } ], "default": "4" },
+        { "type": "range", "id": "after_row", "label": "Show after row", "min": 1, "max": 5, "step": 1, "default": 2 }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Vettofit article grid",
+      "blocks": [ { "type": "maths" } ]
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,132 @@
+THE SNIFF TEST: BLOG HOME SETUP GUIDE (Vettofit)
+==================================================
+About 30 minutes. No coding: you only copy and paste.
+Before you start: Online Store → Themes → "..." → Duplicate. Work on the copy, preview it, then publish.
+
+
+PART 1: ADD THE 6 SECTION FILES  (10 min)
+------------------------------------------
+Online Store → Themes → "..." → Edit code.
+For EACH file below:
+  1. In the left list, find the "sections" folder → "Add a new section".
+  2. Type the name exactly (without .liquid) → Done.
+  3. Delete everything in the new file, paste the full contents of the .txt file, then Save.
+
+   Name to type              Paste this file
+   vf-blog-masthead          vf-blog-masthead.txt
+   vf-behaviour-picker       vf-behaviour-picker.txt
+   vf-featured-article       vf-featured-article.txt
+   vf-myth-of-week           vf-myth-of-week.txt
+   vf-article-grid           vf-article-grid.txt
+   vf-newsletter             vf-newsletter.txt
+
+
+PART 2: PUT THEM ON THE BLOG PAGE  (3 min)
+-------------------------------------------
+Easiest way, which builds the whole layout in one go:
+  1. Still in Edit code, open the "templates" folder → blog.json
+  2. Delete everything, paste the contents of template-blog.json.txt, then Save.
+
+Then: Customize → top dropdown → Blogs → your blog (News). You'll see, top to bottom:
+  The Sniff Test masthead → What's your pet doing right now? → Today's Sniff →
+  Myth of the week → article grid (filters + Pet-Parent Maths strip + series spotlight) →
+  The Sunday Sniff.
+Every word, colour and spacing is editable by clicking the section.
+
+Blog search page (the search box sends people here):
+  1. Edit code → "templates" folder → "Add a new template" → choose "search",
+     choose JSON, name it: sniff → Done.
+  2. Delete everything, paste template-search-sniff.json.txt, then Save.
+  (If you skip this, the search box still works and uses your normal search page.)
+
+
+PART 3: FIELDS UNDER EACH BLOG POST (METAFIELDS)  (10 min, once)
+-----------------------------------------------------------------
+Settings → Custom data → Blog posts → Add definition. Create these.
+Namespace and key = the bit before and after the dot. Type it exactly.
+
+   Name              Namespace and key      Type
+   Series            vf.series              Single line text → "Limit to preset choices", add the 7:
+                                            Sniffed Out / Read the Label / Is This Normal? /
+                                            Two-Minute Rituals / The Vet Will See You Now /
+                                            Pet-Parent Maths / Kitchen Table Stories
+   Species           vf.species             Single line text, preset choices: Dog / Cat / Both
+   Evidence level    vf.evidence_level      Single line text, preset choices:
+                                            Strong / Some / Expert opinion
+   Reviewed by       vf.reviewed_by         Single line text for now (the vet's full name and
+                                            credentials). Later this becomes a vf_expert reference
+                                            when we build the article page.
+
+IMPORTANT, by brand rule: the sniff-o-meter (●●● Strong evidence) ONLY shows when
+"Reviewed by" has a real, named vet in it. Leave it empty until you have one.
+Never write "Approved by vets".
+
+
+PART 4: TAGS ON EACH BLOG POST  (the filters run on these)
+---------------------------------------------------------
+Content → Blog posts → open a post → Tags (right side). Use lowercase, exactly like this:
+
+   Series (one each):    series_sniffed-out        series_read-the-label
+                         series_is-this-normal     series_two-minute-rituals
+                         series_the-vet-will-see-you-now
+                         series_pet-parent-maths   series_kitchen-table-stories
+   Species:              species_dog   species_cat   (a post for BOTH gets BOTH tags)
+   Behaviour (optional): behaviour_scratching  behaviour_not-eating  behaviour_shedding
+                         behaviour_eating-grass  behaviour_sleeping  behaviour_zoomies
+   Need (optional):      need_skin-coat  (etc., for later)
+
+Example, "Itchy dog? The 7 usual suspects":
+   series_is-this-normal, species_dog, behaviour_scratching, need_skin-coat
+
+Shortcut for 50 posts: Content → Blog posts → tick several posts → "..." → Add tags.
+
+Series pages then work by themselves, e.g. yourstore.com/blogs/news/tagged/series_sniffed-out
+
+
+PART 5: MYTH OF THE WEEK  (optional, 5 min)
+-------------------------------------------
+It already works with the typed myth inside the section, but stays HIDDEN on the live
+site until you tick "Vet checked" (have your vet read the answer first).
+
+To queue a myth for each week (the proper way):
+Settings → Custom data → Metaobjects → Add definition → Name: Myth → type/handle: vf_myth
+Add these fields (name → key → type):
+   Myth            myth           Single line text
+   Verdict         verdict        Single line text  (e.g. "Not quite.")
+   Answer          answer         Multi-line text
+   Source          source         Single line text
+   Source link     source_url     URL
+   Article link    article_url    URL
+   Reviewed by     reviewed_by    Single line text  (real vet's name, or leave empty)
+   Vet checked     vet_checked    True or false
+   Live from       live_from      Date
+Then Content → Metaobjects → Myth → Add entry. Add 4, each with a "Live from" date a week apart.
+In the section choose "Newest vet-checked entry automatically". It changes by itself each week.
+
+
+PART 6: PHOTOS AND FINAL TOUCHES
+--------------------------------
+• Behaviour chips: click each chip block → add a real pet photo (calm, never distressed, no
+  stock). Optional cat photo shows when the shopper picks Cat.
+• "When to call a vet" lines on each chip are drafts. Have your vet check them.
+• Today's Sniff: leave "Article" empty for the newest post, or pick one. If the cover photo
+  has its empty space on the right, set "Words on the" to Right.
+• The Sunday Sniff: add a real reader's pet photo (with their OK) and its name in the caption.
+  Sign-ups become customers tagged newsletter_sunday-sniff (Customers → filter by tag).
+• One newsletter only: in your footer's newsletter block, change the heading to
+  "The Sunday Sniff" so it's clearly the same email everywhere.
+• Masthead: leave "Add Checked by vets." OFF until vet reviewers are named on articles.
+
+
+HOW IT BEHAVES (so you know what to expect)
+-------------------------------------------
+• Desktop: Myth of the week jumps into the grid's first row. Phones: it sits right after Today's Sniff.
+• The Today's Sniff article is skipped in the grid below it, so nothing appears twice.
+• The Dog / Cat switch remembers the shopper's choice across the whole site (same as the shop
+  pages). If there are no articles for that species yet, it quietly shows both.
+• Behaviour chips, series chips and the Dog / Cat switch load results in place, without a
+  page jump, and still work as normal links for Google.
+• If the last row of cards isn't full, the last card stretches into a wide card so the grid
+  always ends evenly.
+• Theme editor only: yellow notes "(Only you see this note.)" tell you when something needs
+  setting up. Shoppers never see them.

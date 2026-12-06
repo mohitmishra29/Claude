@@ -1,0 +1,299 @@
+{%- comment -%}
+  Vettofit featured article — sections/vf-featured-article.liquid
+  "Today's Sniff" from the Vettofit Blog Guidelines (The Sniff Test).
+
+  The featured article as a magazine cover. Title, excerpt and image ALWAYS come from the same
+  article (the trust fix from the guidelines). Pick an article, or leave it empty for the newest.
+  Desktop "cover": 16:9 photo, title over the quiet side of the photo, series chip, sniff-o-meter,
+  "Sniffed on 23 Nov". Desktop "split": photo left, words right. Mobile: 4:5 photo, then the title.
+
+  The sniff-o-meter only shows when the article has a named reviewer (metafield vf.reviewed_by).
+  The article grid hides this article from its list, so nothing appears twice on the page.
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign a = ss.article
+  if a == blank
+    assign the_blog = blog
+    if the_blog == blank
+      assign the_blog = blogs[ss.blog]
+    endif
+    if the_blog == blank
+      assign the_blog = blogs.news
+    endif
+    assign a = the_blog.articles.first
+  endif
+-%}
+
+{%- if a == blank -%}
+  {%- if request.design_mode -%}
+    <div class="page-width" style="padding:24px 20px;"><p style="margin:0;padding:10px 12px;border-radius:10px;background:#FFF6C8;font-size:13px;">Today's Sniff: pick an article, or publish a blog post first. (Only you see this note.)</p></div>
+  {%- endif -%}
+{%- else -%}
+  {%- liquid
+    assign series = a.metafields.vf.series.value | default: ''
+    assign shandle = ''
+    if series != blank
+      assign shandle = series | handleize
+    else
+      for t in a.tags
+        assign tl = t | downcase
+        if tl contains 'series_'
+          assign shandle = tl | remove_first: 'series_'
+          break
+        endif
+      endfor
+      case shandle
+        when 'sniffed-out'
+          assign series = 'Sniffed Out'
+        when 'read-the-label'
+          assign series = 'Read the Label'
+        when 'is-this-normal'
+          assign series = 'Is This Normal?'
+        when 'two-minute-rituals'
+          assign series = 'Two-Minute Rituals'
+        when 'the-vet-will-see-you-now', 'vet-will-see-you-now'
+          assign series = 'The Vet Will See You Now'
+        when 'pet-parent-maths'
+          assign series = 'Pet-Parent Maths'
+        when 'kitchen-table-stories'
+          assign series = 'Kitchen Table Stories'
+      endcase
+    endif
+
+    assign sp = a.metafields.vf.species.value | default: '' | downcase
+    if sp == blank
+      assign tags_l = a.tags | join: ',' | downcase
+      if tags_l contains 'species_dog' and tags_l contains 'species_cat'
+        assign sp = 'both'
+      elsif tags_l contains 'species_dog'
+        assign sp = 'dog'
+      elsif tags_l contains 'species_cat'
+        assign sp = 'cat'
+      endif
+    endif
+    case sp
+      when 'dog', 'dogs'
+        assign sp_label = ss.dog_label
+      when 'cat', 'cats'
+        assign sp_label = ss.cat_label
+      when 'both'
+        assign sp_label = ss.both_label
+      else
+        assign sp_label = ''
+    endcase
+
+    assign level = 0
+    if a.metafields.vf.reviewed_by.value != blank
+      assign ev = a.metafields.vf.evidence_level.value | default: '' | downcase
+      if ev contains 'strong'
+        assign level = 3
+      elsif ev contains 'some'
+        assign level = 2
+      elsif ev contains 'expert'
+        assign level = 1
+      endif
+    endif
+
+    assign excerpt = a.excerpt | strip_html | strip
+    if excerpt == blank
+      assign excerpt = a.content | strip_html | strip | truncatewords: 30
+    endif
+    assign words = a.content | strip_html | split: ' ' | size
+    assign mins = words | divided_by: 200.0 | ceil
+    if mins < 1
+      assign mins = 1
+    endif
+    assign mins = mins | append: ''
+    assign day = a.published_at | date: '%-d %b'
+    assign date_line = ss.date_text | replace: '[date]', day
+    assign img = a.image
+    assign img_alt = img.alt | default: ''
+  -%}
+
+  <vf-featured-article
+    id="vf-fa-{{ section.id }}"
+    class="vf-fa vf-scheme--{{ ss.color_scheme }} vf-fa--{{ ss.layout }} vf-fa--text-{{ ss.text_side }} vf-fa--shade-{{ ss.shade }}{% if img == blank %} no-img{% endif %}"
+    data-vf-featured="{{ a.id }}"
+  >
+    <div class="vf-fa__inner">
+      <article class="vf-fa__card">
+        <div class="vf-fa__media">
+          {%- if img != blank -%}
+            {{ img | image_url: width: 2400 | image_tag: widths: '480, 720, 960, 1280, 1600, 2000, 2400', sizes: '(min-width: 1440px) 1280px, (min-width: 750px) 92vw, 100vw', loading: 'eager', fetchpriority: 'high', alt: img_alt, class: 'vf-fa__img' }}
+          {%- endif -%}
+        </div>
+        <div class="vf-fa__words">
+          <p class="vf-fa__eyebrow">{{ ss.eyebrow }}</p>
+          <div class="vf-fa__chips">
+            {%- if series != blank -%}
+              <span class="vf-fa__chip">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  {%- case shandle -%}
+                    {%- when 'sniffed-out' -%}<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>
+                    {%- when 'read-the-label' -%}<path d="M3.5 12.5V4h8.5l9 9-8.5 8.5z"/><circle cx="8" cy="8.5" r="1.2"/>
+                    {%- when 'is-this-normal' -%}<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.7M12 17.2v.1"/>
+                    {%- when 'two-minute-rituals' -%}<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.6M9.5 3h5"/>
+                    {%- when 'the-vet-will-see-you-now', 'vet-will-see-you-now' -%}<path d="M6 3v5.5a4 4 0 0 0 8 0V3M10 12.5v2a4.5 4.5 0 0 0 9 0v-1.5"/><circle cx="19" cy="11" r="2"/>
+                    {%- when 'pet-parent-maths' -%}<path d="M4 8h6M7 5v6M14 15h6M14 19h6M14.5 4.5l5 5M19.5 4.5l-5 5"/>
+                    {%- when 'kitchen-table-stories' -%}<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.5h1.5a2.25 2.25 0 0 1 0 4.5H16M9 3.5v2.5M12.5 3.5v2.5"/>
+                    {%- else -%}<circle cx="12" cy="12" r="3"/>
+                  {%- endcase -%}
+                </svg>
+                {{ series }}
+              </span>
+            {%- endif -%}
+            {%- if sp_label != blank -%}<span class="vf-fa__chip vf-fa__chip--plain">{{ sp_label }}</span>{%- endif -%}
+          </div>
+          <h2 class="vf-fa__title"><a href="{{ a.url }}" class="vf-fa__link">{{ a.title }}</a></h2>
+          {%- if ss.show_excerpt and excerpt != blank -%}<p class="vf-fa__excerpt">{{ excerpt }}</p>{%- endif -%}
+          <p class="vf-fa__meta">
+            {%- if level > 0 -%}
+              <span class="vf-sniff" data-level="{{ level }}"><span class="vf-sniff__dots" aria-hidden="true"><i></i><i></i><i></i></span><span>{% if level == 3 %}{{ ss.level_strong }}{% elsif level == 2 %}{{ ss.level_some }}{% else %}{{ ss.level_expert }}{% endif %}</span></span>
+            {%- endif -%}
+            <span><time datetime="{{ a.published_at | date: '%Y-%m-%d' }}">{{ date_line }}</time></span>
+            <span>{{ ss.read_text | replace: '[mins]', mins }}</span>
+          </p>
+          {%- if ss.button_text != blank -%}<span class="vf-fa__btn" aria-hidden="true">{{ ss.button_text }}</span>{%- endif -%}
+        </div>
+      </article>
+    </div>
+  </vf-featured-article>
+
+  {%- capture s -%}#vf-fa-{{ section.id }}{%- endcapture -%}
+  {% style %}
+    {{ s }}.vf-scheme--chalk { --f-bg: var(--vf-chalk, #F7F5EF); --f-panel: #FFFFFF; }
+    {{ s }}.vf-scheme--white { --f-bg: var(--vf-white, #FFFFFF); --f-panel: var(--vf-chalk, #F7F5EF); }
+    {{ s }} {
+      --f-fg: var(--vf-carbon, #111111); --f-muted: rgba(17,17,17,.66); --f-signal: var(--vf-teal, #09D1C7); --f-gutter: 20px;
+      --f-font: var(--vf-font-body, "Inter", var(--font-body-family, system-ui, -apple-system, "Segoe UI", sans-serif));
+      --f-display: var(--vf-font-display, "Inter Display", "Inter", var(--font-heading-family, system-ui, sans-serif));
+      display: block; background: var(--f-bg); color: var(--f-fg); font-family: var(--f-font); letter-spacing: 0;
+      padding: {{ ss.space_top }}px 0 {{ ss.space_bottom }}px; -webkit-font-smoothing: antialiased;
+    }
+    {{ s }} *, {{ s }} *::before, {{ s }} *::after { box-sizing: border-box; }
+    {{ s }} h2, {{ s }} p { margin: 0; padding: 0; color: inherit; letter-spacing: 0; text-transform: none; }
+    {{ s }} .vf-fa__inner { max-width: 1440px; margin: 0 auto; padding: 0 var(--f-gutter); }
+    {{ s }} .vf-fa__card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); border-radius: 24px; overflow: hidden; background: var(--f-panel); }
+    {{ s }} .vf-fa__media { position: relative; min-width: 0; aspect-ratio: 4 / 5; background: rgba(17,17,17,.06); overflow: hidden; }
+    {{ s }} .vf-fa__img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 600ms cubic-bezier(.2,.7,.2,1); }
+    {{ s }}.no-img .vf-fa__media { display: none; }
+    {{ s }} .vf-fa__words { display: grid; gap: 10px; align-content: start; padding: 20px 18px 22px; }
+    {{ s }} .vf-fa__eyebrow { font-size: 13px; font-weight: 700; }
+    {{ s }} .vf-fa__eyebrow::before { content: ""; display: inline-block; width: 18px; height: 3px; margin-right: 8px; vertical-align: middle; border-radius: 3px; background: var(--f-signal); }
+    {{ s }} .vf-fa__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    {{ s }} .vf-fa__chip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 10px; border-radius: 999px; background: rgba(17,17,17,.06); font-size: 13px; font-weight: 600; line-height: 1.2; }
+    {{ s }} .vf-fa__chip svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    {{ s }} .vf-fa__title { font-family: var(--f-display); font-weight: 800; font-size: clamp(28px, 7.4vw, 34px); line-height: 1.08; letter-spacing: -0.025em; text-wrap: balance; }
+    {{ s }} .vf-fa__link { color: inherit; text-decoration: none; }
+    {{ s }} .vf-fa__link::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
+    {{ s }} .vf-fa__link:focus-visible { outline: none; }
+    {{ s }} .vf-fa__card:has(.vf-fa__link:focus-visible) { outline: 3px solid var(--f-signal); outline-offset: 3px; }
+    {{ s }} .vf-fa__excerpt { font-size: 16px; line-height: 1.5; color: var(--f-muted); max-width: 52ch; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    {{ s }} .vf-fa__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13px; color: var(--f-muted); }
+    {{ s }} .vf-fa__meta .vf-sniff { color: var(--f-fg); }
+    {{ s }} .vf-fa__btn { justify-self: start; display: inline-flex; align-items: center; min-height: 48px; margin-top: 4px; padding: 0 22px; border-radius: 14px; background: var(--vf-carbon, #111111); color: #FFFFFF; font-weight: 600; font-size: 15px; }
+    {{ s }} .vf-sniff { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; }
+    {{ s }} .vf-sniff__dots { display: inline-flex; gap: 3px; }
+    {{ s }} .vf-sniff__dots i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; }
+    {{ s }} .vf-sniff[data-level="3"] i, {{ s }} .vf-sniff[data-level="2"] i:nth-child(-n+2), {{ s }} .vf-sniff[data-level="1"] i:first-child { background: currentColor; }
+    @media (hover: hover) {
+      {{ s }} .vf-fa__card:hover .vf-fa__img { transform: scale(1.025); }
+      {{ s }} .vf-fa__card:hover .vf-fa__title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+    }
+    @media (min-width: 750px) {
+      {{ s }} { --f-gutter: clamp(32px, 5vw, 80px); }
+      {{ s }} .vf-fa__title { font-size: clamp(34px, 4vw, 52px); }
+      {{ s }} .vf-fa__words { padding: 28px; }
+
+      /* Split: photo left, words right */
+      {{ s }}.vf-fa--split .vf-fa__card { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: stretch; }
+      {{ s }}.vf-fa--split .vf-fa__media { aspect-ratio: 3 / 2; height: 100%; }
+      {{ s }}.vf-fa--split .vf-fa__words { align-content: center; padding: 32px clamp(24px, 3.5vw, 56px); }
+      {{ s }}.vf-fa--split.vf-fa--text-left .vf-fa__media { order: 2; }
+
+      /* Cover: 16:9, title over the quiet side of the photo */
+      {{ s }}.vf-fa--cover:not(.no-img) .vf-fa__card { display: block; }
+      {{ s }}.vf-fa--cover:not(.no-img) .vf-fa__media { aspect-ratio: 16 / 9; max-height: 760px; width: 100%; }
+      {{ s }}.vf-fa--cover:not(.no-img) .vf-fa__media::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+      {{ s }}.vf-fa--cover.vf-fa--shade-soft .vf-fa__media::after { background: linear-gradient(var(--f-dir), rgba(17,17,17,.62) 0%, rgba(17,17,17,.28) 42%, rgba(17,17,17,0) 68%); }
+      {{ s }}.vf-fa--cover.vf-fa--shade-strong .vf-fa__media::after { background: linear-gradient(var(--f-dir), rgba(17,17,17,.78) 0%, rgba(17,17,17,.45) 50%, rgba(17,17,17,.1) 80%); }
+      {{ s }}.vf-fa--cover.vf-fa--text-left { --f-dir: to right; }
+      {{ s }}.vf-fa--cover.vf-fa--text-right { --f-dir: to left; }
+      {{ s }}.vf-fa--cover:not(.no-img) .vf-fa__words {
+        position: absolute; z-index: 1; top: 0; bottom: 0; width: min(46%, 600px); align-content: end; padding: clamp(28px, 3.5vw, 56px);
+        color: #FFFFFF;
+      }
+      {{ s }}.vf-fa--cover.vf-fa--text-left .vf-fa__words { left: 0; }
+      {{ s }}.vf-fa--cover.vf-fa--text-right .vf-fa__words { right: 0; }
+      {{ s }}.vf-fa--cover:not(.no-img) .vf-fa__excerpt, {{ s }}.vf-fa--cover:not(.no-img) .vf-fa__meta { color: rgba(255,255,255,.86); }
+      {{ s }}.vf-fa--cover:not(.no-img) .vf-fa__meta .vf-sniff { color: #FFFFFF; }
+      {{ s }}.vf-fa--cover:not(.no-img) .vf-fa__chip { background: rgba(255,255,255,.18); color: #FFFFFF; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+      {{ s }}.vf-fa--cover:not(.no-img) .vf-fa__btn { background: #FFFFFF; color: var(--vf-carbon, #111111); }
+      {{ s }}.vf-fa--cover.vf-fa--shade-none .vf-fa__words { color: var(--f-fg); }
+      {{ s }}.vf-fa--cover.vf-fa--shade-none .vf-fa__excerpt, {{ s }}.vf-fa--cover.vf-fa--shade-none .vf-fa__meta { color: var(--f-muted); }
+      {{ s }}.vf-fa--cover.vf-fa--shade-none .vf-fa__meta .vf-sniff { color: var(--f-fg); }
+      {{ s }}.vf-fa--cover.vf-fa--shade-none .vf-fa__chip { background: rgba(255,255,255,.75); color: var(--f-fg); }
+      {{ s }}.vf-fa--cover.vf-fa--shade-none .vf-fa__btn { background: var(--vf-carbon, #111111); color: #FFFFFF; }
+    }
+    @media (min-width: 750px) and (max-width: 989px) {
+      {{ s }}.vf-fa--cover:not(.no-img) .vf-fa__words { width: 64%; }
+      {{ s }}.vf-fa--cover .vf-fa__excerpt { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { {{ s }} .vf-fa__img { transition: none; } {{ s }} .vf-fa__card:hover .vf-fa__img { transform: none; } }
+  {% endstyle %}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Vettofit Today's Sniff",
+  "tag": "section",
+  "class": "vf-featured-article-section",
+  "enabled_on": { "templates": ["blog", "index", "page"] },
+  "settings": [
+    {
+      "type": "select", "id": "color_scheme", "label": "Colour scheme",
+      "options": [ { "value": "chalk", "label": "Chalk" }, { "value": "white", "label": "White" } ],
+      "default": "chalk"
+    },
+    { "type": "article", "id": "article", "label": "Article", "info": "Leave empty to show the newest article. Title, excerpt and photo always come from this one article." },
+    { "type": "blog", "id": "blog", "label": "Blog for \"newest\"", "info": "Only used outside the blog page. Default: News." },
+    {
+      "type": "select", "id": "layout", "label": "Desktop layout",
+      "options": [ { "value": "cover", "label": "Cover (title on the photo)" }, { "value": "split", "label": "Split (photo and words side by side)" } ],
+      "default": "cover"
+    },
+    {
+      "type": "select", "id": "text_side", "label": "Words on the",
+      "info": "Put the words on the quiet, empty side of the photo.",
+      "options": [ { "value": "left", "label": "Left" }, { "value": "right", "label": "Right" } ],
+      "default": "left"
+    },
+    {
+      "type": "select", "id": "shade", "label": "Shade behind words (cover)",
+      "info": "None only if the photo's quiet side is light and plain.",
+      "options": [ { "value": "none", "label": "None (dark words)" }, { "value": "soft", "label": "Soft" }, { "value": "strong", "label": "Strong" } ],
+      "default": "soft"
+    },
+    { "type": "header", "content": "Words" },
+    { "type": "text", "id": "eyebrow", "label": "Label", "default": "Today's Sniff" },
+    { "type": "checkbox", "id": "show_excerpt", "label": "Show excerpt", "default": true },
+    { "type": "text", "id": "date_text", "label": "Date line", "info": "Keep [date].", "default": "Sniffed on [date]" },
+    { "type": "text", "id": "read_text", "label": "Reading time", "info": "Keep [mins]. Worked out at 200 words a minute.", "default": "[mins] min read" },
+    { "type": "text", "id": "button_text", "label": "Button", "info": "Leave empty to hide. The whole card is clickable either way.", "default": "Read it" },
+    { "type": "text", "id": "dog_label", "label": "Dog chip", "default": "Dogs" },
+    { "type": "text", "id": "cat_label", "label": "Cat chip", "default": "Cats" },
+    { "type": "text", "id": "both_label", "label": "Both chip", "default": "Dogs and cats" },
+    { "type": "header", "content": "Sniff-o-meter" },
+    { "type": "paragraph", "content": "Shows only when the article has a reviewer (metafield vf.reviewed_by) and an evidence level (vf.evidence_level)." },
+    { "type": "text", "id": "level_strong", "label": "Strong", "default": "Strong evidence" },
+    { "type": "text", "id": "level_some", "label": "Some", "default": "Some evidence" },
+    { "type": "text", "id": "level_expert", "label": "Expert opinion", "default": "Expert opinion" },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 8, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 32, "unit": "px" }
+  ],
+  "presets": [ { "name": "Vettofit Today's Sniff" } ]
+}
+{% endschema %}

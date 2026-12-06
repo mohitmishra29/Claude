@@ -1,0 +1,166 @@
+{%- comment -%}
+  Vettofit newsletter — sections/vf-newsletter.liquid
+  "The Sunday Sniff" from the Vettofit Blog Guidelines (quirky moment #6).
+
+  One weekly email, one sign-up. A real reader's pet sits in the sign-up box:
+  "Kiwi reads it first. Every Sunday, one useful thing, no spam."
+  Sign-ups become Shopify customers with email marketing on, tagged newsletter_sunday-sniff
+  (change the tag below). Use this same section wherever you ask for emails, so there's only one list.
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign form_id = 'vf-nl-form-' | append: section.id
+  assign tags = 'newsletter'
+  assign pet_alt = ss.photo.alt | default: ss.pet_caption
+  if ss.customer_tag != blank
+    assign tags = tags | append: ', ' | append: ss.customer_tag
+  endif
+-%}
+
+<div id="vf-nl-{{ section.id }}" class="vf-nl vf-nl--{{ ss.color_scheme }}{% if ss.photo == blank %} no-photo{% endif %}">
+  <div class="vf-nl__inner">
+    <div class="vf-nl__card">
+      {%- if ss.photo != blank -%}
+        <figure class="vf-nl__pet">
+          <span class="vf-nl__frame">
+            {{ ss.photo | image_url: width: 900 | image_tag: widths: '300, 450, 600, 900', sizes: '(min-width: 990px) 320px, (min-width: 750px) 34vw, 60vw', loading: 'lazy', alt: pet_alt }}
+          </span>
+          {%- if ss.pet_caption != blank -%}<figcaption class="vf-nl__caption">{{ ss.pet_caption }}</figcaption>{%- endif -%}
+        </figure>
+      {%- endif -%}
+
+      <div class="vf-nl__words">
+        {%- if ss.eyebrow != blank -%}<p class="vf-nl__eyebrow">{{ ss.eyebrow }}</p>{%- endif -%}
+        <h2 class="vf-nl__title">{{ ss.heading }}</h2>
+        {%- if ss.line != blank -%}<p class="vf-nl__line">{{ ss.line }}</p>{%- endif -%}
+
+        {%- form 'customer', id: form_id, class: 'vf-nl__form' -%}
+          <input type="hidden" name="contact[tags]" value="{{ tags | escape }}">
+          <input type="hidden" name="contact[accepts_marketing]" value="true">
+          {%- if form.posted_successfully? -%}
+            <p class="vf-nl__done" role="status" tabindex="-1" data-done>{{ ss.success }}</p>
+          {%- else -%}
+            <div class="vf-nl__row">
+              <label class="vf-nl__vh" for="{{ form_id }}-email">{{ ss.email_label }}</label>
+              <input
+                type="email" id="{{ form_id }}-email" name="contact[email]" value="{{ form.email }}"
+                placeholder="{{ ss.placeholder | escape }}" autocomplete="email" autocapitalize="off" spellcheck="false" required
+                {% if form.errors %}aria-invalid="true" aria-describedby="{{ form_id }}-err"{% endif %}
+              >
+              <button type="submit" class="vf-nl__btn">{{ ss.button }}</button>
+            </div>
+            {%- if form.errors -%}
+              <p class="vf-nl__err" id="{{ form_id }}-err" role="alert">
+{{ ss.error }}
+              </p>
+            {%- endif -%}
+          {%- endif -%}
+        {%- endform -%}
+        {%- if ss.small_print != blank -%}<p class="vf-nl__small">{{ ss.small_print }}</p>{%- endif -%}
+      </div>
+    </div>
+  </div>
+</div>
+
+{%- capture s -%}#vf-nl-{{ section.id }}{%- endcapture -%}
+{% style %}
+  {{ s }} {
+    --n-chalk: var(--vf-chalk, #F7F5EF); --n-carbon: var(--vf-carbon, #111111); --n-signal: var(--vf-teal, #09D1C7); --n-coral: var(--vf-coral, #FF8A74);
+    --n-gutter: 20px;
+    --n-font: var(--vf-font-body, "Inter", var(--font-body-family, system-ui, -apple-system, "Segoe UI", sans-serif));
+    --n-display: var(--vf-font-display, "Inter Display", "Inter", var(--font-heading-family, system-ui, sans-serif));
+    --n-serif: var(--vf-font-serif, "EB Garamond", Georgia, serif);
+    display: block; background: var(--n-page); font-family: var(--n-font); letter-spacing: 0; -webkit-font-smoothing: antialiased;
+    padding: {{ ss.space_top }}px 0 {{ ss.space_bottom }}px;
+  }
+  {{ s }}.vf-nl--plum { --n-page: var(--n-chalk); --n-bg: var(--vf-plum, #2B1B3A); --n-fg: #FFFFFF; --n-muted: rgba(255,255,255,.74); --n-field: #FFFFFF; --n-btn: var(--n-signal); --n-btn-fg: var(--n-carbon); }
+  {{ s }}.vf-nl--carbon { --n-page: var(--n-chalk); --n-bg: var(--n-carbon); --n-fg: var(--n-chalk); --n-muted: rgba(247,245,239,.72); --n-field: #FFFFFF; --n-btn: var(--n-signal); --n-btn-fg: var(--n-carbon); }
+  {{ s }}.vf-nl--white { --n-page: var(--n-chalk); --n-bg: #FFFFFF; --n-fg: var(--n-carbon); --n-muted: rgba(17,17,17,.66); --n-field: var(--n-chalk); --n-btn: var(--n-carbon); --n-btn-fg: #FFFFFF; }
+  {{ s }}.vf-nl--chalk { --n-page: #FFFFFF; --n-bg: var(--n-chalk); --n-fg: var(--n-carbon); --n-muted: rgba(17,17,17,.66); --n-field: #FFFFFF; --n-btn: var(--n-carbon); --n-btn-fg: #FFFFFF; }
+  {{ s }} *, {{ s }} *::before, {{ s }} *::after { box-sizing: border-box; }
+  {{ s }} h2, {{ s }} p, {{ s }} figure { margin: 0; padding: 0; letter-spacing: 0; text-transform: none; color: inherit; }
+  {{ s }} .vf-nl__inner { max-width: 1440px; margin: 0 auto; padding: 0 var(--n-gutter); }
+  {{ s }} .vf-nl__card { display: grid; gap: 22px; padding: 28px 20px; border-radius: 24px; background: var(--n-bg); color: var(--n-fg); overflow: hidden; }
+  {{ s }}.vf-nl--white .vf-nl__card { border: 1px solid rgba(17,17,17,.12); }
+  {{ s }} .vf-nl__pet { justify-self: start; display: grid; gap: 8px; width: min(62%, 240px); transform: rotate(-3deg); }
+  {{ s }} .vf-nl__frame { display: block; aspect-ratio: 1; border-radius: 20px; overflow: hidden; background: rgba(255,255,255,.12); border: 6px solid #FFFFFF; box-shadow: 0 10px 24px rgba(0,0,0,.18); }
+  {{ s }} .vf-nl__frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  {{ s }} .vf-nl__caption { font-family: var(--n-serif); font-style: italic; font-size: 17px; color: var(--n-muted); padding-left: 6px; }
+  {{ s }} .vf-nl__words { display: grid; gap: 12px; align-content: center; min-width: 0; }
+  {{ s }} .vf-nl__eyebrow { font-size: 13px; font-weight: 700; }
+  {{ s }} .vf-nl__eyebrow::before { content: ""; display: inline-block; width: 18px; height: 3px; margin-right: 8px; vertical-align: middle; border-radius: 3px; background: var(--n-signal); }
+  {{ s }} .vf-nl__title { font-family: var(--n-display); font-weight: 800; font-size: clamp(32px, 8.6vw, 40px); line-height: 1.04; letter-spacing: -0.03em; color: var(--n-fg); }
+  {{ s }} .vf-nl__line { font-size: 17px; line-height: 1.5; color: var(--n-muted); max-width: 44ch; }
+  {{ s }} .vf-nl__form { margin-top: 6px; }
+  {{ s }} .vf-nl__row { display: flex; flex-wrap: wrap; gap: 10px; max-width: 520px; }
+  {{ s }} .vf-nl__row input[type="email"] {
+    flex: 1 1 220px; min-width: 0; height: 52px; padding: 0 16px; border: 1px solid rgba(17,17,17,.14); border-radius: 14px;
+    background: var(--n-field); color: var(--n-carbon); font: 400 16px/1 var(--n-font);
+  }
+  {{ s }} .vf-nl__row input[type="email"]::placeholder { color: rgba(17,17,17,.5); }
+  {{ s }} .vf-nl__row input[type="email"]:focus { outline: 2px solid var(--n-signal); outline-offset: 2px; }
+  {{ s }} .vf-nl__btn { flex: 0 0 auto; height: 52px; padding: 0 24px; border: 0; border-radius: 14px; background: var(--n-btn); color: var(--n-btn-fg); font: 600 16px/1 var(--n-font); cursor: pointer; white-space: nowrap; }
+  {{ s }} .vf-nl__btn:focus-visible { outline: 2px solid var(--n-fg); outline-offset: 3px; }
+  {{ s }} .vf-nl__done { font-size: 18px; font-weight: 600; }
+  {{ s }} .vf-nl__done::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; border-radius: 50%; background: var(--n-signal); vertical-align: middle; }
+  {{ s }} .vf-nl__err { margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--n-coral); }
+  {{ s }}.vf-nl--white .vf-nl__err, {{ s }}.vf-nl--chalk .vf-nl__err { color: #A1260D; }
+  {{ s }} .vf-nl__small { font-size: 13px; color: var(--n-muted); }
+  {{ s }} .vf-nl__vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (min-width: 750px) {
+    {{ s }} { --n-gutter: clamp(32px, 5vw, 80px); }
+    {{ s }} .vf-nl__card { grid-template-columns: minmax(0, 34%) minmax(0, 1fr); gap: clamp(28px, 4vw, 64px); align-items: center; padding: clamp(32px, 4vw, 56px); }
+    {{ s }}.no-photo .vf-nl__card { grid-template-columns: minmax(0, 1fr); }
+    {{ s }} .vf-nl__pet { justify-self: center; width: min(100%, 300px); }
+    {{ s }} .vf-nl__title { font-size: clamp(40px, 4.4vw, 56px); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    {{ s }} .vf-nl__pet { transition: transform 320ms cubic-bezier(.2,.7,.2,1); }
+    {{ s }} .vf-nl__card:hover .vf-nl__pet { transform: rotate(-1deg); }
+  }
+{% endstyle %}
+
+<script>
+  (function () {
+    var root = document.getElementById('vf-nl-{{ section.id }}');
+    if (!root) return;
+    var done = root.querySelector('[data-done]');
+    if (done && window.location.hash === '#{{ form_id }}') { done.focus({ preventScroll: true }); }
+    var form = root.querySelector('form');
+    if (form) form.addEventListener('submit', function () {
+      try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'newsletter_signup', list: '{{ ss.customer_tag | escape }}' }); } catch (e) {}
+    });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Vettofit Sunday Sniff",
+  "tag": "section",
+  "class": "vf-newsletter-section",
+  "settings": [
+    {
+      "type": "select", "id": "color_scheme", "label": "Card colour",
+      "options": [ { "value": "plum", "label": "Night Plum" }, { "value": "carbon", "label": "Carbon" }, { "value": "white", "label": "White" }, { "value": "chalk", "label": "Chalk" } ],
+      "default": "plum"
+    },
+    { "type": "image_picker", "id": "photo", "label": "Reader's pet photo", "info": "A real reader's pet (with their OK). Square works best." },
+    { "type": "text", "id": "pet_caption", "label": "Photo caption", "default": "Kiwi, first reader" },
+    { "type": "text", "id": "eyebrow", "label": "Small line above", "default": "One email, every Sunday" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "The Sunday Sniff" },
+    { "type": "text", "id": "line", "label": "Line", "default": "Kiwi reads it first. Every Sunday, one useful thing, no spam." },
+    { "type": "text", "id": "email_label", "label": "Email label (screen readers)", "default": "Email address" },
+    { "type": "text", "id": "placeholder", "label": "Email placeholder", "default": "you@example.com" },
+    { "type": "text", "id": "button", "label": "Button", "default": "Send me Sundays" },
+    { "type": "text", "id": "success", "label": "After signing up", "default": "You're in. See you Sunday." },
+    { "type": "text", "id": "error", "label": "Error", "default": "That email doesn't look right. Try again?" },
+    { "type": "text", "id": "small_print", "label": "Small print", "default": "Unsubscribe in one click, any time." },
+    { "type": "text", "id": "customer_tag", "label": "Customer tag", "info": "Added to everyone who signs up here.", "default": "newsletter_sunday-sniff" },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 16, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 56, "unit": "px" }
+  ],
+  "presets": [ { "name": "Vettofit Sunday Sniff" } ]
+}
+{% endschema %}

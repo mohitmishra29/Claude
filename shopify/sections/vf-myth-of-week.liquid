@@ -1,0 +1,311 @@
+{%- comment -%}
+  Vettofit myth of the week — sections/vf-myth-of-week.liquid
+  From the Vettofit Blog Guidelines (The Sniff Test), quirky moment #4.
+
+  A card shows a myth ("Coconut oil does the same job as fish oil"). Tap "Sniff it out" and it
+  crossfades (no 3D flip) to the evidence answer, with a source and a link to the full article.
+  Works by keyboard; focus moves to the answer and back.
+
+  Where the myth comes from:
+  - A chosen entry from Content → Metaobjects → Myth (vf_myth), or
+  - "Newest automatically": the vet-checked entry with the latest "Live from" date that has arrived
+    (so you can queue 4 weeks of myths ahead), or
+  - The fields typed into this section (handy before the metaobject is set up).
+  Entries that aren't ticked "Vet checked" never show automatically.
+
+  Placement: on phones it sits right after Today's Sniff. On desktop it moves into the first row of
+  the article grid (if "Sit inside the article grid" is on and the grid is on the page).
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign m = nil
+  assign myth = ''
+  assign verdict = ''
+  assign answer = ''
+  assign source = ''
+  assign source_url = ''
+  assign article_url = ''
+  assign reviewer = ''
+  assign checked = true
+  assign note = ''
+
+  if ss.mode == 'pick' and ss.myth_entry != blank
+    assign m = ss.myth_entry
+    if m.vet_checked.value != true
+      assign checked = false
+    endif
+  elsif ss.mode == 'auto'
+    assign today = 'now' | date: '%Y%m%d' | plus: 0
+    assign best_d = -1
+    for e in shop.metaobjects.vf_myth.values
+      if e.vet_checked.value != true
+        continue
+      endif
+      assign d = 1
+      if e.live_from.value != blank
+        assign d = e.live_from.value | date: '%Y%m%d' | plus: 0
+      endif
+      if d <= today and d >= best_d
+        assign m = e
+        assign best_d = d
+      endif
+    endfor
+  endif
+
+  if m != nil
+    assign myth = m.myth.value
+    assign verdict = m.verdict.value
+    assign answer = m.answer.value
+    assign source = m.source.value
+    assign source_url = m.source_url.value
+    assign article_url = m.article_url.value
+    assign reviewer = m.reviewed_by.value
+  elsif ss.mode == 'manual'
+    assign myth = ss.myth
+    assign verdict = ss.verdict
+    assign answer = ss.answer
+    assign source = ss.source
+    assign source_url = ss.source_url
+    assign article_url = ss.article_url
+    assign reviewer = ss.reviewed_by
+    assign checked = ss.vet_checked
+  endif
+
+  if myth == blank or answer == blank
+    assign note = 'Myth of the week: nothing to show yet. Pick a Myth entry, add vet-checked entries in Content → Metaobjects → Myth, or type one into this section.'
+  elsif checked == false
+    assign note = 'Myth of the week is hidden on the live site until "Vet checked" is ticked.'
+  endif
+-%}
+
+{%- if note != blank -%}
+  {%- if request.design_mode -%}
+    <div style="max-width:1440px;margin:0 auto;padding:16px 20px;"><p style="margin:0;padding:10px 12px;border-radius:10px;background:#FFF6C8;font-size:13px;">{{ note }} (Only you see this note.)</p></div>
+  {%- endif -%}
+{%- else -%}
+  <vf-myth
+    id="vf-my-{{ section.id }}"
+    class="vf-my vf-my--{{ ss.color_scheme }}"
+    data-move="{{ ss.into_grid }}"
+    data-design="{{ request.design_mode }}"
+    data-myth="{{ myth | escape }}"
+  >
+    <div class="vf-my__wrap">
+      <div class="vf-my__card">
+        <div class="vf-my__face vf-my__front" data-front>
+          <h2 class="vf-my__label">{{ ss.label }}</h2>
+          <p class="vf-my__kicker">{{ ss.myth_kicker }}</p>
+          <p class="vf-my__myth">&ldquo;{{ myth }}&rdquo;</p>
+          <button type="button" class="vf-my__btn" data-reveal aria-expanded="false" aria-controls="vf-my-ans-{{ section.id }}">
+            {{ ss.button_text }}
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+        <div class="vf-my__face vf-my__back" id="vf-my-ans-{{ section.id }}" data-back>
+          <p class="vf-my__kicker">{{ ss.answer_kicker }}</p>
+          {%- if verdict != blank -%}<h3 class="vf-my__verdict" tabindex="-1" data-answer-focus>{{ verdict }}</h3>{%- endif -%}
+          <div class="vf-my__answer"{% if verdict == blank %} tabindex="-1" data-answer-focus{% endif %}>{{ answer | newline_to_br }}</div>
+          {%- if source != blank -%}
+            <p class="vf-my__source">{{ ss.source_label }}
+              {% if source_url != blank %}<a href="{{ source_url }}" target="_blank" rel="noopener">{{ source }}<span class="vf-my__vh"> (opens in a new tab)</span></a>{% else %}{{ source }}{% endif %}
+            </p>
+          {%- endif -%}
+          {%- if reviewer != blank -%}<p class="vf-my__source">{{ ss.reviewer_label }} {{ reviewer }}</p>{%- endif -%}
+          <div class="vf-my__actions">
+            {%- if article_url != blank -%}<a class="vf-my__more" href="{{ article_url }}">{{ ss.article_text }}</a>{%- endif -%}
+            <button type="button" class="vf-my__again" data-hide>{{ ss.again_text }}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </vf-myth>
+
+  {%- capture s -%}#vf-my-{{ section.id }}{%- endcapture -%}
+  {% style %}
+    {{ s }} {
+      --m-chalk: var(--vf-chalk, #F7F5EF); --m-carbon: var(--vf-carbon, #111111); --m-signal: var(--vf-teal, #09D1C7);
+      --m-gutter: 20px;
+      --m-font: var(--vf-font-body, "Inter", var(--font-body-family, system-ui, -apple-system, "Segoe UI", sans-serif));
+      --m-display: var(--vf-font-display, "Inter Display", "Inter", var(--font-heading-family, system-ui, sans-serif));
+      --m-serif: var(--vf-font-serif, "EB Garamond", Georgia, "Times New Roman", serif);
+      display: block; background: var(--m-page, var(--m-chalk)); font-family: var(--m-font); letter-spacing: 0;
+      padding: {{ ss.space_top }}px 0 {{ ss.space_bottom }}px; -webkit-font-smoothing: antialiased;
+    }
+    {{ s }}.vf-my--plum { --m-bg: var(--vf-plum, #2B1B3A); --m-fg: #FFFFFF; --m-muted: rgba(255,255,255,.74); --m-btn-bg: #FFFFFF; --m-btn-fg: var(--m-carbon); }
+    {{ s }}.vf-my--carbon { --m-bg: var(--m-carbon); --m-fg: var(--m-chalk); --m-muted: rgba(247,245,239,.72); --m-btn-bg: var(--m-chalk); --m-btn-fg: var(--m-carbon); }
+    {{ s }}.vf-my--white { --m-bg: #FFFFFF; --m-fg: var(--m-carbon); --m-muted: rgba(17,17,17,.66); --m-btn-bg: var(--m-carbon); --m-btn-fg: #FFFFFF; }
+    {{ s }} *, {{ s }} *::before, {{ s }} *::after { box-sizing: border-box; }
+    {{ s }} h2, {{ s }} h3, {{ s }} p { margin: 0; padding: 0; letter-spacing: 0; text-transform: none; color: inherit; }
+    {{ s }} .vf-my__wrap { max-width: 1440px; margin: 0 auto; padding: 0 var(--m-gutter); height: 100%; }
+    {{ s }} .vf-my__card { display: grid; height: 100%; border-radius: 24px; overflow: hidden; }
+    {{ s }} .vf-my__face { display: grid; gap: 12px; align-content: start; padding: 24px 20px; min-width: 0; }
+    {{ s }} .vf-my__front { background: var(--m-bg); color: var(--m-fg); align-content: center; }
+    {{ s }} .vf-my__back { background: #FFFFFF; color: var(--m-carbon); border: 1px solid rgba(17,17,17,.12); border-top: 3px solid var(--m-signal); }
+    {{ s }}.vf-my--white .vf-my__front { border: 1px solid rgba(17,17,17,.12); }
+    {{ s }} .vf-my__label { font-size: 13px; font-weight: 700; font-family: var(--m-font); }
+    {{ s }} .vf-my__label::before { content: ""; display: inline-block; width: 18px; height: 3px; margin-right: 8px; vertical-align: middle; border-radius: 3px; background: var(--m-signal); }
+    {{ s }} .vf-my__kicker { font-size: 13px; font-weight: 600; color: var(--m-muted); }
+    {{ s }} .vf-my__back .vf-my__kicker { color: rgba(17,17,17,.6); }
+    {{ s }} .vf-my__myth { font-family: var(--m-serif); font-style: italic; font-weight: 400; font-size: clamp(26px, 7vw, 32px); line-height: 1.18; text-wrap: balance; }
+    {{ s }} .vf-my__btn {
+      justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; margin-top: 6px; padding: 0 20px;
+      border: 0; border-radius: 14px; background: var(--m-btn-bg); color: var(--m-btn-fg); font: 600 15px/1 var(--m-font); cursor: pointer;
+    }
+    {{ s }} .vf-my__btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 160ms ease; }
+    {{ s }} .vf-my__btn:hover svg { transform: translateX(3px); }
+    {{ s }} .vf-my__verdict { font-family: var(--m-display); font-size: 24px; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
+    {{ s }} .vf-my__answer { font-size: 15px; line-height: 1.55; }
+    {{ s }} [data-answer-focus]:focus { outline: none; }
+    {{ s }} [data-answer-focus]:focus-visible { outline: 2px solid var(--m-signal); outline-offset: 4px; border-radius: 4px; }
+    {{ s }} .vf-my__source { font-size: 13px; line-height: 1.45; color: rgba(17,17,17,.66); }
+    {{ s }} .vf-my__source a { color: var(--m-carbon); text-decoration: underline; text-underline-offset: 3px; }
+    {{ s }} .vf-my__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 4px; }
+    {{ s }} .vf-my__more { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: 14px; background: var(--m-carbon); color: #FFFFFF; font-weight: 600; font-size: 15px; text-decoration: none; }
+    {{ s }} .vf-my__again { min-height: 44px; padding: 0; border: 0; background: none; color: var(--m-carbon); font: 600 14px/1 var(--m-font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+    {{ s }} .vf-my__btn:focus-visible, {{ s }} .vf-my__more:focus-visible, {{ s }} .vf-my__again:focus-visible, {{ s }} .vf-my__source a:focus-visible { outline: 2px solid var(--m-signal); outline-offset: 3px; }
+    {{ s }} .vf-my__vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    {{ s }} .vf-my__again { display: none; }
+
+    /* With JavaScript: both faces share one spot and crossfade */
+    {{ s }}.is-ready .vf-my__face { grid-area: 1 / 1; transition: opacity 280ms ease, visibility 0s linear 280ms; }
+    {{ s }}.is-ready .vf-my__back { opacity: 0; visibility: hidden; }
+    {{ s }}.is-ready.is-open .vf-my__front { opacity: 0; visibility: hidden; }
+    {{ s }}.is-ready.is-open .vf-my__back { opacity: 1; visibility: visible; transition: opacity 280ms ease, visibility 0s; }
+    {{ s }}.is-ready:not(.is-open) .vf-my__front { transition: opacity 280ms ease, visibility 0s; }
+    {{ s }}.is-ready .vf-my__again { display: inline; }
+    {{ s }}:not(.is-ready) .vf-my__btn { display: none; }
+
+    /* Inside the article grid (desktop) */
+    {{ s }}.is-in-grid { padding: 0; background: transparent; height: 100%; }
+    {{ s }}.is-in-grid .vf-my__wrap { padding: 0; }
+    {{ s }}.is-in-grid .vf-my__card { border-radius: 20px; }
+    {{ s }}.is-in-grid .vf-my__face { padding: 28px 24px; align-content: center; }
+    {{ s }}.is-in-grid .vf-my__myth { font-size: clamp(26px, 2.2vw, 32px); }
+
+    @media (min-width: 750px) {
+      {{ s }} { --m-gutter: clamp(32px, 5vw, 80px); }
+      {{ s }}:not(.is-in-grid) .vf-my__face { padding: 32px clamp(24px, 4vw, 56px); }
+      {{ s }} .vf-my__myth { font-size: clamp(30px, 3.4vw, 40px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      {{ s }}.is-ready .vf-my__face, {{ s }}.is-ready.is-open .vf-my__back, {{ s }}.is-ready:not(.is-open) .vf-my__front { transition: none; }
+      {{ s }} .vf-my__btn svg { transition: none; }
+    }
+  {% endstyle %}
+
+  <script>
+    (function () {
+      if (customElements.get('vf-myth')) return;
+      class VfMyth extends HTMLElement {
+        connectedCallback() {
+          if (this._init) return; /* moving into the grid re-connects; set up once */
+          this._init = true;
+          var self = this;
+          this.classList.add('is-ready');
+          this.setOpen(false, true);
+          this.addEventListener('click', function (e) {
+            if (e.target.closest('[data-reveal]')) self.setOpen(true);
+            else if (e.target.closest('[data-hide]')) self.setOpen(false);
+          });
+          this.addEventListener('keydown', function (e) { if (e.key === 'Escape' && self.classList.contains('is-open')) self.setOpen(false); });
+          if (this.dataset.move !== 'true' || this.dataset.design === 'true') return;
+          this.mq = window.matchMedia('(min-width: 990px)');
+          this.place = function () { self.doPlace(); };
+          this.goHome = function () { self.home(); };
+          if (this.mq.addEventListener) this.mq.addEventListener('change', this.place); else this.mq.addListener(this.place);
+          document.addEventListener('vf:article-grid:ready', this.place);
+          document.addEventListener('vf:article-grid:before-render', this.goHome);
+          if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', this.place, { once: true });
+          else this.doPlace();
+        }
+        doPlace() {
+          var slot = document.querySelector('[data-vf-myth-slot]');
+          if (this.mq && this.mq.matches && slot) {
+            if (this.parentNode === slot) return;
+            if (!this._mark) { this._mark = document.createComment('vf-myth'); this.parentNode.insertBefore(this._mark, this); }
+            slot.appendChild(this);
+            this.classList.add('is-in-grid');
+            document.dispatchEvent(new CustomEvent('vf:article-grid:slot'));
+          } else {
+            this.home();
+          }
+        }
+        home() {
+          if (!this._mark || !this._mark.parentNode || this.previousSibling === this._mark) return;
+          this._mark.parentNode.insertBefore(this, this._mark.nextSibling);
+          this.classList.remove('is-in-grid');
+          document.dispatchEvent(new CustomEvent('vf:article-grid:slot'));
+        }
+        setOpen(open, quiet) {
+          var front = this.querySelector('[data-front]');
+          var back = this.querySelector('[data-back]');
+          var btn = this.querySelector('[data-reveal]');
+          this.classList.toggle('is-open', open);
+          if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          if (front) { if (open) front.setAttribute('inert', ''); else front.removeAttribute('inert'); }
+          if (back) { if (open) back.removeAttribute('inert'); else back.setAttribute('inert', ''); }
+          if (quiet) return;
+          if (open) {
+            var t = this.querySelector('[data-answer-focus]');
+            if (t) t.focus({ preventScroll: true });
+            try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'myth_reveal', myth: this.dataset.myth }); } catch (e) {}
+          } else if (btn) {
+            btn.focus({ preventScroll: true });
+          }
+        }
+      }
+      customElements.define('vf-myth', VfMyth);
+    })();
+  </script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Vettofit myth of the week",
+  "tag": "section",
+  "class": "vf-myth-section",
+  "enabled_on": { "templates": ["blog", "article", "index", "page"] },
+  "settings": [
+    {
+      "type": "select", "id": "mode", "label": "Myth comes from",
+      "options": [
+        { "value": "auto", "label": "Newest vet-checked entry automatically" },
+        { "value": "pick", "label": "The entry I pick" },
+        { "value": "manual", "label": "The fields below" }
+      ],
+      "default": "auto"
+    },
+    { "type": "metaobject", "id": "myth_entry", "label": "Myth entry", "metaobject_type": "vf_myth", "info": "Content → Metaobjects → Myth (vf_myth). Used with \"The entry I pick\"." },
+    {
+      "type": "select", "id": "color_scheme", "label": "Card colour",
+      "options": [ { "value": "plum", "label": "Night Plum" }, { "value": "carbon", "label": "Carbon" }, { "value": "white", "label": "White" } ],
+      "default": "plum"
+    },
+    { "type": "checkbox", "id": "into_grid", "label": "Sit inside the article grid (desktop)", "info": "Takes one spot in the grid's first row. On phones it stays right after Today's Sniff.", "default": true },
+    { "type": "header", "content": "Words" },
+    { "type": "text", "id": "label", "label": "Label", "default": "Myth of the week" },
+    { "type": "text", "id": "myth_kicker", "label": "Above the myth", "default": "Heard this one?" },
+    { "type": "text", "id": "button_text", "label": "Button", "default": "Sniff it out" },
+    { "type": "text", "id": "answer_kicker", "label": "Above the answer", "default": "What the evidence says" },
+    { "type": "text", "id": "source_label", "label": "Source label", "default": "Source:" },
+    { "type": "text", "id": "reviewer_label", "label": "Reviewer label", "default": "Checked by" },
+    { "type": "text", "id": "article_text", "label": "Article link", "default": "Read the full sniff" },
+    { "type": "text", "id": "again_text", "label": "Back button", "default": "See the myth again" },
+    { "type": "header", "content": "Typed myth" },
+    { "type": "paragraph", "content": "Used with \"The fields below\". The answer must be checked by your vet." },
+    { "type": "text", "id": "myth", "label": "Myth", "default": "Coconut oil does the same job as fish oil." },
+    { "type": "text", "id": "verdict", "label": "Verdict", "default": "Not quite." },
+    { "type": "textarea", "id": "answer", "label": "What the evidence says", "default": "Coconut oil is mostly saturated fat. It has none of the EPA and DHA omega-3s that fish oil brings for skin, coat and joints, so one can't stand in for the other." },
+    { "type": "text", "id": "source", "label": "Source name" },
+    { "type": "url", "id": "source_url", "label": "Source link" },
+    { "type": "url", "id": "article_url", "label": "Full article" },
+    { "type": "text", "id": "reviewed_by", "label": "Checked by (vet's name)", "info": "Only fill this in with a real, named vet." },
+    { "type": "checkbox", "id": "vet_checked", "label": "Vet checked", "info": "The card stays hidden on the live site until this is ticked.", "default": false },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 0, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 32, "unit": "px" }
+  ],
+  "presets": [ { "name": "Vettofit myth of the week" } ]
+}
+{% endschema %}

@@ -1,0 +1,24 @@
+{
+  "sections": {
+    "masthead": {
+      "type": "vf-blog-masthead",
+      "settings": {
+        "show_legend": false,
+        "space_bottom": 8
+      }
+    },
+    "main": {
+      "type": "vf-article-grid",
+      "settings": {}
+    },
+    "sunday_sniff": {
+      "type": "vf-newsletter",
+      "settings": {}
+    }
+  },
+  "order": [
+    "masthead",
+    "main",
+    "sunday_sniff"
+  ]
+}

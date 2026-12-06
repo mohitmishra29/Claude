@@ -135,7 +135,7 @@
                   assign mins = 1
                 endif
                 assign mins = mins | append: ''
-                assign series = article.metafields.vf.series.value | default: ''
+                assign series = article.metafields.vettofit.series.value | default: ''
               -%}
               <li class="vf-bp__res">
                 <a class="vf-bp__res-link" href="{{ article.url }}">

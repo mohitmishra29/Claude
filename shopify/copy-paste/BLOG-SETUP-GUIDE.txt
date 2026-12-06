@@ -43,17 +43,18 @@ Blog search page (the search box sends people here):
 PART 3: FIELDS UNDER EACH BLOG POST (METAFIELDS)  (10 min, once)
 -----------------------------------------------------------------
 Settings → Custom data → Blog posts → Add definition. Create these.
-Namespace and key = the bit before and after the dot. Type it exactly.
+In "Namespace and key", type it exactly as shown (vettofit, a dot, then the key).
+(Shopify needs at least 3 letters before the dot, so it's "vettofit", not "vf".)
 
    Name              Namespace and key      Type
-   Series            vf.series              Single line text → "Limit to preset choices", add the 7:
+   Series            vettofit.series              Single line text → "Limit to preset choices", add the 7:
                                             Sniffed Out / Read the Label / Is This Normal? /
                                             Two-Minute Rituals / The Vet Will See You Now /
                                             Pet-Parent Maths / Kitchen Table Stories
-   Species           vf.species             Single line text, preset choices: Dog / Cat / Both
-   Evidence level    vf.evidence_level      Single line text, preset choices:
+   Species           vettofit.species             Single line text, preset choices: Dog / Cat / Both
+   Evidence level    vettofit.evidence_level      Single line text, preset choices:
                                             Strong / Some / Expert opinion
-   Reviewed by       vf.reviewed_by         Single line text for now (the vet's full name and
+   Reviewed by       vettofit.reviewed_by         Single line text for now (the vet's full name and
                                             credentials). Later this becomes a vf_expert reference
                                             when we build the article page.
 

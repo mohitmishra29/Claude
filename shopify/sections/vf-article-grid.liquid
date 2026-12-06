@@ -270,7 +270,7 @@
               {%- for article in search.results -%}
                 {%- if article.object_type != 'article' -%}{%- continue -%}{%- endif -%}
                 {%- liquid
-                  assign series = article.metafields.vf.series.value | default: ''
+                  assign series = article.metafields.vettofit.series.value | default: ''
                   assign shandle = ''
                   if series != blank
                     assign shandle = series | handleize
@@ -297,7 +297,7 @@
                       assign icon = kv[1]
                     endif
                   endfor
-                  assign sp = article.metafields.vf.species.value | default: '' | downcase
+                  assign sp = article.metafields.vettofit.species.value | default: '' | downcase
                   if sp == blank
                     assign tags_l = article.tags | join: ',' | downcase
                     if tags_l contains 'species_dog' and tags_l contains 'species_cat'
@@ -309,8 +309,8 @@
                     endif
                   endif
                   assign level = 0
-                  if ss.show_sniff and article.metafields.vf.reviewed_by.value != blank
-                    assign ev = article.metafields.vf.evidence_level.value | default: '' | downcase
+                  if ss.show_sniff and article.metafields.vettofit.reviewed_by.value != blank
+                    assign ev = article.metafields.vettofit.evidence_level.value | default: '' | downcase
                     if ev contains 'strong'
                       assign level = 3
                     elsif ev contains 'some'
@@ -424,7 +424,7 @@
             <ul class="vf-ag__list" role="list" data-list>
               {%- for article in the_blog.articles -%}
                 {%- liquid
-                  assign series = article.metafields.vf.series.value | default: ''
+                  assign series = article.metafields.vettofit.series.value | default: ''
                   assign shandle = ''
                   if series != blank
                     assign shandle = series | handleize
@@ -451,7 +451,7 @@
                       assign icon = kv[1]
                     endif
                   endfor
-                  assign sp = article.metafields.vf.species.value | default: '' | downcase
+                  assign sp = article.metafields.vettofit.species.value | default: '' | downcase
                   if sp == blank
                     assign tags_l = article.tags | join: ',' | downcase
                     if tags_l contains 'species_dog' and tags_l contains 'species_cat'
@@ -463,8 +463,8 @@
                     endif
                   endif
                   assign level = 0
-                  if ss.show_sniff and article.metafields.vf.reviewed_by.value != blank
-                    assign ev = article.metafields.vf.evidence_level.value | default: '' | downcase
+                  if ss.show_sniff and article.metafields.vettofit.reviewed_by.value != blank
+                    assign ev = article.metafields.vettofit.evidence_level.value | default: '' | downcase
                     if ev contains 'strong'
                       assign level = 3
                     elsif ev contains 'some'
@@ -600,7 +600,7 @@
                               {%- liquid
                                 assign sa_tags = sa.tags | join: ',' | downcase | prepend: ',' | append: ','
                                 assign needle = ',' | append: st | append: ','
-                                assign sa_series = sa.metafields.vf.series.value | default: '' | handleize
+                                assign sa_series = sa.metafields.vettofit.series.value | default: '' | handleize
                                 assign hit = false
                                 if sa_tags contains needle or sa_series == sh
                                   assign hit = true
@@ -1217,7 +1217,7 @@
     { "type": "blog", "id": "blog", "label": "Blog", "info": "Only used on the search page. Default: News." },
     { "type": "header", "content": "Cards" },
     { "type": "checkbox", "id": "show_excerpt", "label": "Show one-line excerpt", "default": true },
-    { "type": "checkbox", "id": "show_sniff", "label": "Show sniff-o-meter", "info": "Only on articles with a named reviewer (vf.reviewed_by) and an evidence level.", "default": true },
+    { "type": "checkbox", "id": "show_sniff", "label": "Show sniff-o-meter", "info": "Only on articles with a named reviewer (vettofit.reviewed_by) and an evidence level.", "default": true },
     { "type": "checkbox", "id": "show_time", "label": "Show reading time", "default": true },
     { "type": "checkbox", "id": "show_date", "label": "Show date", "default": false },
     { "type": "text", "id": "read_text", "label": "Reading time", "info": "Keep [mins]. 200 words a minute.", "default": "[mins] min read" },

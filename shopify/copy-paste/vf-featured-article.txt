@@ -7,7 +7,7 @@
   Desktop "cover": 16:9 photo, title over the quiet side of the photo, series chip, sniff-o-meter,
   "Sniffed on 23 Nov". Desktop "split": photo left, words right. Mobile: 4:5 photo, then the title.
 
-  The sniff-o-meter only shows when the article has a named reviewer (metafield vf.reviewed_by).
+  The sniff-o-meter only shows when the article has a named reviewer (metafield vettofit.reviewed_by).
   The article grid hides this article from its list, so nothing appears twice on the page.
 {%- endcomment -%}
 
@@ -32,7 +32,7 @@
   {%- endif -%}
 {%- else -%}
   {%- liquid
-    assign series = a.metafields.vf.series.value | default: ''
+    assign series = a.metafields.vettofit.series.value | default: ''
     assign shandle = ''
     if series != blank
       assign shandle = series | handleize
@@ -62,7 +62,7 @@
       endcase
     endif
 
-    assign sp = a.metafields.vf.species.value | default: '' | downcase
+    assign sp = a.metafields.vettofit.species.value | default: '' | downcase
     if sp == blank
       assign tags_l = a.tags | join: ',' | downcase
       if tags_l contains 'species_dog' and tags_l contains 'species_cat'
@@ -85,8 +85,8 @@
     endcase
 
     assign level = 0
-    if a.metafields.vf.reviewed_by.value != blank
-      assign ev = a.metafields.vf.evidence_level.value | default: '' | downcase
+    if a.metafields.vettofit.reviewed_by.value != blank
+      assign ev = a.metafields.vettofit.evidence_level.value | default: '' | downcase
       if ev contains 'strong'
         assign level = 3
       elsif ev contains 'some'
@@ -286,7 +286,7 @@
     { "type": "text", "id": "cat_label", "label": "Cat chip", "default": "Cats" },
     { "type": "text", "id": "both_label", "label": "Both chip", "default": "Dogs and cats" },
     { "type": "header", "content": "Sniff-o-meter" },
-    { "type": "paragraph", "content": "Shows only when the article has a reviewer (metafield vf.reviewed_by) and an evidence level (vf.evidence_level)." },
+    { "type": "paragraph", "content": "Shows only when the article has a reviewer (metafield vettofit.reviewed_by) and an evidence level (vettofit.evidence_level)." },
     { "type": "text", "id": "level_strong", "label": "Strong", "default": "Strong evidence" },
     { "type": "text", "id": "level_some", "label": "Some", "default": "Some evidence" },
     { "type": "text", "id": "level_expert", "label": "Expert opinion", "default": "Expert opinion" },

@@ -1,0 +1,289 @@
+{%- comment -%}
+  Vettofit community corners — sections/vf-community-corners.liquid
+  "Pick your corner" (quirky moment #2).
+
+  Big photo tiles: Dog parents · Cat parents · New parents · Senior pets, plus one
+  "Your city" tile that opens the city corners. Tap a tile to see who it's for, what
+  happens there, its moderators and rules, then "Join this corner", which jumps to the
+  3-step join with that corner already picked.
+
+  Corners come from Content → Metaobjects → Corner (vf_corner). One entry per WhatsApp group.
+  The WhatsApp invite link is NOT shown here. It only appears at step 3 of the join.
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign all = shop.metaobjects.vf_corner.values
+  assign keys = ''
+  assign city_n = 0
+  for c in all
+    if c.name.value != blank
+      assign order = c.sort_order.value | default: 99 | plus: 1000 | append: ''
+      assign kind = c.kind.value | default: 'Topic' | downcase
+      if kind contains 'city'
+        assign kind = 'b'
+        assign city_n = city_n | plus: 1
+      else
+        assign kind = 'a'
+      endif
+      assign keys = keys | append: kind | append: order | append: '-' | append: forloop.index0 | append: ','
+    endif
+  endfor
+  assign keys = keys | split: ',' | sort
+  assign dlg_id = 'vf-cc-dlg-' | append: section.id
+  assign heading_id = 'vf-cc-h-' | append: section.id
+-%}
+
+{%- if keys.size > 0 -%}
+<vf-community-corners id="vf-cc-{{ section.id }}" class="vf-cc">
+  <div class="vf-cc__inner">
+    <div class="vf-cc__head">
+      <h2 class="vf-cc__title" id="{{ heading_id }}">{{ ss.heading }}</h2>
+      {%- if ss.intro != blank -%}<p class="vf-cc__intro">{{ ss.intro }}</p>{%- endif -%}
+    </div>
+
+    <ul class="vf-cc__tiles" role="list" aria-labelledby="{{ heading_id }}">
+      {%- for k in keys -%}
+        {%- liquid
+          assign idx = k | split: '-' | last | plus: 0
+          assign c = all[idx]
+          assign first_letter = k | slice: 0
+        -%}
+        {%- if first_letter == 'a' -%}
+          <li class="vf-cc__tile">
+            <button type="button" class="vf-cc__btn" data-open="{{ c.system.handle }}" aria-haspopup="dialog" aria-controls="{{ dlg_id }}">
+              <span class="vf-cc__img">
+                {%- assign ph = c.photo.value -%}
+                {%- if ph != blank -%}
+                  {{ ph | image_url: width: 600 | image_tag: widths: '300, 450, 600', sizes: '(min-width: 990px) 18vw, 45vw', alt: '', loading: 'lazy' }}
+                {%- else -%}
+                  <span class="vf-cc__img-empty" aria-hidden="true">{{ c.name.value | slice: 0 }}</span>
+                {%- endif -%}
+              </span>
+              <span class="vf-cc__name">{{ c.name.value }}</span>
+              {%- if c.who_for.value != blank -%}<span class="vf-cc__for">{{ c.who_for.value }}</span>{%- endif -%}
+              {%- if c.moderators.value != blank -%}<span class="vf-cc__mods">{{ ss.mods_label }} {{ c.moderators.value }}</span>{%- endif -%}
+            </button>
+          </li>
+        {%- endif -%}
+      {%- endfor -%}
+
+      {%- if city_n > 0 -%}
+        <li class="vf-cc__tile vf-cc__tile--city">
+          <button type="button" class="vf-cc__btn" data-open="__cities" aria-haspopup="dialog" aria-controls="{{ dlg_id }}">
+            <span class="vf-cc__img vf-cc__img--city">
+              {%- if ss.city_photo != blank -%}
+                {{ ss.city_photo | image_url: width: 600 | image_tag: widths: '300, 450, 600', sizes: '(min-width: 990px) 18vw, 45vw', alt: '', loading: 'lazy' }}
+              {%- else -%}
+                <svg viewBox="0 0 24 24" aria-hidden="true" class="vf-cc__pin"><path d="M12 22s7-6.6 7-12.2A7 7 0 0 0 5 9.8C5 15.4 12 22 12 22Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+              {%- endif -%}
+            </span>
+            <span class="vf-cc__name">{{ ss.city_title }}</span>
+            {%- if ss.city_line != blank -%}<span class="vf-cc__for">{{ ss.city_line }}</span>{%- endif -%}
+          </button>
+        </li>
+      {%- endif -%}
+    </ul>
+  </div>
+
+  {%- comment -%} Details for every corner, shown in the dialog. {%- endcomment -%}
+  <div hidden data-details>
+    {%- for k in keys -%}
+      {%- liquid
+        assign idx = k | split: '-' | last | plus: 0
+        assign c = all[idx]
+      -%}
+      <div data-corner="{{ c.system.handle }}" data-kind="{{ k | slice: 0 }}">
+        <h3 class="vf-cc__d-title">{{ c.name.value }}</h3>
+        {%- if c.who_for.value != blank -%}<p class="vf-cc__d-for">{{ c.who_for.value }}</p>{%- endif -%}
+        {%- if c.what_happens.value != blank -%}<p class="vf-cc__d-what">{{ c.what_happens.value }}</p>{%- endif -%}
+        {%- if c.moderators.value != blank -%}<p class="vf-cc__d-mods"><strong>{{ ss.mods_label }}</strong> {{ c.moderators.value }}</p>{%- endif -%}
+        <p class="vf-cc__d-actions">
+          <a class="vf-cc__d-btn" href="{{ ss.join_link | default: '#join' }}" data-join-corner="{{ c.system.handle }}">{{ ss.join_text }}</a>
+          {%- assign rl = c.rules_link.value | default: ss.rules_link -%}
+          {%- if rl != blank -%}<a class="vf-cc__d-link" href="{{ rl }}">{{ ss.rules_text }}</a>{%- endif -%}
+        </p>
+      </div>
+    {%- endfor -%}
+  </div>
+
+  <dialog class="vf-cc__dlg" id="{{ dlg_id }}" aria-labelledby="{{ dlg_id }}-t">
+    <div class="vf-cc__dlg-in">
+      <button type="button" class="vf-cc__close" data-close aria-label="{{ ss.close_label | escape }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <div data-body></div>
+      <div class="vf-cc__cities" data-cities hidden>
+        <h3 class="vf-cc__d-title" id="{{ dlg_id }}-t">{{ ss.city_title }}</h3>
+        {%- if ss.city_sheet_line != blank -%}<p class="vf-cc__d-for">{{ ss.city_sheet_line }}</p>{%- endif -%}
+        <ul class="vf-cc__city-list" role="list">
+          {%- for k in keys -%}
+            {%- assign first_letter = k | slice: 0 -%}
+            {%- if first_letter == 'b' -%}
+              {%- liquid
+                assign idx = k | split: '-' | last | plus: 0
+                assign c = all[idx]
+              -%}
+              <li><button type="button" class="vf-cc__city" data-open="{{ c.system.handle }}"><span>{{ c.name.value }}</span><span aria-hidden="true">→</span></button></li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+      </div>
+    </div>
+  </dialog>
+</vf-community-corners>
+{%- elsif request.design_mode -%}
+  <div style="max-width:1440px;margin:24px auto;padding:16px 20px;background:#FFF4C2;border-radius:12px;font:14px/1.45 Inter,system-ui,sans-serif;color:#111">
+    <strong>Pick your corner</strong>: no corners yet. Add them in Content → Metaobjects → Corner (vf_corner), one per WhatsApp group. This section stays hidden for visitors until then. (Only you see this note.)
+  </div>
+{%- endif -%}
+
+{%- capture s -%}#vf-cc-{{ section.id }}{%- endcapture -%}
+{% style %}
+  {{ s }} {
+    --c-chalk: var(--vf-chalk, #F7F5EF); --c-carbon: var(--vf-carbon, #111111); --c-signal: var(--vf-teal, #09D1C7);
+    --c-muted: rgba(17,17,17,.68); --c-line: rgba(17,17,17,.12); --c-gutter: 20px;
+    --c-font: var(--vf-font-body, "Inter", var(--font-body-family, system-ui, -apple-system, "Segoe UI", sans-serif));
+    --c-display: var(--vf-font-display, "Inter Display", "Inter", var(--font-heading-family, system-ui, sans-serif));
+    --c-serif: var(--vf-font-serif, "EB Garamond", Georgia, serif);
+    display: block; background: var(--c-chalk); color: var(--c-carbon); font-family: var(--c-font); letter-spacing: 0; -webkit-font-smoothing: antialiased;
+    padding: {{ ss.space_top }}px 0 {{ ss.space_bottom }}px;
+  }
+  {{ s }} *, {{ s }} *::before, {{ s }} *::after { box-sizing: border-box; }
+  {{ s }} h2, {{ s }} h3, {{ s }} p, {{ s }} ul { margin: 0; padding: 0; letter-spacing: 0; text-transform: none; color: inherit; }
+  {{ s }} ul { list-style: none; }
+  {{ s }} .vf-cc__inner { max-width: 1440px; margin: 0 auto; padding: 0 var(--c-gutter); display: grid; gap: 20px; }
+  {{ s }} .vf-cc__head { display: grid; gap: 8px; }
+  {{ s }} .vf-cc__title { font-family: var(--c-display); font-weight: 800; font-size: clamp(30px, 8vw, 40px); line-height: 1.05; letter-spacing: -0.03em; }
+  {{ s }} .vf-cc__intro { font-size: 17px; line-height: 1.5; color: var(--c-muted); max-width: 52ch; }
+  {{ s }} .vf-cc__tiles { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 12px) / 2.15); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(var(--c-gutter) * -1); padding: 2px var(--c-gutter) 6px; scroll-padding: 0 var(--c-gutter); }
+  {{ s }} .vf-cc__tiles::-webkit-scrollbar { display: none; }
+  {{ s }} .vf-cc__tile { position: relative; scroll-snap-align: start; min-width: 0; }
+  {{ s }} .vf-cc__btn { all: unset; box-sizing: border-box; display: grid; align-content: start; gap: 6px; width: 100%; height: 100%; padding: 8px 8px 14px; border-radius: 20px; background: #FFFFFF; border: 1px solid var(--c-line); cursor: pointer; text-align: left; color: var(--c-carbon); font-family: var(--c-font); transition: border-color 200ms ease, transform 200ms ease; }
+  {{ s }} .vf-cc__btn:hover { border-color: var(--c-carbon); }
+  {{ s }} .vf-cc__btn:focus-visible { outline: 2px solid var(--c-signal); outline-offset: 3px; }
+  {{ s }} .vf-cc__img { display: grid; place-items: center; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; background: #ECE6DA; margin-bottom: 6px; }
+  {{ s }} .vf-cc__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  {{ s }} .vf-cc__img-empty { font-family: var(--c-display); font-weight: 800; font-size: 56px; color: rgba(17,17,17,.25); }
+  {{ s }} .vf-cc__img--city { background: var(--c-carbon); color: var(--c-signal); }
+  {{ s }} .vf-cc__pin { width: 56px; height: 56px; }
+  {{ s }} .vf-cc__name { padding: 0 6px; font-family: var(--c-display); font-weight: 700; font-size: 18px; line-height: 1.2; }
+  {{ s }} .vf-cc__for { padding: 0 6px; font-size: 14px; line-height: 1.4; color: var(--c-muted); }
+  {{ s }} .vf-cc__mods { padding: 0 6px; font-size: 12px; color: var(--c-muted); }
+  {{ s }} .vf-cc__mods::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--c-signal); vertical-align: 1px; }
+
+  {{ s }} .vf-cc__dlg { width: min(560px, 100%); max-width: 100%; max-height: 88svh; margin: auto auto 0; padding: 0; border: 0; border-radius: 24px 24px 0 0; background: var(--c-chalk); color: var(--c-carbon); font-family: var(--c-font); }
+  {{ s }} .vf-cc__dlg::backdrop { background: rgba(17,17,17,.5); }
+  {{ s }} .vf-cc__dlg-in { position: relative; display: grid; gap: 12px; padding: 28px 20px calc(24px + env(safe-area-inset-bottom)); }
+  {{ s }} .vf-cc__close { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--c-carbon); cursor: pointer; }
+  {{ s }} .vf-cc__close svg { width: 22px; height: 22px; }
+  {{ s }} .vf-cc__close:focus-visible { outline: 2px solid var(--c-signal); }
+  {{ s }} [data-body] { display: grid; gap: 12px; }
+  {{ s }} .vf-cc__d-title { font-family: var(--c-display); font-weight: 800; font-size: 28px; line-height: 1.1; letter-spacing: -0.02em; padding-right: 48px; }
+  {{ s }} .vf-cc__d-for { font-family: var(--c-serif); font-style: italic; font-size: 20px; line-height: 1.35; }
+  {{ s }} .vf-cc__d-what { font-size: 16px; line-height: 1.55; color: var(--c-muted); }
+  {{ s }} .vf-cc__d-mods { font-size: 14px; line-height: 1.5; }
+  {{ s }} .vf-cc__d-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 6px; }
+  {{ s }} .vf-cc__d-btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 14px; background: var(--c-carbon); color: #FFFFFF; font-weight: 600; text-decoration: none; }
+  {{ s }} .vf-cc__d-link { min-height: 44px; display: inline-flex; align-items: center; color: var(--c-carbon); font-weight: 600; text-decoration: underline; text-decoration-color: var(--c-signal); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+  {{ s }} .vf-cc__d-btn:focus-visible, {{ s }} .vf-cc__d-link:focus-visible, {{ s }} .vf-cc__city:focus-visible { outline: 2px solid var(--c-signal); outline-offset: 3px; }
+  {{ s }} .vf-cc__cities { display: grid; gap: 12px; }
+  {{ s }} .vf-cc__city-list { display: grid; gap: 8px; margin-top: 4px; }
+  {{ s }} .vf-cc__city { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 52px; padding: 0 18px; border-radius: 14px; background: #FFFFFF; border: 1px solid var(--c-line); font: 600 17px/1.2 var(--c-font); cursor: pointer; }
+  @media (prefers-reduced-motion: no-preference) {
+    {{ s }} .vf-cc__dlg[open] { animation: vf-cc-up 260ms cubic-bezier(.2,.7,.2,1); }
+    @keyframes vf-cc-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  }
+  @media (min-width: 750px) {
+    {{ s }} { --c-gutter: clamp(32px, 5vw, 80px); }
+    {{ s }} .vf-cc__title { font-size: clamp(36px, 3.6vw, 48px); }
+    {{ s }} .vf-cc__tiles { grid-auto-flow: row; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: visible; margin: 0; padding: 0; }
+    {{ s }} .vf-cc__btn:hover { transform: translateY(-3px); }
+    {{ s }} .vf-cc__dlg { margin: auto; border-radius: 24px; }
+    {{ s }} .vf-cc__dlg-in { padding: 36px 32px 32px; }
+  }
+  @media (min-width: 750px) and (max-width: 989px) {
+    {{ s }} .vf-cc__tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+{% endstyle %}
+
+<script>
+  (function () {
+    if (customElements.get('vf-community-corners')) return;
+    function push(o) { try { window.dataLayer = window.dataLayer || []; window.dataLayer.push(o); } catch (e) {} }
+    class VfCommunityCorners extends HTMLElement {
+      connectedCallback() {
+        var self = this;
+        this.dlg = this.querySelector('dialog');
+        this.body = this.querySelector('[data-body]');
+        this.cities = this.querySelector('[data-cities]');
+        this.addEventListener('click', function (e) {
+          var t;
+          if ((t = e.target.closest('[data-open]'))) { self.open(t.dataset.open, t); return; }
+          if (e.target.closest('[data-close]')) { self.close(); return; }
+          if ((t = e.target.closest('[data-join-corner]'))) { self.join(t.dataset.joinCorner, e, t); return; }
+          if (e.target === self.dlg) self.close();
+        });
+        if (this.dlg) this.dlg.addEventListener('close', function () { if (self.opener && document.contains(self.opener)) self.opener.focus(); });
+      }
+      open(handle, opener) {
+        if (!this.dlg) return;
+        if (!this.dlg.open) this.opener = opener;
+        if (handle === '__cities') {
+          this.body.innerHTML = ''; this.body.hidden = true; this.cities.hidden = false;
+          this.dlg.setAttribute('aria-labelledby', this.dlg.id + '-t');
+        } else {
+          var src = this.querySelector('[data-details] [data-corner="' + handle + '"]');
+          if (!src) return;
+          this.body.innerHTML = src.innerHTML; this.body.hidden = false; this.cities.hidden = true;
+          var h = this.body.querySelector('h3'); if (h) { h.id = this.dlg.id + '-c'; this.dlg.setAttribute('aria-labelledby', h.id); }
+          push({ event: 'corner_tap', corner: handle });
+        }
+        if (!this.dlg.open) { if (this.dlg.showModal) this.dlg.showModal(); else this.dlg.setAttribute('open', ''); }
+        var f = this.dlg.querySelector('h3'); if (f) { f.setAttribute('tabindex', '-1'); f.focus(); }
+      }
+      close() { if (this.dlg && this.dlg.open) { if (this.dlg.close) this.dlg.close(); else this.dlg.removeAttribute('open'); } }
+      /* "Join this corner": hand the pick to the join steps, then go there. */
+      join(handle, e, link) {
+        var target = document.querySelector('[data-vf-join]');
+        try { sessionStorage.setItem('vf_corner', handle); } catch (err) {}
+        document.dispatchEvent(new CustomEvent('vf:corner-pick', { detail: { corner: handle } }));
+        push({ event: 'join_corner_pick', corner: handle, from: 'tile' });
+        if (target && link.getAttribute('href').charAt(0) === '#') {
+          e.preventDefault(); this.opener = null; this.close();
+          var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        }
+      }
+    }
+    customElements.define('vf-community-corners', VfCommunityCorners);
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Vettofit corners",
+  "tag": "section",
+  "class": "vf-community-corners-section",
+  "settings": [
+    { "type": "paragraph", "content": "Corners come from Content → Metaobjects → Corner. Kind \"Topic\" shows as a tile. Kind \"City\" goes under the Your city tile." },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Pick your corner" },
+    { "type": "text", "id": "intro", "label": "Intro", "default": "Smaller groups, so your question doesn't get lost under 400 good-morning messages." },
+    { "type": "text", "id": "mods_label", "label": "Moderators label", "default": "Moderators:" },
+    { "type": "text", "id": "join_text", "label": "Join button", "default": "Join this corner" },
+    { "type": "text", "id": "join_link", "label": "Join steps link", "default": "#join" },
+    { "type": "text", "id": "rules_text", "label": "Rules link text", "default": "Read the house rules" },
+    { "type": "url", "id": "rules_link", "label": "House rules page", "info": "Used when a corner has no rules link of its own." },
+    { "type": "text", "id": "close_label", "label": "Close (hidden)", "default": "Close" },
+    { "type": "header", "content": "City tile" },
+    { "type": "text", "id": "city_title", "label": "Title", "default": "Your city" },
+    { "type": "text", "id": "city_line", "label": "Line", "default": "Walks, meetups and the vet everyone swears by." },
+    { "type": "text", "id": "city_sheet_line", "label": "Line in the city list", "default": "Don't see yours? Pick Everywhere else. Your city gets its own corner once enough of you join." },
+    { "type": "image_picker", "id": "city_photo", "label": "Photo", "info": "Optional. Empty = a teal pin on Carbon." },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 32, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 40, "unit": "px" }
+  ],
+  "presets": [ { "name": "Vettofit corners" } ]
+}
+{% endschema %}

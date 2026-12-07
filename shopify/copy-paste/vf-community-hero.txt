@@ -1,0 +1,282 @@
+{%- comment -%}
+  Vettofit community hero — sections/vf-community-hero.liquid
+  "The Group Chat" from the Vettofit Community Page Guidelines (quirky moment #1).
+
+  Headline, support line, one button, and up to three REAL member notes appearing like a
+  group chat (typing dots between them). Notes come from Content → Metaobjects → Member note
+  (vf_member_note). A note only shows when "Consent confirmed" is ticked. Notes with
+  "Show in hero" ticked come first, then the newest.
+  No notes yet? The hero shows your photo instead. It never invents messages.
+
+  Also here: the optional member count (only with a real number and an "as of" date, hidden
+  after 60 days) and the sticky "Join the group chat" button on phones.
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign all = shop.metaobjects.vf_member_note.values
+  assign keys = ''
+  for n in all
+    if n.consent_confirmed.value == true and n.note.value != blank
+      assign flag = '0'
+      if n.show_in_hero.value == true
+        assign flag = '1'
+      endif
+      assign d = '00000000'
+      if n.date.value != blank
+        assign d = n.date.value | date: '%Y%m%d'
+      endif
+      assign keys = keys | append: flag | append: d | append: '-' | append: forloop.index0 | append: ','
+    endif
+  endfor
+  assign keys = keys | split: ',' | sort | reverse
+  assign has_notes = false
+  if ss.show_chat and keys.size > 0
+    assign has_notes = true
+  endif
+
+  assign show_count = false
+  if ss.member_count != blank and ss.member_as_of != blank
+    assign as_of_s = ss.member_as_of | date: '%s' | plus: 0
+    assign now_s = 'now' | date: '%s' | plus: 0
+    assign age_days = now_s | minus: as_of_s | divided_by: 86400
+    if as_of_s > 0 and age_days <= 60 and age_days >= 0
+      assign show_count = true
+    endif
+  endif
+  assign photo_alt = ss.photo.alt | default: ss.photo_alt
+-%}
+
+<vf-community-hero
+  id="vf-ch-{{ section.id }}"
+  class="vf-ch{% if has_notes %} has-notes{% endif %}{% if ss.photo != blank %} has-photo{% endif %}"
+  data-sticky="{{ ss.show_sticky }}"
+>
+  <div class="vf-ch__inner">
+    <div class="vf-ch__words">
+      <h1 class="vf-ch__title">
+        {{ ss.headline }}
+        {%- if ss.headline_italic != blank %} <em>{{ ss.headline_italic }}</em>{%- endif -%}
+      </h1>
+      {%- if ss.support != blank -%}<p class="vf-ch__support">{{ ss.support }}</p>{%- endif -%}
+      <div class="vf-ch__actions">
+        <a class="vf-ch__btn" href="{{ ss.button_link | default: '#join' }}" data-hero-btn>{{ ss.button }}</a>
+        {%- if ss.second_text != blank and ss.second_link != blank -%}
+          <a class="vf-ch__link" href="{{ ss.second_link }}">{{ ss.second_text }} <span aria-hidden="true">→</span></a>
+        {%- endif -%}
+      </div>
+      {%- if show_count -%}
+        <p class="vf-ch__count">{{ ss.count_text | replace: '[count]', ss.member_count | replace: '[date]', ss.member_as_of }}</p>
+      {%- endif -%}
+    </div>
+
+    <div class="vf-ch__side">
+      {%- if ss.photo != blank -%}
+        <div class="vf-ch__photo">
+          {{ ss.photo | image_url: width: 1200 | image_tag: widths: '400, 600, 800, 1000, 1200', sizes: '(min-width: 990px) 46vw, 100vw', alt: photo_alt, fetchpriority: 'high' }}
+        </div>
+      {%- endif -%}
+
+      {%- if has_notes -%}
+        <div class="vf-ch__chat" role="list" aria-label="{{ ss.chat_label | escape }}" data-chat>
+          {%- for k in keys limit: 3 -%}
+            {%- liquid
+              assign idx = k | split: '-' | last | plus: 0
+              assign n = all[idx]
+              assign pimg = n.pet_photo.value
+            -%}
+            <div class="vf-ch__note is-n{{ forloop.index }}" role="listitem" data-note>
+              <span class="vf-ch__avatar" aria-hidden="true">
+                {%- if pimg != blank -%}
+                  {{ pimg | image_url: width: 96 | image_tag: width: 48, height: 48, alt: '', loading: 'lazy' }}
+                {%- else -%}
+                  {{ n.pet_name.value | slice: 0 }}
+                {%- endif -%}
+              </span>
+              <span class="vf-ch__bubble">
+                <span class="vf-ch__who">{{ n.pet_name.value }}{% if n.city.value != blank %}<span class="vf-ch__city">, {{ n.city.value }}</span>{% endif %}</span>
+                <span class="vf-ch__text">{{ n.note.value }}</span>
+              </span>
+            </div>
+            {%- unless forloop.last -%}
+              <div class="vf-ch__typing is-t{{ forloop.index }}" aria-hidden="true" data-typing><i></i><i></i><i></i></div>
+            {%- endunless -%}
+          {%- endfor -%}
+        </div>
+      {%- elsif request.design_mode -%}
+        <p class="vf-ch__note-ed">No member notes yet, so the chat is hidden. Add them in Content → Metaobjects → Member note, with "Consent confirmed" ticked. (Only you see this note.)</p>
+      {%- endif -%}
+    </div>
+  </div>
+
+  {%- if ss.show_sticky -%}
+    <div class="vf-ch__sticky" data-sticky-bar hidden>
+      <a class="vf-ch__btn vf-ch__btn--sticky" href="{{ ss.button_link | default: '#join' }}">{{ ss.sticky_text | default: ss.button }}</a>
+    </div>
+  {%- endif -%}
+</vf-community-hero>
+
+{%- capture s -%}#vf-ch-{{ section.id }}{%- endcapture -%}
+{% style %}
+  {{ s }} {
+    --c-chalk: var(--vf-chalk, #F7F5EF); --c-carbon: var(--vf-carbon, #111111); --c-signal: var(--vf-teal, #09D1C7); --c-lilac: #B9ABFF;
+    --c-muted: rgba(17,17,17,.68); --c-gutter: 20px;
+    --c-font: var(--vf-font-body, "Inter", var(--font-body-family, system-ui, -apple-system, "Segoe UI", sans-serif));
+    --c-display: var(--vf-font-display, "Inter Display", "Inter", var(--font-heading-family, system-ui, sans-serif));
+    --c-serif: var(--vf-font-serif, "EB Garamond", Georgia, serif);
+    display: block; background: var(--c-chalk); color: var(--c-carbon); font-family: var(--c-font); letter-spacing: 0; -webkit-font-smoothing: antialiased;
+    padding: {{ ss.space_top }}px 0 {{ ss.space_bottom }}px;
+  }
+  {{ s }} *, {{ s }} *::before, {{ s }} *::after { box-sizing: border-box; }
+  {{ s }} h1, {{ s }} p { margin: 0; padding: 0; letter-spacing: 0; text-transform: none; color: inherit; }
+  {{ s }} .vf-ch__inner { max-width: 1440px; margin: 0 auto; padding: 0 var(--c-gutter); display: grid; gap: 28px; }
+  {{ s }} .vf-ch__words { display: grid; gap: 16px; align-content: center; min-width: 0; }
+  {{ s }} .vf-ch__title { font-family: var(--c-display); font-weight: 800; font-size: clamp(44px, 12vw, 56px); line-height: 1; letter-spacing: -0.035em; }
+  {{ s }} .vf-ch__title em { display: block; font-family: var(--c-serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; margin-top: 4px; }
+  {{ s }} .vf-ch__support { font-size: 18px; line-height: 1.5; color: var(--c-muted); max-width: 40ch; }
+  {{ s }} .vf-ch__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 4px; }
+  {{ s }} .vf-ch__btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; border-radius: 14px; background: var(--c-carbon); color: #FFFFFF; font: 600 16px/1.2 var(--c-font); text-decoration: none; }
+  {{ s }} .vf-ch__btn:focus-visible, {{ s }} .vf-ch__link:focus-visible { outline: 2px solid var(--c-signal); outline-offset: 3px; }
+  {{ s }} .vf-ch__link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--c-carbon); font-weight: 600; text-decoration: underline; text-decoration-color: var(--c-signal); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+  {{ s }} .vf-ch__count { font-size: 14px; color: var(--c-muted); }
+  {{ s }} .vf-ch__count::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--c-signal); vertical-align: 1px; }
+
+  {{ s }} .vf-ch__side { position: relative; min-width: 0; }
+  {{ s }} .vf-ch__photo { border-radius: 24px; overflow: hidden; background: #ECE6DA; aspect-ratio: 4 / 5; }
+  {{ s }} .vf-ch__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  {{ s }}.has-notes .vf-ch__photo { display: none; }
+  {{ s }} .vf-ch__chat { display: grid; gap: 10px; }
+  {{ s }} .vf-ch__note { display: flex; align-items: flex-end; gap: 10px; max-width: 420px; }
+  {{ s }} .vf-ch__note.is-n2 { margin-left: auto; flex-direction: row-reverse; }
+  {{ s }} .vf-ch__note.is-n3, {{ s }} .vf-ch__typing.is-t2 { display: none !important; }
+  {{ s }} .vf-ch__avatar { flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: #ECE6DA; border: 2px solid #FFFFFF; font-weight: 700; font-size: 16px; }
+  {{ s }} .vf-ch__avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  {{ s }} .vf-ch__bubble { display: grid; gap: 4px; padding: 12px 16px; border-radius: 20px 20px 20px 6px; background: var(--c-lilac); color: var(--c-carbon); min-width: 0; }
+  {{ s }} .vf-ch__note.is-n2 .vf-ch__bubble { border-radius: 20px 20px 6px 20px; }
+  {{ s }} .vf-ch__who { font-size: 13px; font-weight: 700; }
+  {{ s }} .vf-ch__city { font-weight: 400; }
+  {{ s }} .vf-ch__text { font-size: 17px; line-height: 1.4; }
+  {{ s }} .vf-ch__typing { display: none; gap: 5px; align-items: center; width: 62px; height: 34px; padding: 0 16px; margin-left: 54px; border-radius: 17px; background: rgba(185,171,255,.45); }
+  {{ s }} .vf-ch__typing i { display: block; width: 7px; height: 7px; border-radius: 50%; background: var(--c-carbon); opacity: .45; }
+  {{ s }} .vf-ch__note-ed { padding: 14px 16px; border-radius: 12px; background: #FFF4C2; color: var(--c-carbon); font-size: 14px; line-height: 1.45; }
+
+  {{ s }} .vf-ch__sticky { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: rgba(247,245,239,.94); border-top: 1px solid rgba(17,17,17,.1); }
+  {{ s }} .vf-ch__btn--sticky { width: 100%; }
+
+  /* Group-chat reveal (JS adds .is-anim only when motion is welcome) */
+  {{ s }}.is-anim [data-note] { opacity: 0; transform: translateY(8px); }
+  {{ s }}.is-anim [data-note].is-in { opacity: 1; transform: none; transition: opacity 280ms ease, transform 280ms cubic-bezier(.2,.7,.2,1); }
+  {{ s }}.is-anim [data-typing].is-on { display: flex; }
+  {{ s }}.is-anim [data-typing].is-on i { animation: vf-ch-dot 900ms infinite ease-in-out; }
+  {{ s }}.is-anim [data-typing].is-on i:nth-child(2) { animation-delay: 150ms; }
+  {{ s }}.is-anim [data-typing].is-on i:nth-child(3) { animation-delay: 300ms; }
+  @keyframes vf-ch-dot { 0%, 80%, 100% { opacity: .3; transform: none; } 40% { opacity: .9; transform: translateY(-3px); } }
+
+  @media (min-width: 750px) {
+    {{ s }} { --c-gutter: clamp(32px, 5vw, 80px); }
+    {{ s }} .vf-ch__inner { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+    {{ s }} .vf-ch__title { font-size: clamp(56px, 6.2vw, 88px); }
+    {{ s }} .vf-ch__note.is-n3 { display: flex !important; }
+    {{ s }} .vf-ch__typing.is-t2 { display: none; }
+    {{ s }}.is-anim .vf-ch__typing.is-t2.is-on { display: flex !important; }
+    {{ s }}.has-notes.has-photo .vf-ch__photo { display: block; aspect-ratio: 5 / 4; }
+    {{ s }}.has-notes.has-photo .vf-ch__chat { position: absolute; left: -32px; right: 24px; bottom: -24px; }
+    {{ s }} .vf-ch__sticky { display: none; }
+  }
+  @media (min-width: 750px) and (max-width: 989px) {
+    {{ s }}.has-notes.has-photo .vf-ch__chat { position: static; margin-top: -40px; }
+  }
+{% endstyle %}
+
+<script>
+  (function () {
+    if (customElements.get('vf-community-hero')) return;
+    class VfCommunityHero extends HTMLElement {
+      connectedCallback() {
+        var self = this;
+        this.chat();
+        if (this.dataset.sticky === 'true') this.sticky();
+        this.querySelectorAll('a[href^="#"]').forEach(function (a) {
+          a.addEventListener('click', function () {
+            try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'join_start', from: a.closest('[data-sticky-bar]') ? 'sticky' : 'hero' }); } catch (e) {}
+          });
+        });
+      }
+      /* Notes appear one after another, with typing dots between. Static under reduced motion. */
+      chat() {
+        var self = this;
+        var notes = Array.prototype.slice.call(this.querySelectorAll('[data-note]'));
+        if (notes.length < 2 || !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (!('IntersectionObserver' in window)) return;
+        var dots = this.querySelectorAll('[data-typing]');
+        this.classList.add('is-anim');
+        var io = new IntersectionObserver(function (en) {
+          if (!en[0].isIntersecting) return;
+          io.disconnect();
+          var i = 0;
+          (function next() {
+            if (i > 0 && dots[i - 1]) dots[i - 1].classList.remove('is-on');
+            notes[i].classList.add('is-in');
+            i++;
+            if (i >= notes.length) return;
+            setTimeout(function () {
+              if (dots[i - 1]) dots[i - 1].classList.add('is-on');
+              setTimeout(next, 900);
+            }, 320);
+          })();
+        }, { threshold: 0.3 });
+        io.observe(this.querySelector('[data-chat]'));
+      }
+      /* Phones: sticky join button once the hero button scrolls away. Hidden while the join steps are on screen. */
+      sticky() {
+        var bar = this.querySelector('[data-sticky-bar]'), btn = this.querySelector('[data-hero-btn]');
+        if (!bar || !btn || !('IntersectionObserver' in window)) return;
+        var heroGone = false, joinOn = false;
+        var paint = function () { bar.hidden = !(heroGone && !joinOn); };
+        new IntersectionObserver(function (en) { heroGone = !en[0].isIntersecting && en[0].boundingClientRect.top < 0; paint(); }).observe(btn);
+        /* The join steps sit further down the page, so look for them once the page has loaded. */
+        var watchJoin = function () {
+          var join = document.querySelector('[data-vf-join]');
+          if (join) new IntersectionObserver(function (en) { joinOn = en[0].isIntersecting; paint(); }).observe(join);
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchJoin); else watchJoin();
+      }
+    }
+    customElements.define('vf-community-hero', VfCommunityHero);
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Vettofit community hero",
+  "tag": "section",
+  "class": "vf-community-hero-section",
+  "settings": [
+    { "type": "paragraph", "content": "Member notes come from Content → Metaobjects → Member note. Only notes with \"Consent confirmed\" ticked show." },
+    { "type": "text", "id": "headline", "label": "Headline", "default": "Pet parenting is a team sport." },
+    { "type": "text", "id": "headline_italic", "label": "Headline, serif part", "default": "Welcome to the group chat." },
+    { "type": "text", "id": "support", "label": "Support line", "info": "Add \"and real vets on call\" only once Vet Office Hours have a named vet.", "default": "Questions, tiny wins and weird habits. Free to join." },
+    { "type": "text", "id": "button", "label": "Button", "default": "Join the group chat" },
+    { "type": "text", "id": "button_link", "label": "Button link", "info": "#join jumps to the join steps on this page.", "default": "#join" },
+    { "type": "text", "id": "second_text", "label": "Second link text", "default": "Read the house rules" },
+    { "type": "url", "id": "second_link", "label": "Second link" },
+    { "type": "header", "content": "Photo and chat" },
+    { "type": "image_picker", "id": "photo", "label": "Hero photo", "info": "A real member's pet, warm-neutral backdrop. Shows behind the chat on desktop, or alone when there are no notes yet." },
+    { "type": "text", "id": "photo_alt", "label": "Photo description", "info": "For screen readers, e.g. Momo the Indie asleep in a cardboard box." },
+    { "type": "checkbox", "id": "show_chat", "label": "Show the hero chat", "default": true },
+    { "type": "text", "id": "chat_label", "label": "Chat name (hidden)", "default": "Notes from members" },
+    { "type": "header", "content": "Member count" },
+    { "type": "paragraph", "content": "Only a real number from WhatsApp. It shows only with an \"as of\" date and hides itself 60 days after that date." },
+    { "type": "text", "id": "member_count", "label": "Members", "info": "e.g. 1,240. Empty = no number." },
+    { "type": "text", "id": "member_as_of", "label": "As of (YYYY-MM-DD)", "info": "e.g. 2026-12-07" },
+    { "type": "text", "id": "count_text", "label": "Count line", "default": "[count] pet parents in the chat, as of [date]." },
+    { "type": "header", "content": "Phones" },
+    { "type": "checkbox", "id": "show_sticky", "label": "Sticky join button", "default": true },
+    { "type": "text", "id": "sticky_text", "label": "Sticky button", "default": "Join the group chat" },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 40, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 56, "unit": "px" }
+  ],
+  "presets": [ { "name": "Vettofit community hero" } ]
+}
+{% endschema %}

@@ -1,0 +1,224 @@
+{%- comment -%}
+  Vettofit community events — sections/vf-community-events.liquid
+  "Things happening soon" (quirky moment #6).
+
+  Event cards with date chips: Sniff & Stroll walks, Vet Office Hours, online meetups, plus the
+  weekly Tiny Wins Tuesday (worked out automatically). Past events disappear by themselves.
+  Events come from Content → Metaobjects → Event (vf_event).
+
+  Safety switch: a Vet Office Hours event shows the vet's photo, name and credential, and the
+  "general guidance only" note, ONLY when its host (Content → Metaobjects → Vet, vf_expert)
+  is filled in with "Consent confirmed" ticked. Otherwise it shows as "Online Q&A" with no vet wording.
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign now_s = 'now' | date: '%s' | plus: 0
+  assign all = shop.metaobjects.vf_event.values
+  assign keys = ''
+  for e in all
+    if e.title.value != blank and e.starts_at.value != blank
+      assign start_s = e.starts_at.value | date: '%s' | plus: 0
+      assign end_s = start_s | plus: 10800
+      if e.ends_at.value != blank
+        assign end_s = e.ends_at.value | date: '%s' | plus: 0
+      endif
+      if end_s >= now_s
+        assign keys = keys | append: start_s | append: '-' | append: forloop.index0 | append: ','
+      endif
+    endif
+  endfor
+  if ss.show_tiny_wins
+    assign wd = 'now' | date: '%u' | plus: 0
+    assign add_days = 9 | minus: wd | modulo: 7
+    assign tw_s = add_days | times: 86400 | plus: now_s
+    assign keys = keys | append: tw_s | append: '-tw,'
+  endif
+  assign keys = keys | split: ',' | sort
+  assign max = ss.count | default: 3
+  assign heading_id = 'vf-ev-h-' | append: section.id
+-%}
+
+<vf-community-events id="vf-ev-{{ section.id }}" class="vf-ev">
+  <div class="vf-ev__inner">
+    <div class="vf-ev__head">
+      <h2 class="vf-ev__title" id="{{ heading_id }}">{{ ss.heading }}</h2>
+      {%- if ss.intro != blank -%}<p class="vf-ev__intro">{{ ss.intro }}</p>{%- endif -%}
+    </div>
+
+    <ul class="vf-ev__list" role="list" aria-labelledby="{{ heading_id }}" data-list>
+      {%- for k in keys limit: max -%}
+        {%- assign tail = k | split: '-' | last -%}
+        {%- if tail == 'tw' -%}
+          {%- assign tw = k | split: '-' | first | plus: 0 -%}
+          <li class="vf-ev__item">
+            <article class="vf-ev__card">
+              <p class="vf-ev__date" aria-hidden="true"><span>{{ tw | date: '%a' }}</span><strong>{{ tw | date: '%-d' }}</strong><span>{{ tw | date: '%b' }}</span></p>
+              <div class="vf-ev__body">
+                <p class="vf-ev__type">{{ ss.tw_type }}</p>
+                <h3 class="vf-ev__name">{{ ss.tw_title }}</h3>
+                <p class="vf-ev__when"><span class="vf-ev__vh">{{ tw | date: '%A %-d %B' }}. </span>{{ ss.tw_when }}</p>
+                {%- if ss.tw_line != blank -%}<p class="vf-ev__line">{{ ss.tw_line }}</p>{%- endif -%}
+              </div>
+            </article>
+          </li>
+        {%- else -%}
+          {%- liquid
+            assign idx = tail | plus: 0
+            assign e = all[idx]
+            assign type = e.type.value | default: ''
+            assign title = e.title.value
+            assign host = e.host.value
+            assign vet_ok = false
+            assign is_vet = false
+            assign tl = type | downcase
+            if tl contains 'vet'
+              assign is_vet = true
+            endif
+            if host != blank and host.consent_confirmed.value == true and host.name.value != blank
+              assign vet_ok = true
+            endif
+            if is_vet and vet_ok == false
+              assign type = ss.qa_label
+              assign title = ss.qa_label
+            endif
+            assign start_s = e.starts_at.value | date: '%s' | plus: 0
+            assign end_s = start_s | plus: 10800
+            if e.ends_at.value != blank
+              assign end_s = e.ends_at.value | date: '%s' | plus: 0
+            endif
+            assign go = e.signup_link.value | default: e.online_link.value
+          -%}
+          <li class="vf-ev__item" data-end="{{ end_s }}">
+            <article class="vf-ev__card{% if is_vet and vet_ok %} is-vet{% endif %}">
+              <p class="vf-ev__date" aria-hidden="true"><span>{{ e.starts_at.value | date: '%a' }}</span><strong>{{ e.starts_at.value | date: '%-d' }}</strong><span>{{ e.starts_at.value | date: '%b' }}</span></p>
+              <div class="vf-ev__body">
+                {%- if type != blank -%}<p class="vf-ev__type">{{ type }}</p>{%- endif -%}
+                <h3 class="vf-ev__name">{{ title }}</h3>
+                <p class="vf-ev__when">
+                  <span class="vf-ev__vh">{{ e.starts_at.value | date: '%A %-d %B' }}, </span>{{ e.starts_at.value | date: '%-I:%M %p' | downcase }}
+                  {%- if e.city.value != blank %} · {{ e.city.value }}{% endif -%}
+                  {%- if e.place.value != blank %} · {{ e.place.value }}{% endif -%}
+                </p>
+                {%- if is_vet and vet_ok -%}
+                  <div class="vf-ev__host">
+                    {%- assign hp = host.photo.value -%}
+                    {%- if hp != blank -%}<span class="vf-ev__host-img">{{ hp | image_url: width: 120 | image_tag: width: 52, height: 52, alt: '', loading: 'lazy' }}</span>{%- endif -%}
+                    <p><span class="vf-ev__host-l">{{ ss.host_label }}</span> <strong>{{ host.name.value }}</strong>{% if host.credential.value != blank %}, {{ host.credential.value }}{% endif %}</p>
+                  </div>
+                  {%- if ss.vet_note != blank -%}<p class="vf-ev__note">{{ ss.vet_note }}</p>{%- endif -%}
+                {%- endif -%}
+                {%- if go != blank -%}
+                  <a class="vf-ev__btn" href="{{ go }}" target="_blank" rel="noopener" data-signup>{{ ss.signup_text }}<span class="vf-ev__vh">: {{ title }} {{ ss.new_tab }}</span></a>
+                {%- endif -%}
+              </div>
+            </article>
+          </li>
+        {%- endif -%}
+      {%- endfor -%}
+    </ul>
+    <p class="vf-ev__empty" data-empty{% if keys.size > 0 %} hidden{% endif %}>{{ ss.empty_text }}</p>
+  </div>
+</vf-community-events>
+
+{%- capture s -%}#vf-ev-{{ section.id }}{%- endcapture -%}
+{% style %}
+  {{ s }} {
+    --c-chalk: var(--vf-chalk, #F7F5EF); --c-carbon: var(--vf-carbon, #111111); --c-signal: var(--vf-teal, #09D1C7);
+    --c-muted: rgba(17,17,17,.68); --c-line: rgba(17,17,17,.12); --c-gutter: 20px;
+    --c-font: var(--vf-font-body, "Inter", var(--font-body-family, system-ui, -apple-system, "Segoe UI", sans-serif));
+    --c-display: var(--vf-font-display, "Inter Display", "Inter", var(--font-heading-family, system-ui, sans-serif));
+    --c-serif: var(--vf-font-serif, "EB Garamond", Georgia, serif);
+    display: block; background: var(--c-chalk); color: var(--c-carbon); font-family: var(--c-font); letter-spacing: 0; -webkit-font-smoothing: antialiased;
+    padding: {{ ss.space_top }}px 0 {{ ss.space_bottom }}px;
+  }
+  {{ s }} *, {{ s }} *::before, {{ s }} *::after { box-sizing: border-box; }
+  {{ s }} h2, {{ s }} h3, {{ s }} p, {{ s }} ul { margin: 0; padding: 0; letter-spacing: 0; text-transform: none; color: inherit; }
+  {{ s }} ul { list-style: none; }
+  {{ s }} .vf-ev__inner { max-width: 1440px; margin: 0 auto; padding: 0 var(--c-gutter); display: grid; gap: 20px; }
+  {{ s }} .vf-ev__head { display: grid; gap: 8px; }
+  {{ s }} .vf-ev__title { font-family: var(--c-display); font-weight: 800; font-size: clamp(30px, 8vw, 40px); line-height: 1.05; letter-spacing: -0.03em; }
+  {{ s }} .vf-ev__intro { font-size: 17px; line-height: 1.5; color: var(--c-muted); max-width: 52ch; }
+  {{ s }} .vf-ev__list { display: grid; grid-auto-flow: column; grid-auto-columns: 84%; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(var(--c-gutter) * -1); padding: 2px var(--c-gutter) 6px; scroll-padding: 0 var(--c-gutter); }
+  {{ s }} .vf-ev__list::-webkit-scrollbar { display: none; }
+  {{ s }} .vf-ev__item { position: relative; scroll-snap-align: start; min-width: 0; }
+  {{ s }} .vf-ev__item[hidden] { display: none; }
+  {{ s }} .vf-ev__card { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; height: 100%; padding: 18px; border-radius: 20px; background: #FFFFFF; border: 1px solid var(--c-line); }
+  {{ s }} .vf-ev__date { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 10px 0; border-radius: 14px; background: var(--c-chalk); font-size: 12px; font-weight: 700; text-transform: uppercase; }
+  {{ s }} .vf-ev__date strong { font-family: var(--c-display); font-size: 28px; line-height: 1; font-weight: 800; }
+  {{ s }} .vf-ev__body { display: grid; gap: 6px; align-content: start; min-width: 0; }
+  {{ s }} .vf-ev__type { justify-self: start; padding: 3px 10px; border-radius: 12px; background: var(--c-chalk); font-size: 12px; font-weight: 700; }
+  {{ s }} .vf-ev__name { font-family: var(--c-display); font-weight: 700; font-size: 20px; line-height: 1.2; }
+  {{ s }} .vf-ev__when { font-size: 14px; line-height: 1.45; color: var(--c-muted); }
+  {{ s }} .vf-ev__line { font-family: var(--c-serif); font-style: italic; font-size: 17px; line-height: 1.35; }
+  {{ s }} .vf-ev__host { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 14px; line-height: 1.4; }
+  {{ s }} .vf-ev__host-img { flex: 0 0 auto; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; background: #ECE6DA; }
+  {{ s }} .vf-ev__host-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  {{ s }} .vf-ev__host-l { display: block; font-size: 12px; color: var(--c-muted); }
+  {{ s }} .vf-ev__note { font-size: 13px; line-height: 1.45; color: var(--c-muted); padding-left: 10px; border-left: 3px solid var(--c-signal); }
+  {{ s }} .vf-ev__btn { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 18px; border-radius: 12px; background: var(--c-carbon); color: #FFFFFF; font-weight: 600; font-size: 15px; text-decoration: none; }
+  {{ s }} .vf-ev__btn:focus-visible { outline: 2px solid var(--c-signal); outline-offset: 3px; }
+  {{ s }} .vf-ev__empty { font-family: var(--c-serif); font-style: italic; font-size: 22px; line-height: 1.35; padding: 22px; border-radius: 20px; background: #FFFFFF; border: 1px dashed var(--c-line); }
+  {{ s }} .vf-ev__vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (min-width: 750px) {
+    {{ s }} { --c-gutter: clamp(32px, 5vw, 80px); }
+    {{ s }} .vf-ev__title { font-size: clamp(36px, 3.6vw, 48px); }
+    {{ s }} .vf-ev__list { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; margin: 0; padding: 0; }
+  }
+  @media (min-width: 750px) and (max-width: 989px) {
+    {{ s }} .vf-ev__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+{% endstyle %}
+
+<script>
+  (function () {
+    if (customElements.get('vf-community-events')) return;
+    class VfCommunityEvents extends HTMLElement {
+      connectedCallback() {
+        /* Pages can be cached: hide anything that ended since, and show the empty line if nothing is left. */
+        var now = Date.now() / 1000, left = 0;
+        this.querySelectorAll('[data-list] > li').forEach(function (li) {
+          var end = Number(li.dataset.end || 0);
+          if (end && end < now) li.hidden = true; else left++;
+        });
+        var empty = this.querySelector('[data-empty]'); if (empty) empty.hidden = left > 0;
+        this.addEventListener('click', function (e) {
+          var a = e.target.closest('[data-signup]');
+          if (a) try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'event_signup', title: a.textContent.trim() }); } catch (err) {}
+        });
+      }
+    }
+    customElements.define('vf-community-events', VfCommunityEvents);
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Vettofit events",
+  "tag": "section",
+  "class": "vf-community-events-section",
+  "settings": [
+    { "type": "paragraph", "content": "Events come from Content → Metaobjects → Event. Past events hide by themselves. A vet event shows the vet only when its host has \"Consent confirmed\" ticked." },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Things happening soon" },
+    { "type": "text", "id": "intro", "label": "Intro" },
+    { "type": "range", "id": "count", "label": "Events to show", "min": 3, "max": 6, "step": 1, "default": 3 },
+    { "type": "text", "id": "empty_text", "label": "Nothing scheduled", "default": "Nothing scheduled this week. The dogs are napping. Back soon." },
+    { "type": "text", "id": "signup_text", "label": "Sign-up button", "default": "Save my spot" },
+    { "type": "text", "id": "new_tab", "label": "New tab note (hidden)", "default": "(opens in a new tab)" },
+    { "type": "header", "content": "Vet events" },
+    { "type": "text", "id": "host_label", "label": "Host label", "default": "With" },
+    { "type": "text", "id": "vet_note", "label": "Vet note", "default": "General guidance only, not a diagnosis. If something feels urgent, see your vet today." },
+    { "type": "text", "id": "qa_label", "label": "Without a named vet", "info": "Shown instead of the title when a vet event has no confirmed host.", "default": "Online Q&A" },
+    { "type": "header", "content": "Tiny Wins Tuesday" },
+    { "type": "checkbox", "id": "show_tiny_wins", "label": "Show next Tuesday's card", "default": true },
+    { "type": "text", "id": "tw_type", "label": "Type", "default": "Every Tuesday" },
+    { "type": "text", "id": "tw_title", "label": "Title", "default": "Tiny Wins Tuesday" },
+    { "type": "text", "id": "tw_when", "label": "Where", "default": "All day · WhatsApp and Instagram" },
+    { "type": "text", "id": "tw_line", "label": "Line", "default": "Nails trimmed without drama counts." },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 40, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 48, "unit": "px" }
+  ],
+  "presets": [ { "name": "Vettofit events" } ]
+}
+{% endschema %}

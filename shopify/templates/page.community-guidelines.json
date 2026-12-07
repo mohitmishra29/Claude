@@ -1,0 +1,69 @@
+{
+  "sections": {
+    "rules": {
+      "type": "vf-community-join",
+      "blocks": {
+        "rule_1": {
+          "type": "rule",
+          "settings": {
+            "headline": "Every pet here is the best pet.",
+            "meaning": "Be kind. No mocking anyone's pet, home or choices.",
+            "icon": "heart"
+          }
+        },
+        "rule_2": {
+          "type": "rule",
+          "settings": {
+            "headline": "Diagnoses are for vets.",
+            "meaning": "Share experiences, not medical advice. If it sounds urgent, see a vet now.",
+            "icon": "vet"
+          }
+        },
+        "rule_3": {
+          "type": "rule",
+          "settings": {
+            "headline": "No selling, no breeding ads, no spam.",
+            "meaning": "That includes puppies and kittens for sale.",
+            "icon": "nosale"
+          }
+        },
+        "rule_4": {
+          "type": "rule",
+          "settings": {
+            "headline": "Ask before you share.",
+            "meaning": "Only post photos of your own pet, and of people who said yes.",
+            "icon": "camera"
+          }
+        },
+        "rule_5": {
+          "type": "rule",
+          "settings": {
+            "headline": "Off-topic is fine. Unkind isn't.",
+            "meaning": "Moderators can remove posts and members.",
+            "icon": "chat"
+          }
+        }
+      },
+      "block_order": [
+        "rule_1",
+        "rule_2",
+        "rule_3",
+        "rule_4",
+        "rule_5"
+      ],
+      "settings": {
+        "show_join": false,
+        "heading_tag": "h1",
+        "rules_heading": "House rules. The pets wrote some of them.",
+        "rules_intro": "Five short ones, then the plain details. Friendly words, firm meaning.",
+        "more": "<p><strong>Privacy.</strong> In WhatsApp groups, other members can usually see your phone number and profile name. We only keep what you type in the join form: name, email, corner and pet name. We use it to send the newsletter you ask for and to pair New Parent Buddies. Leave the email empty and we keep nothing. Nothing from the chat goes on our website without the member's written yes. A screenshot is not a yes.</p><p><strong>Health questions.</strong> Members share experiences. Members and moderators never diagnose or suggest doses. If a post mentions not eating for 2+ days, bleeding, seizures, poisoning or breathing trouble, a moderator replies: this needs a vet today. Vet Office Hours are general guidance only, with a named vet. Product questions get a link to the product page, never a health claim.</p><p><strong>Moderation.</strong> Every corner has at least two named moderators. Reported posts get a reply within 24 hours on weekdays. Breeding or selling ads, spam, abuse and medical misinformation are removed. Repeat offences mean removal from the group. Complaints about Vettofit go to our support team, privately.</p><p><strong>Free products.</strong> Members and creators who get free products or payment from Vettofit say so when they post about us.</p>",
+        "rules_link_text": "Back to the group chat",
+        "rules_link": "shopify://pages/pet-parenting-community",
+        "space_top": 40
+      }
+    }
+  },
+  "order": [
+    "rules"
+  ]
+}

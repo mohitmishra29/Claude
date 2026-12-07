@@ -1,0 +1,118 @@
+{%- comment -%}
+  Vettofit Pet of the Month — sections/vf-pet-of-month.liquid
+  Quirky moment #5. One member's pet as a full-bleed editorial portrait, with name, city
+  and the Tiny Win that earned it. Serif line: "This month's most excellent creature."
+
+  Pick the pet from your existing Pet story list (Content → Metaobjects → vf_pet_story).
+  Safety switch: nothing shows unless that story has "Consent confirmed" ticked
+  (owner's yes plus photo rights).
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign st = ss.story
+  assign ok = false
+  if st != blank and st.consent_confirmed.value == true and st.photo.value != blank
+    assign ok = true
+  endif
+  if ok
+    assign img = st.photo.value
+    assign name = st.pet_name.value
+    assign city = st.city.value
+    assign win = ss.tiny_win | default: st.quote.value
+    assign month = ss.month | default: 'now'
+    if ss.month == blank
+      assign month = 'now' | date: '%B'
+    endif
+    assign alt = ss.photo_alt | default: name
+  endif
+-%}
+
+{%- if ok -%}
+<section id="vf-pm-{{ section.id }}" class="vf-pm vf-pm--{{ ss.layout }}" aria-labelledby="vf-pm-h-{{ section.id }}">
+  <div class="vf-pm__inner">
+    <figure class="vf-pm__fig">
+      <div class="vf-pm__img">
+        {{ img | image_url: width: 2400 | image_tag: widths: '480, 720, 960, 1280, 1600, 2000, 2400', sizes: '100vw', alt: alt, loading: 'lazy' }}
+      </div>
+      <figcaption class="vf-pm__card">
+        <p class="vf-pm__eyebrow">{{ ss.eyebrow }}{% if month != blank %} · {{ month }}{% endif %}</p>
+        <h2 class="vf-pm__name" id="vf-pm-h-{{ section.id }}">{{ name }}{% if city != blank %}<span class="vf-pm__city">, {{ city }}</span>{% endif %}</h2>
+        {%- if ss.serif_line != blank -%}<p class="vf-pm__serif">{{ ss.serif_line }}</p>{%- endif -%}
+        {%- if win != blank -%}
+          <p class="vf-pm__win"><span class="vf-pm__win-l">{{ ss.win_label }}</span> {{ win }}</p>
+        {%- endif -%}
+        {%- if ss.link_text != blank and ss.link != blank -%}
+          <a class="vf-pm__link" href="{{ ss.link }}">{{ ss.link_text }} <span aria-hidden="true">→</span></a>
+        {%- endif -%}
+      </figcaption>
+    </figure>
+  </div>
+</section>
+{%- elsif request.design_mode -%}
+  <div id="vf-pm-{{ section.id }}" style="max-width:1440px;margin:24px auto;padding:16px 20px;background:#FFF4C2;border-radius:12px;font:14px/1.45 Inter,system-ui,sans-serif;color:#111">
+    <strong>Pet of the Month</strong>: pick a pet story in this section's settings. It needs a photo and "Consent confirmed" ticked. Hidden for visitors until then. (Only you see this note.)
+  </div>
+{%- endif -%}
+
+{%- capture s -%}#vf-pm-{{ section.id }}{%- endcapture -%}
+{% style %}
+  {{ s }} {
+    --c-chalk: var(--vf-chalk, #F7F5EF); --c-carbon: var(--vf-carbon, #111111); --c-signal: var(--vf-teal, #09D1C7);
+    --c-muted: rgba(17,17,17,.68); --c-gutter: 20px;
+    --c-font: var(--vf-font-body, "Inter", var(--font-body-family, system-ui, -apple-system, "Segoe UI", sans-serif));
+    --c-display: var(--vf-font-display, "Inter Display", "Inter", var(--font-heading-family, system-ui, sans-serif));
+    --c-serif: var(--vf-font-serif, "EB Garamond", Georgia, serif);
+    display: block; background: var(--c-chalk); color: var(--c-carbon); font-family: var(--c-font); letter-spacing: 0; -webkit-font-smoothing: antialiased;
+    padding: {{ ss.space_top }}px 0 {{ ss.space_bottom }}px;
+  }
+  {{ s }} *, {{ s }} *::before, {{ s }} *::after { box-sizing: border-box; }
+  {{ s }} h2, {{ s }} p, {{ s }} figure { margin: 0; padding: 0; letter-spacing: 0; text-transform: none; color: inherit; }
+  {{ s }} .vf-pm__inner { max-width: 1440px; margin: 0 auto; padding: 0 var(--c-gutter); }
+  {{ s }} .vf-pm__fig { display: grid; gap: 18px; }
+  {{ s }} .vf-pm__img { aspect-ratio: 4 / 5; border-radius: 24px; overflow: hidden; background: #ECE6DA; }
+  {{ s }} .vf-pm__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  {{ s }} .vf-pm__card { display: grid; gap: 10px; }
+  {{ s }} .vf-pm__eyebrow { font-size: 14px; font-weight: 700; }
+  {{ s }} .vf-pm__eyebrow::before { content: ""; display: inline-block; width: 18px; height: 3px; margin-right: 8px; border-radius: 3px; background: var(--c-signal); vertical-align: middle; }
+  {{ s }} .vf-pm__name { font-family: var(--c-display); font-weight: 800; font-size: clamp(36px, 10vw, 48px); line-height: 1; letter-spacing: -0.03em; }
+  {{ s }} .vf-pm__city { font-weight: 400; }
+  {{ s }} .vf-pm__serif { font-family: var(--c-serif); font-style: italic; font-size: 24px; line-height: 1.25; }
+  {{ s }} .vf-pm__win { font-size: 17px; line-height: 1.5; color: var(--c-muted); max-width: 46ch; }
+  {{ s }} .vf-pm__win-l { display: block; font-size: 13px; font-weight: 700; color: var(--c-carbon); margin-bottom: 2px; }
+  {{ s }} .vf-pm__link { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--c-carbon); font-weight: 600; text-decoration: underline; text-decoration-color: var(--c-signal); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+  {{ s }} .vf-pm__link:focus-visible { outline: 2px solid var(--c-signal); outline-offset: 3px; }
+  @media (min-width: 750px) {
+    {{ s }} { --c-gutter: clamp(32px, 5vw, 80px); }
+    {{ s }} .vf-pm__fig { position: relative; display: block; }
+    {{ s }} .vf-pm__img { aspect-ratio: 21 / 9; }
+    {{ s }} .vf-pm__card { position: absolute; left: clamp(20px, 3vw, 48px); bottom: clamp(20px, 3vw, 48px); width: min(440px, 46%); padding: 28px 30px; border-radius: 22px; background: var(--c-chalk); }
+    {{ s }}.vf-pm--full .vf-pm__inner { max-width: none; padding: 0; }
+    {{ s }}.vf-pm--full .vf-pm__img { border-radius: 0; }
+    {{ s }}.vf-pm--full .vf-pm__card { left: clamp(32px, 5vw, 80px); }
+  }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "Vettofit Pet of the Month",
+  "tag": "div",
+  "class": "vf-pet-of-month-section",
+  "settings": [
+    { "type": "metaobject", "id": "story", "label": "Pet story", "metaobject_type": "vf_pet_story", "info": "Needs a photo and \"Consent confirmed\" ticked." },
+    { "type": "select", "id": "layout", "label": "Photo layout", "options": [ { "value": "full", "label": "Edge to edge" }, { "value": "contained", "label": "Rounded card" } ], "default": "full" },
+    { "type": "text", "id": "photo_alt", "label": "Photo description", "info": "e.g. Kiwi the Indie mid-zoomie on a Pune terrace." },
+    { "type": "text", "id": "eyebrow", "label": "Small line above", "default": "Pet of the Month" },
+    { "type": "text", "id": "month", "label": "Month", "info": "Empty = this month, filled in for you." },
+    { "type": "text", "id": "serif_line", "label": "Serif line", "default": "This month's most excellent creature." },
+    { "type": "text", "id": "win_label", "label": "Tiny Win label", "default": "The Tiny Win that earned it" },
+    { "type": "text", "id": "tiny_win", "label": "Tiny Win", "info": "Empty = the story's quote." },
+    { "type": "text", "id": "link_text", "label": "Link text", "default": "Share yours on Tiny Wins Tuesday" },
+    { "type": "url", "id": "link", "label": "Link" },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 40, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 48, "unit": "px" }
+  ],
+  "presets": [ { "name": "Vettofit Pet of the Month" } ]
+}
+{% endschema %}

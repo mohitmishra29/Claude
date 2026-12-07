@@ -1,0 +1,258 @@
+=====================================================================
+  THE GROUP CHAT — VETTOFIT COMMUNITY PAGE SETUP GUIDE
+  "Pet parenting is a team sport. Welcome to the group chat."
+=====================================================================
+
+WHAT YOU'RE BUILDING (top to bottom, as in the guidelines)
+   1. Hero ............ headline, "Join the group chat", and up to 3 real
+                        member notes appearing like a group chat (typing dots)
+   2. Pick your corner  Dog parents · Cat parents · New parents · Senior pets
+                        · Your city. Tap one: who it's for, moderators, rules,
+                        "Join this corner"
+   3. This week's prompt  the one lilac card, share to WhatsApp / Instagram
+   4. Overheard in the chat  member-note wall, Dog / Cat filter
+   5. Pet of the Month  full-width portrait from your Pet story list
+   6. Things happening soon  events + Tiny Wins Tuesday, past ones vanish
+   7. House rules + 3-step join  corner → tick the rules → WhatsApp
+   8. FAQ, then your Sunday Sniff newsletter (already built)
+   On phones: a sticky "Join the group chat" button appears once the hero
+   button scrolls away, and hides while the join steps are on screen.
+
+SAFETY SWITCHES (built in, you can't switch them off by accident)
+   - A member note never shows without "Consent confirmed" ticked.
+   - Pet of the Month never shows without the story's consent ticked.
+   - A Vet Office Hours event shows the vet ONLY when its host (a Vet entry)
+     has "Consent confirmed" ticked. Otherwise it shows as "Online Q&A".
+   - The member count shows only with a real number AND an "as of" date,
+     and hides itself 60 days after that date.
+   - The WhatsApp link only appears at step 3, after "I'm in" is ticked,
+     with the privacy note right above it.
+
+FILES (copy-paste folder)
+   vf-community-hero.txt          → sections/vf-community-hero.liquid
+   vf-community-corners.txt       → sections/vf-community-corners.liquid
+   vf-community-prompt.txt        → sections/vf-community-prompt.liquid
+   vf-member-notes.txt            → sections/vf-member-notes.liquid
+   vf-pet-of-month.txt            → sections/vf-pet-of-month.liquid
+   vf-community-events.txt        → sections/vf-community-events.liquid
+   vf-community-join.txt          → sections/vf-community-join.liquid
+   vf-community-faq.txt           → sections/vf-community-faq.liquid
+   template-page-community.json.txt            → templates/page.community.json
+   template-page-community-guidelines.json.txt → templates/page.community-guidelines.json
+
+
+=====================================================================
+DAY ONE: THE PAGE WORKS BEFORE YOU ADD ANY CONTENT
+=====================================================================
+You can do Steps 1–4 today. With nothing else added, the page shows:
+the hero (with your photo), this week's prompt (typed in the settings),
+Tiny Wins Tuesday, the house rules, a 2-step join to your CURRENT WhatsApp
+link, and the FAQ. Sections with no content (corners, notes, Pet of the
+Month) stay hidden from visitors. You see a yellow note in the editor.
+It never shows invented messages.
+
+
+=====================================================================
+STEP 1 — PASTE THE 8 SECTION FILES (10 minutes)
+=====================================================================
+Online Store → Themes → ⋯ → Edit code → Sections → "Add a new section"
+For each file:
+   1. Type the name WITHOUT .liquid, e.g.  vf-community-hero
+   2. Delete everything inside → paste the matching .txt → Save
+Do all 8.
+
+If vf-pet-of-month won't save ("metaobject definition not found"):
+   your Pet story list is missing. Do Step 5 (E) first, then save again.
+
+
+=====================================================================
+STEP 2 — PASTE THE 2 PAGE TEMPLATES
+=====================================================================
+Templates → "Add a new template"
+   A) Type: page · JSON · name: community
+      → delete everything → paste template-page-community.json.txt → Save
+   B) Type: page · JSON · name: community-guidelines
+      → delete everything → paste template-page-community-guidelines.json.txt → Save
+
+
+=====================================================================
+STEP 3 — CONNECT THE PAGES
+=====================================================================
+A) Your existing community page (/pages/pet-parenting-community):
+   Online Store → Pages → open it → right side "Theme template" →
+   community → Save.
+   While you're there (fixes from the guidelines):
+     - Delete the two images in the page content (the new sections
+       replace them).
+     - "Search engine listing" (bottom) → Edit:
+         Title: Vettofit Community · The pet parent group chat
+         Description: Questions, tiny wins, weird habits and other pet
+           parents who get it. Free to join on WhatsApp.
+       (No "vet support" until Vet Office Hours have a named vet.
+        Always "WhatsApp", never "Whatsapp".)
+     - Save.
+
+B) New page: Pages → Add page
+     Title: House rules
+     Theme template: community-guidelines
+     Search engine listing → URL handle: community-guidelines
+     Save.
+
+
+=====================================================================
+STEP 4 — FIVE SETTINGS IN THE THEME EDITOR
+=====================================================================
+Online Store → Customize → top dropdown → Pages → community
+
+   1. "Vettofit rules and join" → "WhatsApp link":
+      paste your CURRENT WhatsApp group (or Community) invite link.
+      (Used until you add corners in Step 5.)
+   2. "Vettofit community hero" → Hero photo: a real member's pet,
+      warm-neutral backdrop. Fill "Photo description" too.
+   3. Same section → Member count: leave EMPTY unless you have a real
+      number from WhatsApp. If you fill it, also fill "As of".
+   4. "Vettofit weekly prompt" → add an example photo (optional).
+   5. "Vettofit Pet of the Month" → pick a pet story (needs consent ticked).
+   Save.
+
+
+=====================================================================
+STEP 5 — CREATE THE CONTENT LISTS (once, about 25 minutes)
+=====================================================================
+Settings → Custom data → Metaobjects → "Add definition".
+For EACH list below:
+   - Type the Name. Check the "Type" under it matches exactly
+     (click the pencil next to it to edit).
+   - Add each field. Check each field's KEY matches (shown under the
+     field name, the part after the dot).
+   - At the bottom, under Access/Options: turn ON "Storefronts"
+     (so the website can read it). Leave "Publishing" off.
+   - Save.
+
+---------------------------------------------------------------------
+(A) Name: Vet          Type: vf_expert      (create this one FIRST)
+---------------------------------------------------------------------
+   Field name          Key                  Field type
+   Name                name                 Single line text
+   Credential          credential           Single line text   (e.g. BVSc & AH, small-animal vet, Pune)
+   Photo               photo                File → Images
+   Consent confirmed   consent_confirmed    True or false
+
+---------------------------------------------------------------------
+(B) Name: Member note  Type: vf_member_note
+---------------------------------------------------------------------
+   Note                note                 Single line text   (Validation: max 140 characters)
+   Pet name            pet_name             Single line text
+   Species             species              Single line text   (Limit to preset choices: Dog, Cat)
+   City                city                 Single line text
+   Kind                kind                 Single line text   (choices: Tiny win, Weird habit, Pet-parent maths)
+   Pet photo           pet_photo            File → Images
+   Date                date                 Date
+   Show in hero        show_in_hero         True or false
+   Consent confirmed   consent_confirmed    True or false
+
+---------------------------------------------------------------------
+(C) Name: Prompt       Type: vf_prompt
+---------------------------------------------------------------------
+   Prompt              prompt               Single line text
+   Hashtag             hashtag              Single line text   (e.g. #VettofitSleepSpot)
+   Start date          start_date           Date               (a Monday)
+   Example photo       example_photo        File → Images
+   Photo credit        photo_credit         Single line text   (e.g. Momo, Mumbai)
+   Photo consent       photo_consent        True or false
+
+---------------------------------------------------------------------
+(D) Name: Event        Type: vf_event
+---------------------------------------------------------------------
+   Title               title                Single line text
+   Type                type                 Single line text   (choices: Sniff & Stroll, Vet Office Hours, Online, Meetup)
+   Starts at           starts_at            Date and time
+   Ends at             ends_at              Date and time      (optional)
+   City                city                 Single line text
+   Place               place                Single line text   (park, or "Instagram Live")
+   Online link         online_link          URL
+   Host                host                 Metaobject → Vet
+   Sign-up link        signup_link          URL
+
+---------------------------------------------------------------------
+(E) Name: Corner       Type: vf_corner
+---------------------------------------------------------------------
+   Name                name                 Single line text   (Dog parents)
+   Kind                kind                 Single line text   (choices: Topic, City)
+   Photo               photo                File → Images
+   Who it's for        who_for              Single line text
+   What happens here   what_happens         Multi-line text
+   WhatsApp link       whatsapp_link        URL
+   Moderators          moderators           Single line text   (e.g. Asha and Rohit)
+   Rules link          rules_link           URL                (optional)
+   Customer tag        customer_tag         Single line text   (e.g. corner_dog-parents)
+   Sort order          sort_order           Integer            (1, 2, 3...)
+
+---------------------------------------------------------------------
+Pet of the Month uses your EXISTING Pet story list (vf_pet_story).
+Nothing new to create. If it's missing, the collection page guide
+has its fields.
+---------------------------------------------------------------------
+
+Tip: if your Shopify connector is connected in Claude, I can create
+all five lists for you in one go. Just ask.
+
+
+=====================================================================
+STEP 6 — ADD CONTENT (Content → Metaobjects)
+=====================================================================
+CORNERS (one per WhatsApp group)
+   Start with: Dog parents (1), Cat parents (2), New parents (3),
+   Senior pets (4) as Kind = Topic. Then cities with enough members
+   (Pune, Bengaluru, Mumbai, Delhi NCR) plus "Everywhere else" as
+   Kind = City. Every corner needs a WhatsApp link and moderators.
+   Once one corner exists, the join becomes 3 steps and uses the corner
+   links instead of the main link.
+   A link leaked? Change it in that one Corner entry. Done.
+
+MEMBER NOTES (needs a written yes from the member)
+   Short, real, experience only. 140 characters max.
+   Good:   "Kiwi finally let me trim his nails. I'm emotional."
+   Never:  symptoms ("his itching stopped"), product results, anything
+           copied from WhatsApp without a yes. A screenshot is not a yes.
+   Tick "Show in hero" on your 2–3 favourites.
+
+PROMPTS (queue 4 ahead)
+   Each with a Monday start date. The page switches by itself.
+   Pet life only, never health. Ideas:
+     Show us where your cat sleeps when there's a perfectly good bed.
+     The face your dog makes when you say "walk" but mean "vet".
+     The most expensive toy vs the box it came in. Who won?
+     Your pet's 6am "I have never been fed" performance.
+
+EVENTS
+   Sniff & Stroll: city, place, sign-up link.
+   Vet Office Hours: pick the Host (a Vet entry with consent ticked).
+   Without a confirmed vet it shows as "Online Q&A". That's on purpose.
+
+SIGN-UPS
+   Everyone who leaves an email in the join flow becomes a customer
+   tagged  community_member, corner_[name], plus buddy_request (New
+   Parent Buddies) and newsletter if they ticked those.
+   Find them: Customers → filter by tag. This replaces the external
+   Pet Parenting Program form, so point the blog link here instead.
+
+
+=====================================================================
+BEFORE YOU ANNOUNCE IT (from the guidelines' launch checklist)
+=====================================================================
+   [ ] Brand lead signs off "The Group Chat" at play 7 (Tier 2).
+       Vet parts reviewed (Tier 3).
+   [ ] Check what WhatsApp shows members in YOUR group type (phone
+       numbers?) and edit the Privacy note in "Vettofit rules and join"
+       so it's accurate. Legal review for India (DPDP Act) first.
+   [ ] 2 named moderators per active group, trained on the red-flag
+       reply: "This needs a vet today. Here's how to find one."
+   [ ] 12+ consented member notes, 4 queued prompts, 1 Pet of the Month.
+   [ ] One named vet confirmed for the first Vet Office Hours.
+   [ ] Test the join on a real Android phone: corner → tick → WhatsApp.
+   An empty "group chat" is worse than the old page, so fill it first.
+
+WHAT GETS TRACKED (Google Tag Manager / dataLayer events)
+   corner_tap · join_start · join_step (1/2/3) · whatsapp_click ·
+   join_complete · prompt_share · event_signup · notes_filter

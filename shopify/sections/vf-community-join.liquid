@@ -1,0 +1,493 @@
+{%- comment -%}
+  Vettofit house rules + 3-step join — sections/vf-community-join.liquid
+  Quirky moment #7, from the Vettofit Community Page Guidelines.
+
+  Left: the house rules (blocks: a friendly headline, one plain line of meaning underneath).
+  Right: the 3-step join.
+    1. Pick your corner   (corners from Content → Metaobjects → Corner)
+    2. Read the house rules and tick "I'm in"  (step 3 stays locked until it's ticked)
+    3. Join on WhatsApp, with an optional email. The privacy note sits right above the button.
+  Then the welcome: "You're in. Say hi with a photo of your pet. That's the only entry fee."
+
+  The email (if given) goes into ONE Shopify customer form, tagged community_member,
+  corner_[name] and, if asked, buddy_request and newsletter. That replaces the old external form.
+  The WhatsApp invite links live only in the Corner entries. No corners yet? It uses the
+  "WhatsApp link" in this section's settings.
+
+  Also used on the House rules page (/pages/community-guidelines) with "Show join steps" off.
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign all = shop.metaobjects.vf_corner.values
+  assign keys = ''
+  for c in all
+    if c.name.value != blank and c.whatsapp_link.value != blank
+      assign order = c.sort_order.value | default: 99 | plus: 1000 | append: ''
+      assign kind = c.kind.value | default: 'Topic' | downcase
+      if kind contains 'city'
+        assign kind = 'b'
+      else
+        assign kind = 'a'
+      endif
+      assign keys = keys | append: kind | append: order | append: '-' | append: forloop.index0 | append: ','
+    endif
+  endfor
+  assign keys = keys | split: ',' | sort
+  assign has_corners = false
+  if keys.size > 0
+    assign has_corners = true
+  endif
+  assign can_join = false
+  if ss.show_join and has_corners or ss.show_join and ss.fallback_link != blank
+    assign can_join = true
+  endif
+  assign rules = section.blocks | where: 'type', 'rule'
+  assign form_id = 'vf-join-form-' | append: section.id
+  assign anchor = ss.anchor | default: 'join' | handleize
+  assign h_tag = ss.heading_tag | default: 'h2'
+-%}
+
+<vf-community-join id="vf-cj-{{ section.id }}" class="vf-cj{% if can_join %} has-join{% endif %}" data-vf-join
+  data-fallback="{{ ss.fallback_link | escape }}" data-count-text="{{ ss.count_text | escape }}" data-picked-text="{{ ss.picked_text | escape }}" data-steps="{% if has_corners %}3{% else %}2{% endif %}">
+  <span id="{{ anchor }}" class="vf-cj__anchor"></span>
+  <div class="vf-cj__inner">
+
+    {%- comment -%} House rules {%- endcomment -%}
+    <div class="vf-cj__rules" id="vf-cj-rules-{{ section.id }}">
+      <{{ h_tag }} class="vf-cj__title">{{ ss.rules_heading }}</{{ h_tag }}>
+      {%- if ss.rules_intro != blank -%}<p class="vf-cj__intro">{{ ss.rules_intro }}</p>{%- endif -%}
+      <ol class="vf-cj__rule-list" role="list">
+        {%- for b in rules -%}
+          <li class="vf-cj__rule" {{ b.shopify_attributes }}>
+            <span class="vf-cj__icon" aria-hidden="true">
+              {%- case b.settings.icon -%}
+                {%- when 'vet' -%}<svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+                {%- when 'nosale' -%}<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6.5 6.5l11 11" stroke="currentColor" stroke-width="2"/></svg>
+                {%- when 'camera' -%}<svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.3" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>
+                {%- when 'chat' -%}<svg viewBox="0 0 24 24"><path d="M4 18.5l1.2-3.6A7.5 7.5 0 1 1 8.2 17.8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+                {%- when 'paw' -%}<svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="4.2" ry="3.4" fill="currentColor"/><circle cx="6.5" cy="10.5" r="1.9" fill="currentColor"/><circle cx="9.8" cy="6.8" r="1.9" fill="currentColor"/><circle cx="14.2" cy="6.8" r="1.9" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.9" fill="currentColor"/></svg>
+                {%- else -%}<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+              {%- endcase -%}
+            </span>
+            <span class="vf-cj__rule-words">
+              <strong class="vf-cj__rule-h">{{ b.settings.headline }}</strong>
+              {%- if b.settings.meaning != blank -%}<span class="vf-cj__rule-m">{{ b.settings.meaning }}</span>{%- endif -%}
+            </span>
+          </li>
+        {%- endfor -%}
+      </ol>
+      {%- if ss.more != blank -%}<div class="vf-cj__more">{{ ss.more }}</div>{%- endif -%}
+      {%- if ss.rules_link != blank and ss.rules_link_text != blank -%}
+        <a class="vf-cj__link" href="{{ ss.rules_link }}">{{ ss.rules_link_text }} <span aria-hidden="true">→</span></a>
+      {%- endif -%}
+    </div>
+
+    {%- comment -%} 3-step join {%- endcomment -%}
+    {%- if can_join -%}
+      <div class="vf-cj__join">
+        <h2 class="vf-cj__join-title">{{ ss.join_heading }}</h2>
+        <div class="vf-cj__progress" aria-hidden="true">
+          <span data-bar="1"></span><span data-bar="2"></span>{% if has_corners %}<span data-bar="3"></span>{% endif %}
+        </div>
+        <p class="vf-cj__count" data-count aria-live="polite"></p>
+
+        {%- form 'customer', id: form_id, class: 'vf-cj__form', novalidate: 'novalidate' -%}
+          {%- assign done = false -%}
+          {%- if form.posted_successfully? -%}{%- assign done = true -%}{%- endif -%}
+          <input type="hidden" name="contact[tags]" value="community_member" data-tags>
+
+          {%- if has_corners -%}
+            <fieldset class="vf-cj__step" data-step="1"{% if done or form.errors %} hidden{% endif %}>
+              <legend class="vf-cj__step-h" tabindex="-1">{{ ss.step1_title }}</legend>
+              {%- if ss.step1_line != blank -%}<p class="vf-cj__step-line">{{ ss.step1_line }}</p>{%- endif -%}
+              <div class="vf-cj__corners">
+                {%- for k in keys -%}
+                  {%- liquid
+                    assign idx = k | split: '-' | last | plus: 0
+                    assign c = all[idx]
+                    assign ctag = c.customer_tag.value | default: c.system.handle | handleize
+                    assign first = ctag | slice: 0, 7
+                    if first != 'corner_'
+                      assign ctag = 'corner_' | append: ctag
+                    endif
+                  -%}
+                  <label class="vf-cj__corner">
+                    <input type="radio" name="vf-corner-{{ section.id }}" value="{{ c.system.handle }}" data-link="{{ c.whatsapp_link.value | escape }}" data-tag="{{ ctag | escape }}" data-name="{{ c.name.value | escape }}">
+                    <span class="vf-cj__corner-box">
+                      <span class="vf-cj__corner-name">{{ c.name.value }}</span>
+                      {%- if c.who_for.value != blank -%}<span class="vf-cj__corner-for">{{ c.who_for.value }}</span>{%- endif -%}
+                    </span>
+                  </label>
+                {%- endfor -%}
+              </div>
+              <p class="vf-cj__err" data-err="1" hidden>{{ ss.step1_error }}</p>
+              <div class="vf-cj__nav"><button type="button" class="vf-cj__btn" data-next>{{ ss.next_text }}</button></div>
+            </fieldset>
+          {%- endif -%}
+
+          <fieldset class="vf-cj__step" data-step="2"{% if done or form.errors %} hidden{% endif %}>
+            <legend class="vf-cj__step-h" tabindex="-1">{{ ss.step2_title }}</legend>
+            {%- if ss.step2_line != blank -%}<p class="vf-cj__step-line">{{ ss.step2_line }}</p>{%- endif -%}
+            <label class="vf-cj__check vf-cj__check--big">
+              <input type="checkbox" data-agree>
+              <span>{{ ss.agree_text }}</span>
+            </label>
+            <p class="vf-cj__err" data-err="2" hidden>{{ ss.step2_error }}</p>
+            <div class="vf-cj__nav">
+              {%- if has_corners -%}<button type="button" class="vf-cj__back" data-back>{{ ss.back_text }}</button>{%- endif -%}
+              <button type="button" class="vf-cj__btn" data-next>{{ ss.next_text }}</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="vf-cj__step" data-step="3"{% if done %} hidden{% endif %}>
+            <legend class="vf-cj__step-h" tabindex="-1">{{ ss.step3_title }}</legend>
+            {%- if ss.step3_line != blank -%}<p class="vf-cj__step-line">{{ ss.step3_line }}</p>{%- endif -%}
+            <p class="vf-cj__picked" data-picked hidden></p>
+            <div class="vf-cj__fields">
+              <div class="vf-cj__field">
+                <label for="{{ form_id }}-name">{{ ss.name_label }} <span class="vf-cj__opt">{{ ss.optional_text }}</span></label>
+                <input type="text" id="{{ form_id }}-name" name="contact[first_name]" autocomplete="given-name">
+              </div>
+              <div class="vf-cj__field">
+                <label for="{{ form_id }}-pet">{{ ss.pet_label }} <span class="vf-cj__opt">{{ ss.optional_text }}</span></label>
+                <input type="text" id="{{ form_id }}-pet" data-pet maxlength="30" autocomplete="off">
+              </div>
+              <div class="vf-cj__field vf-cj__field--wide">
+                <label for="{{ form_id }}-email">{{ ss.email_label }} <span class="vf-cj__opt">{{ ss.optional_text }}</span></label>
+                <input type="email" id="{{ form_id }}-email" name="contact[email]" autocomplete="email" autocapitalize="off" spellcheck="false" data-email
+                  {% if form.errors %}aria-invalid="true" aria-describedby="{{ form_id }}-ferr"{% endif %}>
+              </div>
+            </div>
+            {%- if ss.show_newsletter -%}
+              <label class="vf-cj__check"><input type="checkbox" data-news> <span>{{ ss.newsletter_text }}</span></label>
+            {%- endif -%}
+            {%- if ss.show_buddy -%}
+              <label class="vf-cj__check"><input type="checkbox" data-buddy> <span>{{ ss.buddy_text }}</span></label>
+            {%- endif -%}
+            {%- if ss.privacy != blank -%}<div class="vf-cj__privacy">{{ ss.privacy }}</div>{%- endif -%}
+            {%- if form.errors -%}
+              <p class="vf-cj__err" id="{{ form_id }}-ferr" role="alert">{{ ss.form_error }}</p>
+            {%- endif -%}
+            <p class="vf-cj__err" data-err="3" hidden>{{ ss.email_error }}</p>
+            <div class="vf-cj__nav">
+              <button type="button" class="vf-cj__back" data-back>{{ ss.back_text }}</button>
+              <button type="submit" class="vf-cj__btn vf-cj__btn--wa" data-join>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4A8 8 0 1 1 8 18.8L4 20Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                {{ ss.join_button }}
+              </button>
+            </div>
+            <noscript>
+              {%- if ss.fallback_link != blank -%}<p class="vf-cj__step-line"><a href="{{ ss.fallback_link }}" rel="noopener">{{ ss.join_button }}</a></p>{%- endif -%}
+            </noscript>
+          </fieldset>
+
+          <div class="vf-cj__welcome" data-welcome{% unless done %} hidden{% endunless %} tabindex="-1">
+            <p class="vf-cj__welcome-h">{{ ss.welcome }}</p>
+            {%- if ss.welcome_line != blank -%}<p class="vf-cj__step-line">{{ ss.welcome_line }}</p>{%- endif -%}
+            <a class="vf-cj__btn vf-cj__btn--wa" href="{{ ss.fallback_link | default: '#' }}" target="_blank" rel="noopener" data-open-wa{% if ss.fallback_link == blank %} hidden{% endif %}>{{ ss.open_wa_text }}<span class="vf-cj__vh"> {{ ss.new_tab }}</span></a>
+          </div>
+        {%- endform -%}
+      </div>
+    {%- elsif ss.show_join and request.design_mode -%}
+      <p class="vf-cj__ed">Join steps are hidden: add corners with WhatsApp links (Content → Metaobjects → Corner), or paste your WhatsApp group link in this section's "WhatsApp link" setting. (Only you see this note.)</p>
+    {%- endif -%}
+  </div>
+</vf-community-join>
+
+{%- capture s -%}#vf-cj-{{ section.id }}{%- endcapture -%}
+{% style %}
+  {{ s }} {
+    --c-chalk: var(--vf-chalk, #F7F5EF); --c-carbon: var(--vf-carbon, #111111); --c-signal: var(--vf-teal, #09D1C7); --c-coral: var(--vf-coral, #FF8A74);
+    --c-muted: rgba(17,17,17,.68); --c-line: rgba(17,17,17,.14); --c-gutter: 20px;
+    --c-font: var(--vf-font-body, "Inter", var(--font-body-family, system-ui, -apple-system, "Segoe UI", sans-serif));
+    --c-display: var(--vf-font-display, "Inter Display", "Inter", var(--font-heading-family, system-ui, sans-serif));
+    --c-serif: var(--vf-font-serif, "EB Garamond", Georgia, serif);
+    position: relative; display: block; background: var(--c-chalk); color: var(--c-carbon); font-family: var(--c-font); letter-spacing: 0; -webkit-font-smoothing: antialiased;
+    padding: {{ ss.space_top }}px 0 {{ ss.space_bottom }}px;
+  }
+  {{ s }} *, {{ s }} *::before, {{ s }} *::after { box-sizing: border-box; }
+  {{ s }} h1, {{ s }} h2, {{ s }} p, {{ s }} ol, {{ s }} fieldset, {{ s }} legend { margin: 0; padding: 0; letter-spacing: 0; text-transform: none; color: inherit; border: 0; }
+  {{ s }} ol { list-style: none; }
+  {{ s }} .vf-cj__anchor { position: absolute; top: -80px; }
+  {{ s }} .vf-cj__inner { max-width: 1440px; margin: 0 auto; padding: 0 var(--c-gutter); display: grid; gap: 32px; }
+  {{ s }} .vf-cj__rules { display: grid; gap: 16px; align-content: start; min-width: 0; }
+  {{ s }} .vf-cj__title { font-family: var(--c-display); font-weight: 800; font-size: clamp(30px, 8vw, 40px); line-height: 1.05; letter-spacing: -0.03em; }
+  {{ s }} .vf-cj__intro { font-size: 17px; line-height: 1.5; color: var(--c-muted); max-width: 52ch; }
+  {{ s }} .vf-cj__rule-list { display: grid; gap: 10px; counter-reset: r; }
+  {{ s }} .vf-cj__rule { display: flex; gap: 14px; padding: 16px; border-radius: 18px; background: #FFFFFF; border: 1px solid var(--c-line); }
+  {{ s }} .vf-cj__icon { flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--c-chalk); color: var(--c-carbon); }
+  {{ s }} .vf-cj__icon svg { width: 22px; height: 22px; }
+  {{ s }} .vf-cj__rule-words { display: grid; gap: 4px; min-width: 0; }
+  {{ s }} .vf-cj__rule-h { font-family: var(--c-display); font-weight: 700; font-size: 18px; line-height: 1.25; }
+  {{ s }} .vf-cj__rule-m { font-size: 15px; line-height: 1.5; color: var(--c-muted); }
+  {{ s }} .vf-cj__more { font-size: 16px; line-height: 1.6; max-width: 68ch; }
+  {{ s }} .vf-cj__more h3, {{ s }} .vf-cj__more h4 { font-family: var(--c-display); font-weight: 700; font-size: 20px; margin: 24px 0 6px; }
+  {{ s }} .vf-cj__more p { margin: 0 0 12px; }
+  {{ s }} .vf-cj__more ul { margin: 0 0 12px; padding-left: 20px; }
+  {{ s }} .vf-cj__more a, {{ s }} .vf-cj__privacy a { color: var(--c-carbon); text-decoration-color: var(--c-signal); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  {{ s }} .vf-cj__link { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--c-carbon); font-weight: 600; text-decoration: underline; text-decoration-color: var(--c-signal); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+
+  {{ s }} .vf-cj__join { display: grid; gap: 14px; align-content: start; padding: 24px 20px; border-radius: 24px; background: #FFFFFF; border: 1px solid var(--c-line); min-width: 0; scroll-margin-top: 80px; }
+  {{ s }} .vf-cj__join-title { font-family: var(--c-display); font-weight: 800; font-size: 26px; line-height: 1.1; letter-spacing: -0.02em; }
+  {{ s }} .vf-cj__progress { display: flex; gap: 6px; }
+  {{ s }} .vf-cj__progress span { flex: 1; height: 4px; border-radius: 4px; background: rgba(17,17,17,.1); transition: background 220ms ease; }
+  {{ s }} .vf-cj__progress span.is-on { background: var(--c-signal); }
+  {{ s }} .vf-cj__count { font-size: 13px; font-weight: 600; color: var(--c-muted); min-height: 1em; }
+  {{ s }} .vf-cj__form { display: grid; gap: 16px; }
+  {{ s }} .vf-cj__step { display: grid; gap: 14px; min-width: 0; }
+  {{ s }} .vf-cj__step[hidden], {{ s }} [hidden] { display: none !important; }
+  {{ s }} .vf-cj__step-h { font-family: var(--c-display); font-weight: 700; font-size: 22px; line-height: 1.2; outline: none; }
+  {{ s }} .vf-cj__step-line { font-size: 16px; line-height: 1.5; color: var(--c-muted); }
+  {{ s }} .vf-cj__corners { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  {{ s }} .vf-cj__corner { position: relative; display: block; cursor: pointer; }
+  {{ s }} .vf-cj__corner input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  {{ s }} .vf-cj__corner-box { display: grid; gap: 2px; min-height: 56px; height: 100%; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--c-line); background: var(--c-chalk); transition: border-color 160ms ease, background 160ms ease; }
+  {{ s }} .vf-cj__corner input:checked + .vf-cj__corner-box { border-color: var(--c-carbon); background: var(--c-signal); }
+  {{ s }} .vf-cj__corner input:focus-visible + .vf-cj__corner-box { outline: 2px solid var(--c-carbon); outline-offset: 2px; }
+  {{ s }} .vf-cj__corner-name { font-weight: 700; font-size: 16px; }
+  {{ s }} .vf-cj__corner-for { font-size: 13px; line-height: 1.35; color: var(--c-muted); }
+  {{ s }} .vf-cj__corner input:checked + .vf-cj__corner-box .vf-cj__corner-for { color: var(--c-carbon); }
+  {{ s }} .vf-cj__check { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; font-size: 15px; line-height: 1.45; cursor: pointer; }
+  {{ s }} .vf-cj__check input { flex: 0 0 auto; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--c-carbon); cursor: pointer; }
+  {{ s }} .vf-cj__check--big { padding: 16px; border-radius: 14px; background: var(--c-chalk); font-weight: 600; font-size: 16px; }
+  {{ s }} .vf-cj__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  {{ s }} .vf-cj__field { display: grid; gap: 6px; min-width: 0; }
+  {{ s }} .vf-cj__field--wide { grid-column: 1 / -1; }
+  {{ s }} .vf-cj__field label { font-size: 14px; font-weight: 600; }
+  {{ s }} .vf-cj__opt { font-weight: 400; color: var(--c-muted); }
+  {{ s }} .vf-cj__field input { height: 50px; width: 100%; padding: 0 14px; border: 1px solid var(--c-line); border-radius: 12px; background: var(--c-chalk); color: var(--c-carbon); font: 400 16px/1 var(--c-font); }
+  {{ s }} .vf-cj__field input:focus { outline: 2px solid var(--c-signal); outline-offset: 1px; border-color: var(--c-carbon); }
+  {{ s }} .vf-cj__privacy { padding: 14px 16px; border-radius: 14px; background: var(--c-chalk); border-left: 3px solid var(--c-signal); font-size: 14px; line-height: 1.55; }
+  {{ s }} .vf-cj__privacy p { margin: 0 0 8px; }
+  {{ s }} .vf-cj__privacy p:last-child { margin: 0; }
+  {{ s }} .vf-cj__picked { font-size: 15px; font-weight: 600; }
+  {{ s }} .vf-cj__picked::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--c-signal); vertical-align: 1px; }
+  {{ s }} .vf-cj__err { font-size: 14px; font-weight: 600; color: #A1260D; }
+  {{ s }} .vf-cj__nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+  {{ s }} .vf-cj__btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 24px; border: 0; border-radius: 14px; background: var(--c-carbon); color: #FFFFFF; font: 600 16px/1.2 var(--c-font); text-decoration: none; cursor: pointer; }
+  {{ s }} .vf-cj__btn svg { width: 20px; height: 20px; }
+  {{ s }} .vf-cj__btn--wa { background: var(--c-signal); color: var(--c-carbon); }
+  {{ s }} .vf-cj__back { min-height: 52px; padding: 0 18px; border: 1px solid var(--c-line); border-radius: 14px; background: transparent; color: var(--c-carbon); font: 600 16px/1 var(--c-font); cursor: pointer; margin-right: auto; }
+  {{ s }} .vf-cj__btn:focus-visible, {{ s }} .vf-cj__back:focus-visible, {{ s }} .vf-cj__link:focus-visible { outline: 2px solid var(--c-carbon); outline-offset: 3px; }
+  {{ s }} .vf-cj__welcome { display: grid; gap: 12px; padding: 8px 0; outline: none; }
+  {{ s }} .vf-cj__welcome-h { font-family: var(--c-display); font-weight: 800; font-size: 28px; line-height: 1.15; letter-spacing: -0.02em; }
+  {{ s }} .vf-cj__welcome .vf-cj__btn { justify-self: start; }
+  {{ s }} .vf-cj__ed { padding: 14px 16px; border-radius: 12px; background: #FFF4C2; font-size: 14px; line-height: 1.45; }
+  {{ s }} .vf-cj__vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (max-width: 749px) {
+    {{ s }} .vf-cj__join.is-active { min-height: calc(100svh - 96px); }
+    {{ s }} .vf-cj__fields { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (min-width: 750px) {
+    {{ s }} { --c-gutter: clamp(32px, 5vw, 80px); }
+    {{ s }} .vf-cj__title { font-size: clamp(36px, 3.6vw, 48px); }
+    {{ s }}.has-join .vf-cj__inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(28px, 4vw, 64px); align-items: start; }
+    {{ s }} .vf-cj__join { padding: 32px; position: sticky; top: 96px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    {{ s }} .vf-cj__step:not([hidden]), {{ s }} .vf-cj__welcome:not([hidden]) { animation: vf-cj-in 260ms cubic-bezier(.2,.7,.2,1); }
+    @keyframes vf-cj-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  }
+{% endstyle %}
+
+<script>
+  (function () {
+    if (customElements.get('vf-community-join')) return;
+    function push(o) { try { window.dataLayer = window.dataLayer || []; window.dataLayer.push(o); } catch (e) {} }
+    function store(k, v) { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} }
+    function read(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+    class VfCommunityJoin extends HTMLElement {
+      connectedCallback() {
+        var self = this;
+        this.form = this.querySelector('form');
+        if (!this.form) return;
+        this.form.noValidate = true;
+        this.card = this.querySelector('.vf-cj__join');
+        this.total = Number(this.dataset.steps) || 3;
+        this.offset = this.total === 3 ? 0 : 1;   /* without corners, steps 2 and 3 show as 1 and 2 */
+        this.labels = { count: this.dataset.countText || '', picked: this.dataset.pickedText || '' };
+
+        this.addEventListener('click', function (e) {
+          if (e.target.closest('[data-next]')) { self.next(); return; }
+          if (e.target.closest('[data-back]')) { self.go(self.step - 1); return; }
+          var wa = e.target.closest('[data-open-wa]');
+          if (wa) push({ event: 'whatsapp_click', corner: self.cornerHandle() || 'main', from: 'welcome' });
+        });
+        this.addEventListener('change', function (e) {
+          if (e.target.matches('input[type="radio"]')) { store('vf_corner', e.target.value); self.hideErr(1); }
+          if (e.target.matches('[data-agree]')) self.hideErr(2);
+        });
+        this.form.addEventListener('submit', function (e) { self.submit(e); });
+        document.addEventListener('vf:corner-pick', function (e) { self.pick(e.detail && e.detail.corner, true); });
+
+        var welcome = this.querySelector('[data-welcome]');
+        var failed = this.querySelector('[role="alert"]');
+        if (welcome && !welcome.hidden) { this.welcome(read('vf_join_corner'), true); return; }
+        this.pick(read('vf_corner'), false);
+        if (failed) { this.step = 3; this.paint(); this.scrollTo(); return; }
+        this.go(this.total === 3 ? 1 : 2, true);
+      }
+      cornerInput() { return this.querySelector('input[type="radio"]:checked'); }
+      cornerHandle() { var c = this.cornerInput(); return c ? c.value : ''; }
+      link() { var c = this.cornerInput(); return (c && c.dataset.link) || this.dataset.fallback || ''; }
+      pick(handle, jump) {
+        if (!handle) return;
+        var r = this.querySelector('input[type="radio"][value="' + handle + '"]');
+        if (!r) return;
+        r.checked = true;
+        if (jump) { this.go(2); this.scrollTo(); }
+      }
+      hideErr(n) { var el = this.querySelector('[data-err="' + n + '"]'); if (el) el.hidden = true; }
+      showErr(n) { var el = this.querySelector('[data-err="' + n + '"]'); if (el) { el.hidden = false; el.setAttribute('role', 'alert'); } }
+      next() {
+        if (this.step === 1 && !this.cornerInput()) { this.showErr(1); return; }
+        if (this.step === 2 && !this.querySelector('[data-agree]').checked) { this.showErr(2); return; }
+        this.go(this.step + 1);
+      }
+      go(n, quiet) {
+        var min = this.total === 3 ? 1 : 2;
+        if (n < min) n = min;
+        if (n > 3) n = 3;
+        if (n === 3 && !this.querySelector('[data-agree]').checked) n = 2;   /* step 3 stays locked until "I'm in" is ticked */
+        if (n === 2 && this.total === 3 && !this.cornerInput()) n = 1;
+        this.step = n;
+        this.paint();
+        if (!quiet) {
+          var h = this.querySelector('[data-step="' + n + '"] .vf-cj__step-h');
+          if (h) h.focus({ preventScroll: true });
+          if (this.card) this.card.classList.add('is-active');
+          if (window.innerWidth < 750) this.scrollTo();
+          push({ event: 'join_step', step: n - this.offset });
+        }
+      }
+      paint() {
+        var self = this, n = this.step;
+        this.querySelectorAll('[data-step]').forEach(function (f) { f.hidden = Number(f.dataset.step) !== n; });
+        var shown = n - this.offset;
+        this.querySelectorAll('[data-bar]').forEach(function (b, i) { b.classList.toggle('is-on', i < shown); });
+        var cnt = this.querySelector('[data-count]');
+        if (cnt) cnt.textContent = this.labels.count.replace('[n]', shown).replace('[total]', this.total);
+        var picked = this.querySelector('[data-picked]'), c = this.cornerInput();
+        if (picked) { picked.hidden = !c; if (c) picked.textContent = this.labels.picked.replace('[corner]', c.dataset.name); }
+      }
+      scrollTo() {
+        if (!this.card) return;
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      }
+      submit(e) {
+        var link = this.link();
+        if (!this.querySelector('[data-agree]').checked) { e.preventDefault(); this.go(2); this.showErr(2); return; }
+        var email = this.querySelector('[data-email]'), val = email ? email.value.trim() : '';
+        if (val && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) { e.preventDefault(); this.showErr(3); email.focus(); return; }
+        var c = this.cornerInput(), tags = ['community_member'];
+        if (c && c.dataset.tag) tags.push(c.dataset.tag);
+        var buddy = this.querySelector('[data-buddy]'), news = this.querySelector('[data-news]'), pet = this.querySelector('[data-pet]');
+        if (buddy && buddy.checked) tags.push('buddy_request');
+        if (news && news.checked) tags.push('newsletter');
+        if (pet && pet.value.trim()) tags.push('pet_' + pet.value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30));
+        this.querySelector('[data-tags]').value = tags.join(', ');
+        var old = this.form.querySelector('input[name="contact[accepts_marketing]"]'); if (old) old.remove();
+        if (news && news.checked) { var m = document.createElement('input'); m.type = 'hidden'; m.name = 'contact[accepts_marketing]'; m.value = 'true'; this.form.appendChild(m); }
+
+        push({ event: 'whatsapp_click', corner: this.cornerHandle() || 'main', from: 'join', email: !!val });
+        /* Open WhatsApp now (this click still counts as the visitor's own tap), then save the email, if any. */
+        var win = link ? window.open(link, '_blank', 'noopener') : null;
+        store('vf_join_corner', this.cornerHandle() || '');
+        if (!val) { e.preventDefault(); this.welcome(this.cornerHandle(), false); return; }
+        /* With an email, the form posts and the page comes back with the welcome. */
+      }
+      welcome(handle, afterPost) {
+        if (handle) this.pick(handle, false);
+        this.querySelectorAll('[data-step]').forEach(function (f) { f.hidden = true; });
+        this.querySelectorAll('[data-bar]').forEach(function (b) { b.classList.add('is-on'); });
+        var cnt = this.querySelector('[data-count]'); if (cnt) cnt.textContent = '';
+        var w = this.querySelector('[data-welcome]'), a = this.querySelector('[data-open-wa]'), link = this.link();
+        if (a && link) { a.href = link; a.hidden = false; }
+        if (w) { w.hidden = false; w.focus({ preventScroll: true }); }
+        if (afterPost) this.scrollTo();
+        push({ event: 'join_complete', corner: handle || 'main' });
+      }
+    }
+    customElements.define('vf-community-join', VfCommunityJoin);
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Vettofit rules and join",
+  "tag": "section",
+  "class": "vf-community-join-section",
+  "max_blocks": 6,
+  "settings": [
+    { "type": "header", "content": "House rules" },
+    { "type": "text", "id": "rules_heading", "label": "Heading", "default": "House rules. The pets wrote some of them." },
+    { "type": "select", "id": "heading_tag", "label": "Heading level", "info": "H1 on the house rules page.", "options": [ { "value": "h1", "label": "H1" }, { "value": "h2", "label": "H2" } ], "default": "h2" },
+    { "type": "text", "id": "rules_intro", "label": "Intro", "default": "Five short ones. Friendly words, firm meaning." },
+    { "type": "richtext", "id": "more", "label": "More detail", "info": "For the house rules page: privacy, health questions, moderation. Plain words, no jokes." },
+    { "type": "text", "id": "rules_link_text", "label": "Full rules link text", "default": "Read the full house rules" },
+    { "type": "url", "id": "rules_link", "label": "Full rules page" },
+    { "type": "header", "content": "Join steps" },
+    { "type": "checkbox", "id": "show_join", "label": "Show join steps", "default": true },
+    { "type": "text", "id": "anchor", "label": "Jump name", "info": "Buttons link here with #join.", "default": "join" },
+    { "type": "url", "id": "fallback_link", "label": "WhatsApp link", "info": "Used until you add corners. Your main group or Community invite link." },
+    { "type": "text", "id": "join_heading", "label": "Heading", "default": "Join in three steps" },
+    { "type": "text", "id": "count_text", "label": "Step counter", "default": "Step [n] of [total]" },
+    { "type": "text", "id": "step1_title", "label": "Step 1 title", "default": "Pick your corner" },
+    { "type": "text", "id": "step1_line", "label": "Step 1 line", "default": "You can join more corners later." },
+    { "type": "text", "id": "step1_error", "label": "Step 1 reminder", "default": "Pick a corner first." },
+    { "type": "text", "id": "step2_title", "label": "Step 2 title", "default": "Read the house rules" },
+    { "type": "text", "id": "step2_line", "label": "Step 2 line", "default": "There are five, and they're short. Then tick the box." },
+    { "type": "text", "id": "agree_text", "label": "Tick box", "default": "I'm in. I'll follow the house rules." },
+    { "type": "text", "id": "step2_error", "label": "Step 2 reminder", "default": "Tick the box to carry on." },
+    { "type": "text", "id": "step3_title", "label": "Step 3 title", "default": "Join on WhatsApp" },
+    { "type": "text", "id": "step3_line", "label": "Step 3 line", "default": "Your details are optional. The chat isn't." },
+    { "type": "text", "id": "picked_text", "label": "Picked corner", "info": "[corner] = the corner's name.", "default": "Joining: [corner]" },
+    { "type": "text", "id": "name_label", "label": "Name label", "default": "Your name" },
+    { "type": "text", "id": "pet_label", "label": "Pet name label", "default": "Your pet's name" },
+    { "type": "text", "id": "email_label", "label": "Email label", "default": "Email" },
+    { "type": "text", "id": "optional_text", "label": "Optional word", "default": "(optional)" },
+    { "type": "checkbox", "id": "show_newsletter", "label": "Newsletter opt-in", "default": true },
+    { "type": "text", "id": "newsletter_text", "label": "Newsletter tick box", "default": "Also send me the Sunday Sniff. One email a week." },
+    { "type": "checkbox", "id": "show_buddy", "label": "New Parent Buddy opt-in", "default": true },
+    { "type": "text", "id": "buddy_text", "label": "Buddy tick box", "default": "I'm a first-time pet parent. Pair me with an experienced member." },
+    { "type": "richtext", "id": "privacy", "label": "Privacy note", "info": "Shown right above the WhatsApp button. Check it against your group's real settings before launch.", "default": "<p><strong>What other members can see.</strong> In WhatsApp groups, other members can usually see your phone number and profile name. Check your WhatsApp privacy settings before you join.</p><p><strong>What we keep.</strong> Only what you type here: name, email, corner and pet name. We use it to send the newsletter you ask for and to pair buddies. Leave the email empty and we keep nothing.</p>" },
+    { "type": "text", "id": "email_error", "label": "Email error", "default": "That email doesn't look right. Fix it, or leave it empty." },
+    { "type": "text", "id": "form_error", "label": "Saving error", "default": "We couldn't save your email this time. You can still join the chat below." },
+    { "type": "text", "id": "next_text", "label": "Next button", "default": "Next" },
+    { "type": "text", "id": "back_text", "label": "Back button", "default": "Back" },
+    { "type": "text", "id": "join_button", "label": "Join button", "default": "Join on WhatsApp" },
+    { "type": "text", "id": "welcome", "label": "Welcome message", "default": "You're in. Say hi with a photo of your pet. That's the only entry fee." },
+    { "type": "text", "id": "welcome_line", "label": "Welcome line", "default": "WhatsApp opened in a new tab. Didn't open? Use the button." },
+    { "type": "text", "id": "open_wa_text", "label": "Open WhatsApp button", "default": "Open WhatsApp" },
+    { "type": "text", "id": "new_tab", "label": "New tab note (hidden)", "default": "(opens in a new tab)" },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 48, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 56, "unit": "px" }
+  ],
+  "blocks": [
+    {
+      "type": "rule",
+      "name": "House rule",
+      "settings": [
+        { "type": "text", "id": "headline", "label": "Friendly headline", "default": "Every pet here is the best pet." },
+        { "type": "text", "id": "meaning", "label": "Plain meaning", "info": "One plain line. No jokes here.", "default": "Be kind. No mocking anyone's pet, home or choices." },
+        { "type": "select", "id": "icon", "label": "Icon", "options": [ { "value": "heart", "label": "Heart" }, { "value": "vet", "label": "Vet cross" }, { "value": "nosale", "label": "No selling" }, { "value": "camera", "label": "Camera" }, { "value": "chat", "label": "Chat" }, { "value": "paw", "label": "Paw" } ], "default": "heart" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Vettofit rules and join",
+      "blocks": [
+        { "type": "rule", "settings": { "headline": "Every pet here is the best pet.", "meaning": "Be kind. No mocking anyone's pet, home or choices.", "icon": "heart" } },
+        { "type": "rule", "settings": { "headline": "Diagnoses are for vets.", "meaning": "Share experiences, not medical advice. If it sounds urgent, see a vet now.", "icon": "vet" } },
+        { "type": "rule", "settings": { "headline": "No selling, no breeding ads, no spam.", "meaning": "That includes puppies and kittens for sale.", "icon": "nosale" } },
+        { "type": "rule", "settings": { "headline": "Ask before you share.", "meaning": "Only post photos of your own pet, and of people who said yes.", "icon": "camera" } },
+        { "type": "rule", "settings": { "headline": "Off-topic is fine. Unkind isn't.", "meaning": "Moderators can remove posts and members.", "icon": "chat" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

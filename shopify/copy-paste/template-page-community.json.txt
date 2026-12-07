@@ -1,0 +1,158 @@
+{
+  "sections": {
+    "hero": {
+      "type": "vf-community-hero",
+      "settings": {
+        "second_link": "shopify://pages/community-guidelines"
+      }
+    },
+    "corners": {
+      "type": "vf-community-corners",
+      "settings": {
+        "rules_link": "shopify://pages/community-guidelines"
+      }
+    },
+    "prompt": {
+      "type": "vf-community-prompt",
+      "settings": {}
+    },
+    "notes": {
+      "type": "vf-member-notes",
+      "settings": {}
+    },
+    "pet_of_month": {
+      "type": "vf-pet-of-month",
+      "settings": {}
+    },
+    "events": {
+      "type": "vf-community-events",
+      "settings": {}
+    },
+    "join": {
+      "type": "vf-community-join",
+      "blocks": {
+        "rule_1": {
+          "type": "rule",
+          "settings": {
+            "headline": "Every pet here is the best pet.",
+            "meaning": "Be kind. No mocking anyone's pet, home or choices.",
+            "icon": "heart"
+          }
+        },
+        "rule_2": {
+          "type": "rule",
+          "settings": {
+            "headline": "Diagnoses are for vets.",
+            "meaning": "Share experiences, not medical advice. If it sounds urgent, see a vet now.",
+            "icon": "vet"
+          }
+        },
+        "rule_3": {
+          "type": "rule",
+          "settings": {
+            "headline": "No selling, no breeding ads, no spam.",
+            "meaning": "That includes puppies and kittens for sale.",
+            "icon": "nosale"
+          }
+        },
+        "rule_4": {
+          "type": "rule",
+          "settings": {
+            "headline": "Ask before you share.",
+            "meaning": "Only post photos of your own pet, and of people who said yes.",
+            "icon": "camera"
+          }
+        },
+        "rule_5": {
+          "type": "rule",
+          "settings": {
+            "headline": "Off-topic is fine. Unkind isn't.",
+            "meaning": "Moderators can remove posts and members.",
+            "icon": "chat"
+          }
+        }
+      },
+      "block_order": [
+        "rule_1",
+        "rule_2",
+        "rule_3",
+        "rule_4",
+        "rule_5"
+      ],
+      "settings": {
+        "rules_link": "shopify://pages/community-guidelines"
+      }
+    },
+    "faq": {
+      "type": "vf-community-faq",
+      "blocks": {
+        "question_1": {
+          "type": "qa",
+          "settings": {
+            "question": "Is it all dogs?",
+            "answer": "<p>Not even close. The cats are just quieter about it. There's a Cat parents corner, and cat notes get their own filter.</p>"
+          }
+        },
+        "question_2": {
+          "type": "qa",
+          "settings": {
+            "question": "Does it cost anything?",
+            "answer": "<p>No. It's free, and nobody will try to sell you anything in the chat.</p>"
+          }
+        },
+        "question_3": {
+          "type": "qa",
+          "settings": {
+            "question": "Can I ask health questions?",
+            "answer": "<p>You can share experiences and ask what others have tried. Members and moderators don't diagnose or suggest doses. If something feels urgent, see a vet today.</p>"
+          }
+        },
+        "question_4": {
+          "type": "qa",
+          "settings": {
+            "question": "Will other members see my phone number?",
+            "answer": "<p>In WhatsApp groups, other members can usually see your phone number and profile name. Check your WhatsApp privacy settings before you join.</p>"
+          }
+        },
+        "question_5": {
+          "type": "qa",
+          "settings": {
+            "question": "I'm a first-time pet parent. Is this for me?",
+            "answer": "<p>Very much. Tick the New Parent Buddy box when you join and we'll pair you with an experienced member.</p>"
+          }
+        },
+        "question_6": {
+          "type": "qa",
+          "settings": {
+            "question": "Can I leave any time?",
+            "answer": "<p>Yes. Leave the WhatsApp group whenever you like. Newsletter emails have a one-click unsubscribe.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "question_1",
+        "question_2",
+        "question_3",
+        "question_4",
+        "question_5",
+        "question_6"
+      ],
+      "settings": {}
+    },
+    "sunday_sniff": {
+      "type": "vf-newsletter",
+      "settings": {}
+    }
+  },
+  "order": [
+    "hero",
+    "corners",
+    "prompt",
+    "notes",
+    "pet_of_month",
+    "events",
+    "join",
+    "faq",
+    "sunday_sniff"
+  ]
+}

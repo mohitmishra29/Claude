@@ -1,0 +1,32 @@
+{%- layout none -%}
+{%- comment -%}
+  Vettofit breed feed — templates/blog.vf-breeds.liquid
+  A lightweight list of breed articles for the "Know your breed" section. Not a page
+  customers see. The section reads it at e.g.
+    /blogs/news/tagged/breed?view=vf-breeds&page=1
+  Each article: title, url, image, tags, reading time, and the optional metafields
+  vettofit.breed_name, vettofit.breed_line, vettofit.also_known_as.
+{%- endcomment -%}
+{%- paginate blog.articles by 250 -%}
+{"page":{{ paginate.current_page | default: 1 }},"pages":{{ paginate.pages | default: 1 }},"items":[
+{%- for a in blog.articles -%}
+{%- liquid
+  assign mf = a.metafields.vettofit
+  assign words = a.content | strip_html | split: ' ' | size
+  assign mins = words | divided_by: 200 | floor
+  if mins < 1
+    assign mins = 1
+  endif
+  assign line = mf.breed_line.value
+  if line == blank
+    assign line = a.excerpt | strip_html | strip | truncatewords: 14
+  endif
+  assign img = ''
+  if a.image
+    assign img = a.image | image_url: width: 600
+  endif
+-%}
+{"t":{{ a.title | json }},"u":{{ a.url | json }},"i":{{ img | json }},"g":{{ a.tags | json }},"m":{{ mins }},"n":{{ mf.breed_name.value | default: '' | json }},"l":{{ line | default: '' | json }},"k":{{ mf.also_known_as.value | default: '' | json }}}{%- unless forloop.last -%},{%- endunless -%}
+{%- endfor -%}
+]}
+{%- endpaginate -%}

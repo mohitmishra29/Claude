@@ -1,18 +1,27 @@
 {%- comment -%}
   Vettofit "Know your breed" — sections/vf-know-your-breed.liquid
-  A doorway to the breed articles you already have on the blog. Works on any page:
-  home page, blog page, a collection, or its own page (templates/page.know-your-breed.json).
+  A doorway to every breed article on the blog. Built for 300+ dog and 100+ cat breeds:
+  it fills itself from blog post TAGS, so a new breed post appears on its own.
 
-  Two ways to fill it:
-  1. Breed blocks (recommended): add one "Breed" block per article, pick the article,
-     then add the fun bits (breed name, quirky line, size, energy, shedding, photo).
-  2. Automatic: no blocks? It lists articles from the chosen blog, optionally only those
-     with one tag (e.g. "breed"). Card name = article title.
+  Two looks (setting "Section type"):
+   - Breed finder (full page): Dogs / Cats switch, search, size and other chips, A–Z strip,
+     24 cards at a time with "Show more", request form for breeds not on file yet.
+   - Breed row (home page, blog page): Dogs / Cats switch + a swipe row of 8 + "Explore all".
 
-  Quirky bits: passport-style cards, "Known for" line in serif italic, mini Energy and
-  Shedding bars, and a "Sniff a random breed" button that spotlights one card.
-  Brand: Carbon text on teal for active chips, one warm-neutral photo backdrop,
-  no exclamation marks, reduced motion respected.
+  How a blog post becomes a breed card (tags, in Content → Blog posts → Tags):
+     breed                       required: marks it as a breed article (name can be changed)
+     species_dog  or  species_cat (dog / cat also work)
+     size_small · size_medium · size_large · size_giant        (dogs)
+     coat_short · coat_long                                     (cats)
+     indian                      Indian breed
+     energy_1 … energy_5         Energy bar
+     shedding_1 … shedding_5     Shedding bar
+     heat_1 … heat_5             heat tolerance (4–5 = "Handles heat" chip)
+  Optional article metafields: vettofit.breed_name (short name), vettofit.breed_line
+  (quirky line), vettofit.also_known_as (nicknames for search).
+
+  Data comes from templates/blog.vf-breeds.liquid (a hidden feed). If it can't load, the
+  first cards rendered here still work as plain links.
 {%- endcomment -%}
 
 {%- liquid
@@ -21,306 +30,217 @@
   if the_blog == blank
     assign the_blog = blogs.news
   endif
-  assign breed_blocks = section.blocks | where: 'type', 'breed'
-  assign use_auto = false
-  if breed_blocks.size == 0
-    assign use_auto = true
+  assign btag = ss.breed_tag | strip | downcase
+  assign feed = the_blog.url
+  if btag != blank
+    assign feed = feed | append: '/tagged/' | append: btag
   endif
-  assign auto_tag = ss.auto_tag | strip | downcase
-  assign auto_max = ss.auto_count | plus: 0
-  assign n_dog = 0
-  assign n_cat = 0
-  assign sizes_seen = ','
--%}
-
-{%- capture cards -%}
-  {%- if use_auto -%}
-    {%- assign shown = 0 -%}
-    {%- for a in blogs[the_blog.handle].articles -%}
-      {%- if shown >= auto_max -%}{%- break -%}{%- endif -%}
-      {%- liquid
-        assign ok = true
-        if auto_tag != blank
-          assign a_tags = a.tags | join: ',' | downcase | prepend: ',' | append: ','
-          assign needle = ',' | append: auto_tag | append: ','
-          unless a_tags contains needle
-            assign ok = false
-          endunless
-        endif
-      -%}
-      {%- if ok -%}
-        {%- liquid
-          assign shown = shown | plus: 1
-          assign n_dog = n_dog | plus: 1
-          assign words = a.content | strip_html | split: ' ' | size
-          assign mins = words | divided_by: 200 | floor
-          if mins < 1
-            assign mins = 1
-          endif
-          assign mins_txt = mins | append: ''
-          assign no = shown
-          if no < 10
-            assign no = no | prepend: '0'
-          endif
-        -%}
-        <li class="vf-kb__card" data-card data-species="dog" data-size="" data-name="{{ a.title | downcase | escape }}">
-          <a class="vf-kb__link" href="{{ a.url }}">
-            <span class="vf-kb__img">
-              {%- if a.image -%}{{ a.image | image_url: width: 700 | image_tag: widths: '350, 500, 700', sizes: '(min-width: 990px) 24vw, (min-width: 750px) 32vw, 70vw', loading: 'lazy', alt: '' }}{%- endif -%}
-              <span class="vf-kb__no" aria-hidden="true">{{ ss.file_word }} {{ no }}</span>
-            </span>
-            <span class="vf-kb__body">
-              <span class="vf-kb__name">{{ a.title }}</span>
-              {%- if ss.show_excerpt and a.excerpt != blank -%}<span class="vf-kb__known">{{ a.excerpt | strip_html | truncatewords: 14 }}</span>{%- endif -%}
-              <span class="vf-kb__foot">
-                <span class="vf-kb__cta">{{ ss.read_text }} <span aria-hidden="true">→</span></span>
-                {%- if ss.show_time -%}<span class="vf-kb__time">{{ ss.mins_text | replace: '[mins]', mins_txt }}</span>{%- endif -%}
-              </span>
-            </span>
-          </a>
-        </li>
-      {%- endif -%}
-    {%- endfor -%}
-  {%- else -%}
-    {%- assign shown = 0 -%}
-    {%- for block in section.blocks -%}
-      {%- if block.type != 'breed' -%}{%- continue -%}{%- endif -%}
-      {%- liquid
-        assign bs = block.settings
-        assign a = bs.article
-        assign b_name = bs.breed_name
-        if b_name == blank and a != blank
-          assign b_name = a.title
-        endif
-        assign b_url = bs.link
-        if b_url == blank and a != blank
-          assign b_url = a.url
-        endif
-        assign img = bs.photo
-        if img == blank and a != blank
-          assign img = a.image
-        endif
-        if b_name == blank and request.design_mode == false
-          continue
-        endif
-        assign shown = shown | plus: 1
-        if bs.species == 'cat'
-          assign n_cat = n_cat | plus: 1
-        else
-          assign n_dog = n_dog | plus: 1
-        endif
-        if bs.size != 'none'
-          assign sk = ',' | append: bs.species | append: '-' | append: bs.size | append: ','
-          unless sizes_seen contains sk
-            assign sizes_seen = sizes_seen | append: bs.species | append: '-' | append: bs.size | append: ','
-          endunless
-        endif
-        assign mins_txt = ''
-        if a != blank
-          assign words = a.content | strip_html | split: ' ' | size
-          assign mins = words | divided_by: 200 | floor
-          if mins < 1
-            assign mins = 1
-          endif
-          assign mins_txt = mins | append: ''
-        endif
-        assign no = shown
-        if no < 10
-          assign no = no | prepend: '0'
-        endif
-        assign search_text = b_name | append: ' ' | append: bs.also_known_as | downcase | escape
-      -%}
-      <li class="vf-kb__card" data-card data-species="{{ bs.species }}" data-size="{{ bs.size }}" data-indian="{{ bs.indian }}" data-name="{{ search_text }}" {{ block.shopify_attributes }}>
-        <a class="vf-kb__link" href="{{ b_url | default: '#' }}">
-          <span class="vf-kb__img">
-            {%- if img != blank -%}
-              {{ img | image_url: width: 700 | image_tag: widths: '350, 500, 700', sizes: '(min-width: 990px) 24vw, (min-width: 750px) 32vw, 70vw', loading: 'lazy', alt: '' }}
-            {%- else -%}
-              <span class="vf-kb__img-empty" aria-hidden="true">{{ b_name | slice: 0 }}</span>
-            {%- endif -%}
-            <span class="vf-kb__no" aria-hidden="true">{{ ss.file_word }} {{ no }}</span>
-            {%- if bs.indian -%}<span class="vf-kb__flag">{{ ss.indian_text }}</span>{%- endif -%}
-          </span>
-          <span class="vf-kb__body">
-            <span class="vf-kb__name">{{ b_name }}</span>
-            {%- if ss.show_known and bs.known_for != blank -%}<span class="vf-kb__known">{{ bs.known_for }}</span>{%- endif -%}
-            {%- liquid
-              assign has_m = false
-              if ss.show_meters
-                if bs.energy > 0 or bs.shedding > 0
-                  assign has_m = true
-                endif
-              endif
-            -%}
-            {%- if has_m -%}
-              <span class="vf-kb__meters">
-                {%- if bs.energy > 0 -%}
-                  <span class="vf-mini"><span class="vf-mini__l">{{ ss.energy_label }}</span><span class="vf-mini__bar" data-v="{{ bs.energy }}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="vf-kb__vh">{{ bs.energy }} {{ ss.out_of }}</span></span>
-                {%- endif -%}
-                {%- if bs.shedding > 0 -%}
-                  <span class="vf-mini"><span class="vf-mini__l">{{ ss.shed_label }}</span><span class="vf-mini__bar" data-v="{{ bs.shedding }}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="vf-kb__vh">{{ bs.shedding }} {{ ss.out_of }}</span></span>
-                {%- endif -%}
-              </span>
-            {%- endif -%}
-            <span class="vf-kb__foot">
-              <span class="vf-kb__cta">{{ ss.read_text }} <span aria-hidden="true">→</span></span>
-              {%- if ss.show_time and mins_txt != '' -%}<span class="vf-kb__time">{{ ss.mins_text | replace: '[mins]', mins_txt }}</span>{%- endif -%}
-            </span>
-          </span>
-        </a>
-        {%- if a == blank and bs.link == blank and request.design_mode -%}<p class="vf-kb__note">Pick this breed's article in the block settings. (Only you see this note.)</p>{%- endif -%}
-      </li>
-    {%- endfor -%}
-  {%- endif -%}
-{%- endcapture -%}
-
-{%- liquid
-  assign total = n_dog | plus: n_cat
-  assign has_both = false
-  if n_dog > 0 and n_cat > 0
-    assign has_both = true
+  assign feed = feed | append: '?view=vf-breeds'
+  assign is_row = false
+  if ss.mode == 'row'
+    assign is_row = true
   endif
-  assign size_opts = 'small,medium,large,giant,short-hair,long-hair' | split: ','
+  assign first_n = ss.per_page | plus: 0
+  if is_row
+    assign first_n = ss.row_count | plus: 0
+  endif
+  assign featured = ''
+  for block in section.blocks
+    if block.type == 'featured' and block.settings.article != blank
+      assign featured = featured | append: block.settings.article.url | append: '|'
+    endif
+  endfor
+  assign form_id = 'vf-kb-req-' | append: section.id
 -%}
 
 <vf-know-breed
   id="vf-kb-{{ section.id }}"
-  class="vf-kb vf-kb--{{ ss.layout }} vf-kb--{{ ss.scheme }}"
+  class="vf-kb vf-kb--{{ ss.mode }} vf-kb--{{ ss.scheme }}"
+  data-feed="{{ feed | escape }}"
+  data-mode="{{ ss.mode }}"
+  data-per="{{ first_n }}"
+  data-featured="{{ featured | escape }}"
+  data-goal-dog="{{ ss.dog_goal | escape }}"
+  data-goal-cat="{{ ss.cat_goal | escape }}"
   data-count-dog="{{ ss.count_dog | escape }}"
   data-count-cat="{{ ss.count_cat | escape }}"
-  data-n-dog="{{ n_dog }}"
-  data-n-cat="{{ n_cat }}"
-  data-spot="{{ ss.spot_text | escape }}"
   data-empty="{{ ss.empty_text | escape }}"
+  data-empty-cat="{{ ss.cats_empty_text | escape }}"
+  data-empty-dog="{{ ss.dogs_empty_text | escape }}"
+  data-spot="{{ ss.spot_text | escape }}"
+  data-more="{{ ss.more_text | escape }}"
+  data-read="{{ ss.read_text | escape }}"
+  data-mins="{% if ss.show_time %}{{ ss.mins_text | escape }}{% endif %}"
+  data-indian="{{ ss.indian_text | escape }}"
+  data-energy="{% if ss.show_meters %}{{ ss.energy_label | escape }}{% endif %}"
+  data-shed="{% if ss.show_meters %}{{ ss.shed_label | escape }}{% endif %}"
+  data-out-of="{{ ss.out_of | escape }}"
+  data-line="{{ ss.show_line }}"
+  data-size-labels="{{ ss.chip_small | escape }}|{{ ss.chip_medium | escape }}|{{ ss.chip_large | escape }}|{{ ss.chip_giant | escape }}|{{ ss.chip_short | escape }}|{{ ss.chip_long | escape }}"
 >
   <div class="vf-kb__inner">
     <div class="vf-kb__head">
       <div class="vf-kb__titles">
         {%- if ss.eyebrow != blank -%}<p class="vf-kb__eyebrow">{{ ss.eyebrow }}</p>{%- endif -%}
-        {%- if ss.heading != blank -%}<h2 class="vf-kb__title">{{ ss.heading }}</h2>{%- endif -%}
+        {%- if ss.heading != blank -%}
+          {%- if ss.heading_tag == 'h1' -%}<h1 class="vf-kb__title">{{ ss.heading }}</h1>{%- else -%}<h2 class="vf-kb__title">{{ ss.heading }}</h2>{%- endif -%}
+        {%- endif -%}
         {%- if ss.intro != blank -%}<p class="vf-kb__intro">{{ ss.intro }}</p>{%- endif -%}
       </div>
-      {%- if ss.all_link != blank and ss.all_text != blank -%}
-        <a class="vf-kb__all" href="{{ ss.all_link }}">{{ ss.all_text }} <span aria-hidden="true">→</span></a>
+      {%- if is_row and ss.all_link != blank and ss.all_text != blank -%}
+        <a class="vf-kb__all" href="{{ ss.all_link }}" data-all>{{ ss.all_text }} <span aria-hidden="true">→</span></a>
       {%- endif -%}
     </div>
 
-    {%- if total > 1 -%}
-      <div class="vf-kb__bar">
-        {%- if has_both -%}
-          <div class="vf-kb__switch" role="group" aria-label="{{ ss.switch_label | escape }}">
-            <button type="button" data-sp="dog" aria-pressed="true">{{ ss.dog_text }}</button>
-            <button type="button" data-sp="cat" aria-pressed="false">{{ ss.cat_text }}</button>
-          </div>
-        {%- endif -%}
+    <div class="vf-kb__bar">
+      <div class="vf-kb__switch" role="group" aria-label="{{ ss.switch_label | escape }}">
+        <button type="button" data-sp="dog" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9.5 4 4.5l4 2.2M19 9.5l1-5-4 2.2M6.5 8.6C6 9.8 5.8 11 5.8 12c0 4 2.8 7.5 6.2 7.5s6.2-3.5 6.2-7.5c0-1-.2-2.2-.7-3.4C16.4 6.6 14.4 5.5 12 5.5s-4.4 1.1-5.5 3.1z"/><circle cx="9.6" cy="11.6" r=".9"/><circle cx="14.4" cy="11.6" r=".9"/><path d="M11 15.2h2l-1 1.1z"/></svg>
+          {{ ss.dog_text }}
+        </button>
+        <button type="button" data-sp="cat" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.5 10.5 5 3.8l4.6 3.1a8 8 0 0 1 4.8 0L19 3.8l-.5 6.7c.4.9.6 1.9.6 2.9 0 3.6-3.2 6.6-7.1 6.6s-7.1-3-7.1-6.6c0-1 .2-2 .6-2.9z"/><circle cx="9.5" cy="12.4" r=".9"/><circle cx="14.5" cy="12.4" r=".9"/><path d="M11 15.4h2l-1 1z"/></svg>
+          {{ ss.cat_text }}
+        </button>
+      </div>
 
-        {%- if ss.show_sizes and use_auto == false and sizes_seen != ',' -%}
-          <div class="vf-kb__chips" role="group" aria-label="{{ ss.chips_label | escape }}">
-            <button type="button" class="vf-kb__chip" data-chip="all" aria-pressed="true">{{ ss.chip_all }}</button>
-            {%- for sz in size_opts -%}
-              {%- liquid
-                assign k_dog = ',dog-' | append: sz | append: ','
-                assign k_cat = ',cat-' | append: sz | append: ','
-                assign sz_label = ''
-                case sz
-                  when 'small'
-                    assign sz_label = ss.chip_small
-                  when 'medium'
-                    assign sz_label = ss.chip_medium
-                  when 'large'
-                    assign sz_label = ss.chip_large
-                  when 'giant'
-                    assign sz_label = ss.chip_giant
-                  when 'short-hair'
-                    assign sz_label = ss.chip_short
-                  when 'long-hair'
-                    assign sz_label = ss.chip_long
-                endcase
-              -%}
-              {%- if sizes_seen contains k_dog -%}<button type="button" class="vf-kb__chip" data-chip="{{ sz }}" data-for="dog" aria-pressed="false">{{ sz_label }}</button>{%- endif -%}
-              {%- if sizes_seen contains k_cat -%}<button type="button" class="vf-kb__chip" data-chip="{{ sz }}" data-for="cat" aria-pressed="false">{{ sz_label }}</button>{%- endif -%}
-            {%- endfor -%}
-          </div>
-        {%- endif -%}
+      {%- if is_row == false and ss.show_search -%}
+        <div class="vf-kb__search">
+          <label class="vf-kb__vh" for="vf-kb-q-{{ section.id }}">{{ ss.search_placeholder }}</label>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
+          <input type="search" id="vf-kb-q-{{ section.id }}" placeholder="{{ ss.search_placeholder | escape }}" autocomplete="off" enterkeyhint="search" data-q>
+        </div>
+      {%- endif -%}
 
-        {%- if ss.show_search -%}
-          <div class="vf-kb__search">
-            <label class="vf-kb__vh" for="vf-kb-q-{{ section.id }}">{{ ss.search_placeholder }}</label>
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
-            <input type="search" id="vf-kb-q-{{ section.id }}" placeholder="{{ ss.search_placeholder | escape }}" autocomplete="off" enterkeyhint="search" data-q>
-          </div>
-        {%- endif -%}
+      {%- if ss.show_shuffle -%}
+        <button type="button" class="vf-kb__shuffle" data-shuffle>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h3.5c2 0 3.3 1 4.5 3l1 2c1.2 2 2.5 3 4.5 3H20M17 12l3 3-3 3M4 17h3.5c1.2 0 2.1-.4 2.9-1.1M13.6 8.1C14.4 7.4 15.3 7 16.5 7H20M17 4l3 3-3 3"/></svg>
+          <span>{{ ss.shuffle_text }}</span>
+        </button>
+      {%- endif -%}
 
-        {%- if ss.show_shuffle -%}
-          <button type="button" class="vf-kb__shuffle" data-shuffle>
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h3.5c2 0 3.3 1 4.5 3l1 2c1.2 2 2.5 3 4.5 3H20M17 12l3 3-3 3M4 17h3.5c1.2 0 2.1-.4 2.9-1.1M13.6 8.1C14.4 7.4 15.3 7 16.5 7H20M17 4l3 3-3 3"/></svg>
-            <span>{{ ss.shuffle_text }}</span>
-          </button>
-        {%- endif -%}
+      {%- if is_row == false and ss.show_chips -%}
+        <div class="vf-kb__chips" role="group" aria-label="{{ ss.chips_label | escape }}" data-chips>
+          <button type="button" class="vf-kb__chip" data-chip="all" aria-pressed="true">{{ ss.chip_all }}</button>
+          <button type="button" class="vf-kb__chip" data-chip="size:small" data-for="dog" aria-pressed="false" hidden>{{ ss.chip_small }}</button>
+          <button type="button" class="vf-kb__chip" data-chip="size:medium" data-for="dog" aria-pressed="false" hidden>{{ ss.chip_medium }}</button>
+          <button type="button" class="vf-kb__chip" data-chip="size:large" data-for="dog" aria-pressed="false" hidden>{{ ss.chip_large }}</button>
+          <button type="button" class="vf-kb__chip" data-chip="size:giant" data-for="dog" aria-pressed="false" hidden>{{ ss.chip_giant }}</button>
+          <button type="button" class="vf-kb__chip" data-chip="size:short" data-for="cat" aria-pressed="false" hidden>{{ ss.chip_short }}</button>
+          <button type="button" class="vf-kb__chip" data-chip="size:long" data-for="cat" aria-pressed="false" hidden>{{ ss.chip_long }}</button>
+          <button type="button" class="vf-kb__chip" data-chip="indian" aria-pressed="false" hidden>{{ ss.chip_indian }}</button>
+          <button type="button" class="vf-kb__chip" data-chip="heat" data-for="dog" aria-pressed="false" hidden>{{ ss.chip_heat }}</button>
+          <button type="button" class="vf-kb__chip" data-chip="shed" aria-pressed="false" hidden>{{ ss.chip_shed }}</button>
+        </div>
+      {%- endif -%}
+    </div>
+
+    {%- if is_row == false and ss.show_az -%}
+      <nav class="vf-kb__az" aria-label="{{ ss.az_label | escape }}" hidden>
+        <ul role="list" data-az>
+          {%- assign letters = 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z' | split: ',' -%}
+          {%- for l in letters -%}<li><button type="button" data-letter="{{ l }}" aria-pressed="false">{{ l }}</button></li>{%- endfor -%}
+        </ul>
+      </nav>
+    {%- endif -%}
+
+    {%- if ss.show_count -%}
+      <div class="vf-kb__count" data-count-box hidden>
+        <p data-count aria-live="polite"></p>
+        <span class="vf-kb__progress" aria-hidden="true" data-progress hidden><i></i></span>
       </div>
     {%- endif -%}
-
-    {%- if ss.show_count and total > 0 -%}<p class="vf-kb__count" data-count aria-live="polite"></p>{%- endif -%}
     <p class="vf-kb__spot" data-spot-line aria-live="polite" hidden></p>
 
-    {%- if total == 0 and request.design_mode -%}
-      <p class="vf-kb__note">No breed articles found. Add "Breed" blocks and pick an article in each, or choose a blog and tag in the section settings. (Only you see this note.)</p>
-    {%- endif -%}
-
     <div class="vf-kb__rail">
-      <ul class="vf-kb__list" role="list" data-list>{{ cards }}</ul>
-      {%- if ss.layout == 'slider' -%}
+      <ul class="vf-kb__list" role="list" data-list>
+        {%- comment -%} First cards, rendered here so they show instantly and search engines see the links. The feed then takes over. {%- endcomment -%}
+        {%- assign shown = 0 -%}
+        {%- for a in blogs[the_blog.handle].articles -%}
+          {%- if shown >= first_n -%}{%- break -%}{%- endif -%}
+          {%- liquid
+            assign a_tags = a.tags | join: ',' | downcase | prepend: ',' | append: ','
+            if btag != blank
+              assign needle = ',' | append: btag | append: ','
+              unless a_tags contains needle
+                continue
+              endunless
+            endif
+            if a_tags contains ',species_cat,' or a_tags contains ',cat,' or a_tags contains ',cats,'
+              unless a_tags contains ',species_dog,'
+                continue
+              endunless
+            endif
+            assign shown = shown | plus: 1
+            assign nm = a.metafields.vettofit.breed_name.value
+            if nm == blank
+              assign nm = a.title | split: ':' | first | strip
+            endif
+          -%}
+          <li class="vf-kb__card" data-card>
+            <a class="vf-kb__link" href="{{ a.url }}">
+              <span class="vf-kb__img">{%- if a.image -%}{{ a.image | image_url: width: 600 | image_tag: widths: '300, 450, 600', sizes: '(min-width: 990px) 24vw, (min-width: 750px) 32vw, 70vw', loading: 'lazy', alt: '' }}{%- endif -%}</span>
+              <span class="vf-kb__body">
+                <span class="vf-kb__name">{{ nm }}</span>
+                <span class="vf-kb__foot"><span class="vf-kb__cta">{{ ss.read_text }} <span aria-hidden="true">→</span></span></span>
+              </span>
+            </a>
+          </li>
+        {%- endfor -%}
+      </ul>
+      {%- if is_row -%}
         <div class="vf-kb__arrows" data-arrows hidden>
           <button type="button" class="vf-kb__arrow" data-dir="-1" aria-label="{{ ss.prev_label | escape }}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>
           <button type="button" class="vf-kb__arrow" data-dir="1" aria-label="{{ ss.next_label | escape }}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button>
         </div>
       {%- endif -%}
     </div>
-    <p class="vf-kb__empty" data-empty-line hidden></p>
-  </div>
 
-  {%- if total > 0 -%}
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "ItemList",
-        "name": {{ ss.heading | default: 'Know your breed' | json }},
-        "itemListElement": [
-          {%- assign pos = 0 -%}
-          {%- if use_auto -%}
-            {%- for a in blogs[the_blog.handle].articles -%}
-              {%- if pos >= auto_max -%}{%- break -%}{%- endif -%}
-              {%- assign a_tags = a.tags | join: ',' | downcase | prepend: ',' | append: ',' -%}
-              {%- assign needle = ',' | append: auto_tag | append: ',' -%}
-              {%- if auto_tag == blank or a_tags contains needle -%}
-                {%- assign pos = pos | plus: 1 -%}
-                {%- if pos > 1 -%},{%- endif -%}
-                { "@type": "ListItem", "position": {{ pos }}, "name": {{ a.title | json }}, "url": {{ shop.url | append: a.url | json }} }
-              {%- endif -%}
-            {%- endfor -%}
-          {%- else -%}
-            {%- for block in section.blocks -%}
-              {%- if block.type != 'breed' -%}{%- continue -%}{%- endif -%}
-              {%- assign a = block.settings.article -%}
-              {%- assign u = block.settings.link | default: a.url -%}
-              {%- assign nm = block.settings.breed_name | default: a.title -%}
-              {%- if u != blank and nm != blank -%}
-                {%- assign pos = pos | plus: 1 -%}
-                {%- if pos > 1 -%},{%- endif -%}
-                { "@type": "ListItem", "position": {{ pos }}, "name": {{ nm | json }}, "url": {{ shop.url | append: u | json }} }
-              {%- endif -%}
-            {%- endfor -%}
-          {%- endif -%}
-        ]
-      }
-    </script>
-  {%- endif -%}
+    {%- if shown == 0 and request.design_mode -%}
+      <p class="vf-kb__note">No breed posts found yet. Add the tag "{{ btag }}" plus species_dog or species_cat to your breed blog posts (Content → Blog posts → Tags). Check "Blog with breed posts" in the section settings. (Only you see this note.)</p>
+    {%- endif -%}
+
+    <div class="vf-kb__empty" data-empty-box hidden>
+      <p class="vf-kb__empty-title" data-empty-title></p>
+      <button type="button" class="vf-kb__btn vf-kb__btn--ghost" data-clear hidden>{{ ss.clear_text }}</button>
+    </div>
+
+    {%- unless is_row -%}
+      <div class="vf-kb__more-wrap"><button type="button" class="vf-kb__btn" data-more-btn hidden></button></div>
+
+      {%- if ss.show_request -%}
+        <div class="vf-kb__req" data-req>
+          {%- form 'contact', id: form_id, class: 'vf-kb__req-form' -%}
+            {%- if form.posted_successfully? -%}
+              <p class="vf-kb__req-done" role="status" tabindex="-1" data-req-done>{{ ss.req_done }}</p>
+            {%- else -%}
+              <div class="vf-kb__req-copy">
+                <p class="vf-kb__req-title">{{ ss.req_title }}</p>
+                {%- if ss.req_line != blank -%}<p class="vf-kb__req-line">{{ ss.req_line }}</p>{%- endif -%}
+              </div>
+              <input type="hidden" name="contact[Topic]" value="breed-request">
+              <div class="vf-kb__req-row">
+                <label for="{{ form_id }}-b">{{ ss.req_breed_label }}</label>
+                <input type="text" id="{{ form_id }}-b" name="contact[body]" required data-req-breed>
+              </div>
+              <div class="vf-kb__req-row">
+                <label for="{{ form_id }}-e">{{ ss.req_email_label }}</label>
+                <input type="email" id="{{ form_id }}-e" name="contact[email]" autocomplete="email" required value="{{ customer.email }}">
+              </div>
+              {%- if form.errors -%}<p class="vf-kb__req-err" role="alert">{{ form.errors | default_errors }}</p>{%- endif -%}
+              <button type="submit" class="vf-kb__btn">{{ ss.req_send }}</button>
+            {%- endif -%}
+          {%- endform -%}
+        </div>
+      {%- endif -%}
+    {%- endunless -%}
+  </div>
 </vf-know-breed>
 
 {%- capture s -%}#vf-kb-{{ section.id }}{%- endcapture -%}
 {% style %}
   {{ s }} {
-    --k-bg: var(--vf-chalk, #F7F5EF); --k-fg: var(--vf-carbon, #111111); --k-muted: rgba(17,17,17,.66); --k-line: rgba(17,17,17,.12);
+    --k-bg: var(--vf-chalk, #F7F5EF); --k-fg: var(--vf-carbon, #111111); --k-muted: rgba(17,17,17,.66); --k-line: rgba(17,17,17,.14);
     --k-soft: rgba(17,17,17,.06); --k-card: #FFFFFF; --k-signal: var(--vf-teal, #09D1C7); --k-back: #ECE6DA; --k-gutter: 20px;
     --k-font: var(--vf-font-body, "Inter", var(--font-body-family, system-ui, -apple-system, "Segoe UI", sans-serif));
     --k-display: var(--vf-font-display, "Inter Display", "Inter", var(--font-heading-family, system-ui, sans-serif));
@@ -330,17 +250,18 @@
     padding: {{ ss.space_top }}px 0 {{ ss.space_bottom }}px; -webkit-font-smoothing: antialiased;
   }
   {{ s }}.vf-kb--white { --k-bg: #FFFFFF; --k-card: var(--vf-chalk, #F7F5EF); }
-  {{ s }}.vf-kb--plum { --k-bg: var(--vf-plum, #2B1B3A); --k-fg: #FFFFFF; --k-muted: rgba(255,255,255,.74); --k-line: rgba(255,255,255,.18); --k-soft: rgba(255,255,255,.1); --k-card: #FFFFFF; }
+  {{ s }}.vf-kb--plum { --k-bg: var(--vf-plum, #2B1B3A); --k-fg: #FFFFFF; --k-muted: rgba(255,255,255,.74); --k-line: rgba(255,255,255,.22); --k-soft: rgba(255,255,255,.1); }
   {{ s }} *, {{ s }} *::before, {{ s }} *::after { box-sizing: border-box; }
-  {{ s }} h2, {{ s }} p, {{ s }} ul, {{ s }} li { margin: 0; padding: 0; list-style: none; letter-spacing: 0; text-transform: none; color: inherit; }
+  {{ s }} h1, {{ s }} h2, {{ s }} p, {{ s }} ul, {{ s }} li { margin: 0; padding: 0; list-style: none; letter-spacing: 0; text-transform: none; color: inherit; }
   {{ s }} .vf-kb__inner { max-width: 1440px; margin: 0 auto; padding: 0 var(--k-gutter); }
   {{ s }} .vf-kb__vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   {{ s }} .vf-kb__note { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #FFF6C8; color: #111111; font-size: 13px; line-height: 1.45; }
-  {{ s }} button:focus-visible, {{ s }} a:focus-visible { outline: 2px solid var(--k-signal); outline-offset: 2px; }
+  {{ s }} button:focus-visible, {{ s }} a:focus-visible, {{ s }} input:focus-visible { outline: 2px solid var(--k-signal); outline-offset: 2px; }
+  {{ s }} [hidden] { display: none !important; }
 
   /* Heading */
   {{ s }} .vf-kb__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
-  {{ s }} .vf-kb__titles { max-width: 640px; }
+  {{ s }} .vf-kb__titles { max-width: 680px; }
   {{ s }} .vf-kb__eyebrow { margin-bottom: 10px; font-size: 13px; font-weight: 700; }
   {{ s }} .vf-kb__eyebrow::before { content: ""; display: inline-block; width: 18px; height: 3px; margin-right: 8px; vertical-align: middle; border-radius: 3px; background: var(--k-signal); }
   {{ s }} .vf-kb__title { font-family: var(--k-display); font-weight: 800; font-size: clamp(32px, 8.6vw, 40px); line-height: 1.04; letter-spacing: -0.03em; }
@@ -350,52 +271,58 @@
   /* Controls */
   {{ s }} .vf-kb__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 22px; }
   {{ s }} .vf-kb__switch { display: inline-flex; padding: 4px; border-radius: 14px; background: var(--k-soft); }
-  {{ s }} .vf-kb__switch button { min-width: 92px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: transparent; color: var(--k-fg); font: 600 15px/1 var(--k-font); cursor: pointer; }
+  {{ s }} .vf-kb__switch button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 104px; min-height: 42px; padding: 0 16px; border: 0; border-radius: 10px; background: transparent; color: var(--k-fg); font: 600 15px/1 var(--k-font); cursor: pointer; }
+  {{ s }} .vf-kb__switch svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   {{ s }} .vf-kb__switch button[aria-pressed="true"] { background: var(--k-signal); color: var(--vf-carbon, #111111); }
-  {{ s }} .vf-kb__chips { display: flex; gap: 8px; order: 3; width: calc(100% + var(--k-gutter) * 2); margin: 0 calc(var(--k-gutter) * -1); padding: 0 var(--k-gutter) 2px; overflow-x: auto; scrollbar-width: none; }
-  {{ s }} .vf-kb__chips::-webkit-scrollbar { display: none; }
-  {{ s }} .vf-kb__chip { flex: 0 0 auto; min-height: 44px; padding: 0 16px; border: 1px solid var(--k-line); border-radius: 999px; background: transparent; color: var(--k-fg); font: 600 14px/1 var(--k-font); white-space: nowrap; cursor: pointer; }
-  {{ s }} .vf-kb__chip[hidden] { display: none; }
-  {{ s }} .vf-kb__chip[aria-pressed="true"] { background: var(--k-signal); border-color: var(--k-signal); color: var(--vf-carbon, #111111); }
-  {{ s }} .vf-kb__search { position: relative; flex: 1 1 220px; order: 4; }
-  {{ s }} .vf-kb__search svg { position: absolute; left: 14px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); fill: none; stroke: var(--k-muted); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
-  {{ s }} .vf-kb__search input { width: 100%; height: 48px; padding: 0 14px 0 42px; border: 1px solid var(--k-line); border-radius: 14px; background: var(--k-card); color: #111111; font: 400 16px/1 var(--k-font); -webkit-appearance: none; appearance: none; }
-  {{ s }} .vf-kb__search input:focus { outline: 2px solid var(--k-signal); outline-offset: 1px; }
-  {{ s }} .vf-kb__shuffle { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 1.5px dashed var(--k-line); border-radius: 14px; background: transparent; color: var(--k-fg); font: 600 15px/1 var(--k-font); cursor: pointer; }
+  {{ s }} .vf-kb__search { position: relative; flex: 1 1 100%; }
+  {{ s }} .vf-kb__search svg { position: absolute; left: 14px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); fill: none; stroke: rgba(17,17,17,.6); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+  {{ s }} .vf-kb__search input { width: 100%; height: 48px; padding: 0 14px 0 42px; border: 1px solid var(--k-line); border-radius: 14px; background: #FFFFFF; color: #111111; font: 400 16px/1 var(--k-font); -webkit-appearance: none; appearance: none; }
+  {{ s }} .vf-kb__shuffle { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 1.5px dashed var(--k-line); border-radius: 14px; background: transparent; color: var(--k-fg); font: 600 15px/1 var(--k-font); cursor: pointer; }
   {{ s }} .vf-kb__shuffle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform 300ms cubic-bezier(.2,.7,.2,1); }
   {{ s }} .vf-kb__shuffle:hover { border-style: solid; border-color: var(--k-fg); }
   {{ s }} .vf-kb__shuffle.is-spin svg { transform: rotate(180deg); }
-  {{ s }} .vf-kb__count { margin: 16px 0 0; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  {{ s }} .vf-kb__chips { display: flex; gap: 8px; width: calc(100% + var(--k-gutter) * 2); margin: 0 calc(var(--k-gutter) * -1); padding: 0 var(--k-gutter) 2px; overflow-x: auto; scrollbar-width: none; }
+  {{ s }} .vf-kb__chips::-webkit-scrollbar { display: none; }
+  {{ s }} .vf-kb__chip { flex: 0 0 auto; min-height: 44px; padding: 0 16px; border: 1px solid var(--k-line); border-radius: 999px; background: transparent; color: var(--k-fg); font: 600 14px/1 var(--k-font); white-space: nowrap; cursor: pointer; }
+  {{ s }} .vf-kb__chip[aria-pressed="true"] { background: var(--k-signal); border-color: var(--k-signal); color: var(--vf-carbon, #111111); }
+
+  /* A–Z */
+  {{ s }} .vf-kb__az { margin: 14px calc(var(--k-gutter) * -1) 0; }
+  {{ s }} .vf-kb__az ul { display: flex; gap: 4px; padding: 0 var(--k-gutter); overflow-x: auto; scrollbar-width: none; }
+  {{ s }} .vf-kb__az ul::-webkit-scrollbar { display: none; }
+  {{ s }} .vf-kb__az button { flex: 0 0 auto; width: 40px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--k-fg); font: 700 15px/1 var(--k-font); cursor: pointer; }
+  {{ s }} .vf-kb__az button:disabled { opacity: .28; cursor: default; }
+  {{ s }} .vf-kb__az button:not(:disabled):hover { background: var(--k-soft); }
+  {{ s }} .vf-kb__az button[aria-pressed="true"] { background: var(--k-signal); color: var(--vf-carbon, #111111); }
+
+  /* Count + progress */
+  {{ s }} .vf-kb__count { display: grid; gap: 8px; margin-top: 16px; max-width: 520px; }
+  {{ s }} .vf-kb__count p { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  {{ s }} .vf-kb__progress { display: block; height: 4px; border-radius: 4px; background: var(--k-soft); overflow: hidden; }
+  {{ s }} .vf-kb__progress i { display: block; height: 100%; width: var(--p, 0%); min-width: 4px; border-radius: 4px; background: var(--k-signal); transition: width 600ms cubic-bezier(.2,.7,.2,1); }
   {{ s }} .vf-kb__spot { margin-top: 8px; font-family: var(--k-serif); font-style: italic; font-size: 19px; }
-  {{ s }} .vf-kb__spot[hidden], {{ s }} .vf-kb__empty[hidden] { display: none; }
-  {{ s }} .vf-kb__empty { margin-top: 14px; padding: 20px; border-radius: 18px; background: var(--k-card); color: #111111; font-family: var(--k-display); font-size: 19px; font-weight: 700; }
 
   /* Cards */
-  {{ s }} .vf-kb__list { display: grid; gap: 14px; margin-top: 16px; }
-  {{ s }}.vf-kb--grid .vf-kb__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  {{ s }}.vf-kb--slider .vf-kb__list { grid-auto-flow: column; grid-auto-columns: minmax(220px, 68%); margin-left: calc(var(--k-gutter) * -1); margin-right: calc(var(--k-gutter) * -1); padding: 6px var(--k-gutter) 10px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--k-gutter); scrollbar-width: none; }
-  {{ s }}.vf-kb--slider .vf-kb__list::-webkit-scrollbar { display: none; }
   {{ s }} .vf-kb__rail { position: relative; }
-  {{ s }} .vf-kb__arrows { display: none; }
-  {{ s }} .vf-kb__arrow { display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: #FFFFFF; color: #111111; box-shadow: 0 4px 16px rgba(17,17,17,.16); cursor: pointer; pointer-events: auto; transition: opacity 200ms ease; }
-  {{ s }} .vf-kb__arrow svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  {{ s }} .vf-kb__arrow:disabled { opacity: 0; pointer-events: none; }
-  @media (min-width: 750px) and (hover: hover) {
-    {{ s }} .vf-kb__arrows:not([hidden]) { position: absolute; left: -24px; right: -24px; top: calc(50% - 40px); display: flex; justify-content: space-between; pointer-events: none; }
-  }
-  {{ s }} .vf-kb__card { position: relative; min-width: 0; scroll-snap-align: start; }
-  {{ s }} .vf-kb__card[hidden] { display: none; }
-  {{ s }} .vf-kb__link { display: flex; flex-direction: column; height: 100%; border-radius: 20px; overflow: hidden; background: var(--k-card); color: #111111; text-decoration: none; transition: transform 300ms cubic-bezier(.2,.7,.2,1), box-shadow 300ms ease; }
+  {{ s }} .vf-kb__list { display: grid; gap: 14px; margin-top: 16px; }
+  {{ s }}.vf-kb--finder .vf-kb__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  {{ s }}.vf-kb--row .vf-kb__list { grid-auto-flow: column; grid-auto-columns: minmax(200px, 64%); margin-left: calc(var(--k-gutter) * -1); margin-right: calc(var(--k-gutter) * -1); padding: 6px var(--k-gutter) 10px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--k-gutter); scrollbar-width: none; }
+  {{ s }}.vf-kb--row .vf-kb__list::-webkit-scrollbar { display: none; }
+  {{ s }} .vf-kb__card { position: relative; min-width: 0; scroll-snap-align: start; animation: vf-kb-in 360ms cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes vf-kb-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  {{ s }} .vf-kb__link { display: flex; flex-direction: column; height: 100%; border-radius: 20px; overflow: hidden; background: var(--k-card); color: #111111; text-decoration: none; transition: transform 300ms cubic-bezier(.2,.7,.2,1), box-shadow 300ms ease, opacity 300ms ease; }
+  {{ s }}.vf-kb--white .vf-kb__link { background: var(--vf-chalk, #F7F5EF); }
   {{ s }} .vf-kb__img { position: relative; display: block; aspect-ratio: 4 / 5; background: var(--k-back); overflow: hidden; }
   {{ s }} .vf-kb__img img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 500ms cubic-bezier(.2,.7,.2,1); }
   {{ s }} .vf-kb__img-empty { display: grid; place-items: center; height: 100%; font-family: var(--k-display); font-size: 72px; font-weight: 800; color: rgba(17,17,17,.16); }
-  {{ s }} .vf-kb__no { position: absolute; left: 10px; top: 10px; padding: 5px 9px; border-radius: 8px; background: rgba(247,245,239,.92); color: #111111; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; letter-spacing: .08em; }
-  {{ s }} .vf-kb__flag { position: absolute; right: 10px; top: 10px; padding: 5px 9px; border-radius: 8px; background: rgba(247,245,239,.92); color: #111111; font-size: 12px; font-weight: 700; }
+  {{ s }} .vf-kb__flag { position: absolute; left: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: rgba(247,245,239,.94); color: #111111; font-size: 12px; font-weight: 700; }
+  {{ s }} .vf-kb__flag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #FF8A74; }
   {{ s }} .vf-kb__body { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; padding: 12px 12px 14px; }
   {{ s }} .vf-kb__name { font-family: var(--k-display); font-size: 17px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: anywhere; }
-  {{ s }} .vf-kb__known { font-family: var(--k-serif); font-style: italic; font-size: 16px; line-height: 1.3; color: rgba(17,17,17,.72); }
+  {{ s }} .vf-kb__line { font-family: var(--k-serif); font-style: italic; font-size: 16px; line-height: 1.3; color: rgba(17,17,17,.72); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  {{ s }} .vf-kb__size { align-self: flex-start; display: inline-flex; align-items: center; min-height: 24px; padding: 2px 9px; border-radius: 999px; background: rgba(17,17,17,.06); font-size: 12px; font-weight: 600; }
   {{ s }} .vf-kb__meters { display: grid; gap: 6px; }
-  {{ s }} .vf-mini { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 12px; color: rgba(17,17,17,.66); }
+  {{ s }} .vf-mini { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 12px; color: rgba(17,17,17,.66); }
   {{ s }} .vf-mini__bar { display: inline-grid; grid-template-columns: repeat(5, 10px); gap: 2px; }
   {{ s }} .vf-mini__bar i { height: 6px; border-radius: 2px; background: rgba(17,17,17,.14); }
   {{ s }} .vf-mini__bar[data-v="1"] i:nth-child(-n+1), {{ s }} .vf-mini__bar[data-v="2"] i:nth-child(-n+2), {{ s }} .vf-mini__bar[data-v="3"] i:nth-child(-n+3),
@@ -403,11 +330,34 @@
   {{ s }} .vf-kb__foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; margin-top: auto; padding-top: 4px; }
   {{ s }} .vf-kb__cta { font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
   {{ s }} .vf-kb__time { font-size: 12px; color: rgba(17,17,17,.6); }
-
-  /* "Sniff a random breed" spotlight */
   {{ s }} .vf-kb__card.is-picked .vf-kb__link { transform: rotate(-1.5deg) translateY(-4px); box-shadow: 0 0 0 3px var(--k-signal), 0 14px 30px rgba(17,17,17,.14); }
   {{ s }} .vf-kb__card.is-dim .vf-kb__link { opacity: .55; }
-  {{ s }} .vf-kb__link { transition: transform 300ms cubic-bezier(.2,.7,.2,1), box-shadow 300ms ease, opacity 300ms ease; }
+
+  /* Arrows (row, desktop) */
+  {{ s }} .vf-kb__arrows { display: none; }
+  {{ s }} .vf-kb__arrow { display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: #FFFFFF; color: #111111; box-shadow: 0 4px 16px rgba(17,17,17,.16); cursor: pointer; pointer-events: auto; transition: opacity 200ms ease; }
+  {{ s }} .vf-kb__arrow svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  {{ s }} .vf-kb__arrow:disabled { opacity: 0; pointer-events: none; }
+
+  /* Empty, more, request */
+  {{ s }} .vf-kb__empty { display: grid; gap: 14px; justify-items: start; margin-top: 16px; padding: 24px 20px; border-radius: 20px; background: var(--k-card); color: #111111; }
+  {{ s }} .vf-kb__empty-title { font-family: var(--k-display); font-size: 21px; font-weight: 700; line-height: 1.3; max-width: 36ch; }
+  {{ s }} .vf-kb__more-wrap { display: flex; justify-content: center; margin-top: 24px; }
+  {{ s }} .vf-kb__btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: 14px; background: var(--vf-carbon, #111111); color: #FFFFFF; font: 600 15px/1 var(--k-font); cursor: pointer; }
+  {{ s }}.vf-kb--plum .vf-kb__more-wrap .vf-kb__btn { background: #FFFFFF; color: #111111; }
+  {{ s }} .vf-kb__btn--ghost { background: transparent; color: #111111; border: 1.5px solid rgba(17,17,17,.3); }
+  {{ s }} .vf-kb__req { margin-top: 40px; padding: 22px 20px; border-radius: 20px; border: 1.5px dashed var(--k-line); }
+  {{ s }} .vf-kb__req.is-hot { border-style: solid; border-color: var(--k-signal); }
+  {{ s }} .vf-kb__req-form { display: grid; gap: 12px; }
+  {{ s }} .vf-kb__req-title { font-family: var(--k-display); font-size: 21px; font-weight: 800; letter-spacing: -0.01em; }
+  {{ s }} .vf-kb__req-line { margin-top: 4px; font-size: 15px; color: var(--k-muted); }
+  {{ s }} .vf-kb__req-row { display: grid; gap: 6px; }
+  {{ s }} .vf-kb__req-row label { font-size: 14px; font-weight: 600; }
+  {{ s }} .vf-kb__req-row input { height: 48px; padding: 0 14px; border: 1px solid var(--k-line); border-radius: 12px; background: #FFFFFF; color: #111111; font: 400 16px/1 var(--k-font); }
+  {{ s }} .vf-kb__req .vf-kb__btn { justify-self: start; }
+  {{ s }}.vf-kb--plum .vf-kb__req .vf-kb__btn { background: var(--k-signal); color: #111111; }
+  {{ s }} .vf-kb__req-err { font-size: 14px; color: #A1260D; }
+  {{ s }} .vf-kb__req-done { font-size: 17px; font-weight: 600; }
 
   @media (hover: hover) {
     {{ s }} .vf-kb__link:hover .vf-kb__img img { transform: scale(1.04); }
@@ -415,27 +365,34 @@
     {{ s }} .vf-kb__card:nth-child(odd) .vf-kb__link:hover { transform: rotate(-1deg); }
     {{ s }} .vf-kb__card:nth-child(even) .vf-kb__link:hover { transform: rotate(1deg); }
   }
-
   @media (min-width: 750px) {
     {{ s }} { --k-gutter: clamp(32px, 5vw, 80px); }
     {{ s }} .vf-kb__title { font-size: clamp(40px, 4.4vw, 56px); }
     {{ s }} .vf-kb__intro { font-size: 18px; }
-    {{ s }} .vf-kb__chips { order: 0; width: auto; margin: 0; padding: 0; overflow: visible; flex-wrap: wrap; }
-    {{ s }} .vf-kb__search { order: 0; flex: 0 1 300px; margin-left: auto; }
+    {{ s }} .vf-kb__search { flex: 0 1 340px; }
+    {{ s }} .vf-kb__chips { width: 100%; margin: 0; padding: 0; overflow: visible; flex-wrap: wrap; }
+    {{ s }} .vf-kb__az { margin: 14px 0 0; }
+    {{ s }} .vf-kb__az ul { flex-wrap: wrap; padding: 0; overflow: visible; }
     {{ s }} .vf-kb__list { gap: 20px; margin-top: 20px; }
-    {{ s }}.vf-kb--grid .vf-kb__list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    {{ s }}.vf-kb--slider .vf-kb__list { grid-auto-columns: minmax(0, calc((100% - 40px) / 3)); }
+    {{ s }}.vf-kb--finder .vf-kb__list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    {{ s }}.vf-kb--row .vf-kb__list { grid-auto-columns: calc((100% - 40px) / 3); }
     {{ s }} .vf-kb__body { padding: 14px 16px 16px; }
     {{ s }} .vf-kb__name { font-size: 19px; }
+    {{ s }} .vf-kb__req { padding: 28px 32px; }
+    {{ s }} .vf-kb__req-form { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 16px; }
+    {{ s }} .vf-kb__req-done { grid-column: 1 / -1; }
+  }
+  @media (min-width: 750px) and (hover: hover) {
+    {{ s }} .vf-kb__arrows { position: absolute; left: -24px; right: -24px; top: calc(50% - 40px); display: flex; justify-content: space-between; pointer-events: none; }
   }
   @media (min-width: 990px) {
-    {{ s }}.vf-kb--grid .vf-kb__list { grid-template-columns: repeat(var(--k-cols), minmax(0, 1fr)); gap: 24px; }
-    {{ s }}.vf-kb--slider .vf-kb__list { grid-auto-columns: calc((100% - (var(--k-cols) - 1) * 20px) / var(--k-cols)); margin: 0; padding: 6px 0 10px; scroll-padding: 0; }
+    {{ s }}.vf-kb--finder .vf-kb__list { grid-template-columns: repeat(var(--k-cols), minmax(0, 1fr)); gap: 24px; }
+    {{ s }}.vf-kb--row .vf-kb__list { grid-auto-columns: calc((100% - (var(--k-cols) - 1) * 20px) / var(--k-cols)); margin: 0; padding: 6px 0 10px; scroll-padding: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-    {{ s }} .vf-kb__link, {{ s }} .vf-kb__img img, {{ s }} .vf-kb__shuffle svg { transition: none; }
-    {{ s }} .vf-kb__card.is-picked .vf-kb__link { transform: none; }
-    {{ s }} .vf-kb__link:hover { transform: none !important; }
+    {{ s }} .vf-kb__card { animation: none; }
+    {{ s }} .vf-kb__link, {{ s }} .vf-kb__img img, {{ s }} .vf-kb__shuffle svg, {{ s }} .vf-kb__progress i { transition: none; }
+    {{ s }} .vf-kb__card.is-picked .vf-kb__link, {{ s }} .vf-kb__link:hover { transform: none !important; }
   }
 {% endstyle %}
 
@@ -443,63 +400,145 @@
   (function () {
     if (customElements.get('vf-know-breed')) return;
     function push(o) { try { window.dataLayer = window.dataLayer || []; window.dataLayer.push(o); } catch (e) {} }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    var SIZE_KEYS = ['small', 'medium', 'large', 'giant', 'short', 'long'];
+
+    /* Read a post's tags into breed facts */
+    function parse(it) {
+      var tags = (it.g || []).map(function (t) { return String(t).toLowerCase().trim(); });
+      var has = function (t) { return tags.indexOf(t) !== -1; };
+      var num = function (re) { for (var i = 0; i < tags.length; i++) { var m = tags[i].match(re); if (m) return Number(m[1]); } return 0; };
+      var isCat = has('species_cat') || has('cat') || has('cats');
+      var isDog = has('species_dog') || has('dog') || has('dogs');
+      var size = '';
+      ['small', 'medium', 'large', 'giant'].forEach(function (k) { if (has('size_' + k) || has(k)) size = k; });
+      if (has('coat_short') || has('short hair') || has('short-hair') || has('short_hair')) size = 'short';
+      if (has('coat_long') || has('long hair') || has('long-hair') || has('long_hair')) size = 'long';
+      var name = it.n || String(it.t || '').split(/\s*[:|–—]\s*|\s+-\s+/)[0];
+      return {
+        name: name.trim(), url: it.u, img: it.i, mins: it.m, line: it.l || '', aka: it.k || '',
+        sp: isCat && !isDog ? 'cat' : 'dog', both: isCat && isDog,
+        size: size, indian: has('indian') || has('indian breed') || has('indian_breed'),
+        energy: num(/^energy[_\s-]?([1-5])$/), shed: num(/^shedding[_\s-]?([1-5])$/), heat: num(/^heat[_\s-]?([1-5])$/)
+      };
+    }
+
     class VfKnowBreed extends HTMLElement {
       connectedCallback() {
-        var self = this;
-        this.st = { sp: 'all', size: 'all', q: '' };
-        this.hasSwitch = !!this.querySelector('[data-sp]');
+        var self = this, d = this.dataset;
+        this.st = { sp: 'dog', chip: 'all', letter: '', q: '', limit: Number(d.per) || 24 };
+        this.isRow = d.mode === 'row';
+        this.featured = (d.featured || '').split('|').filter(Boolean);
+        this.sizeLabels = (d.sizeLabels || '').split('|');
+        this.data = null;
+
         this.addEventListener('click', function (e) {
-          var b = e.target.closest('[data-sp]');
-          if (b) { self.setSpecies(b.dataset.sp, true); return; }
-          var c = e.target.closest('[data-chip]');
-          if (c) { self.st.size = (c.getAttribute('aria-pressed') === 'true' && c.dataset.chip !== 'all') ? 'all' : c.dataset.chip; self.apply(); push({ event: 'breed_filter', filter: self.st.size }); return; }
-          if (e.target.closest('[data-shuffle]')) { self.shuffle(e.target.closest('[data-shuffle]')); return; }
-          var card = e.target.closest('[data-card] a');
-          if (card) push({ event: 'breed_open', breed: card.querySelector('.vf-kb__name') ? card.querySelector('.vf-kb__name').textContent.trim() : '' });
+          var t;
+          if ((t = e.target.closest('[data-sp]'))) { self.setSpecies(t.dataset.sp, true); return; }
+          if ((t = e.target.closest('[data-chip]'))) { self.st.chip = (t.getAttribute('aria-pressed') === 'true' && t.dataset.chip !== 'all') ? 'all' : t.dataset.chip; self.reset(); push({ event: 'breed_filter', filter: self.st.chip }); return; }
+          if ((t = e.target.closest('[data-letter]'))) { self.st.letter = self.st.letter === t.dataset.letter ? '' : t.dataset.letter; self.reset(); return; }
+          if (e.target.closest('[data-more-btn]')) { self.st.limit += Number(d.per) || 24; self.render(true); return; }
+          if (e.target.closest('[data-clear]')) { self.clearAll(); return; }
+          if ((t = e.target.closest('[data-shuffle]'))) { self.shuffle(t); return; }
+          if ((t = e.target.closest('[data-card] a'))) push({ event: 'breed_open', breed: ((t.querySelector('.vf-kb__name') || {}).textContent || '').trim() });
         });
-        var list = this.querySelector('[data-list]'), arrows = this.querySelector('[data-arrows]');
-        if (list && arrows) {
-          var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          var sync = function () {
-            var more = list.scrollWidth > list.clientWidth + 4;
-            arrows.hidden = !more;
-            arrows.querySelector('[data-dir="-1"]').disabled = list.scrollLeft < 8;
-            arrows.querySelector('[data-dir="1"]').disabled = list.scrollLeft + list.clientWidth > list.scrollWidth - 8;
-          };
-          this._sync = sync;
-          arrows.addEventListener('click', function (e) {
-            var b = e.target.closest('[data-dir]'); if (!b) return;
-            list.scrollBy({ left: Number(b.dataset.dir) * list.clientWidth * 0.9, behavior: still ? 'auto' : 'smooth' });
-          });
-          list.addEventListener('scroll', function () { clearTimeout(self._st); self._st = setTimeout(sync, 60); }, { passive: true });
-          window.addEventListener('resize', sync);
-          requestAnimationFrame(sync);
-        }
         var q = this.querySelector('[data-q]');
         if (q) q.addEventListener('input', function () {
-          clearTimeout(self._t);
-          self._t = setTimeout(function () { self.st.q = q.value.trim().toLowerCase(); self.apply(); }, 140);
+          clearTimeout(self._qt);
+          self._qt = setTimeout(function () { self.st.q = q.value.trim().toLowerCase(); self.reset(); if (self.st.q) push({ event: 'breed_search', search_term: self.st.q }); }, 140);
         });
         this.onSpecies = function (e) {
-          if (self._self || !self.hasSwitch) return;
-          var d = (e && e.detail) || {}; var v = d.species || d.pet || d.value;
+          if (self._self) return;
+          var v = e && e.detail && (e.detail.species || e.detail.pet || e.detail.value);
           if (v === 'dog' || v === 'cat') self.setSpecies(v, false);
         };
         document.addEventListener('vf:species-change', this.onSpecies);
-        if (this.hasSwitch) {
-          var saved = null;
-          try { saved = localStorage.getItem('vf_pet'); } catch (e) {}
-          this.setSpecies(saved === 'cat' ? 'cat' : 'dog', false);
-        } else {
-          this.apply();
+
+        var list = this.querySelector('[data-list]'), arrows = this.querySelector('[data-arrows]');
+        this.still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (list && arrows) {
+          this._sync = function () {
+            arrows.hidden = !(list.scrollWidth > list.clientWidth + 4);
+            arrows.querySelector('[data-dir="-1"]').disabled = list.scrollLeft < 8;
+            arrows.querySelector('[data-dir="1"]').disabled = list.scrollLeft + list.clientWidth > list.scrollWidth - 8;
+          };
+          arrows.addEventListener('click', function (e) {
+            var b = e.target.closest('[data-dir]'); if (!b) return;
+            list.scrollBy({ left: Number(b.dataset.dir) * list.clientWidth * 0.9, behavior: self.still ? 'auto' : 'smooth' });
+          });
+          list.addEventListener('scroll', function () { clearTimeout(self._st); self._st = setTimeout(self._sync, 60); }, { passive: true });
+          window.addEventListener('resize', this._sync);
+          requestAnimationFrame(this._sync);
         }
+
+        var saved = null;
+        try { saved = new URLSearchParams(location.search).get('pet'); } catch (e) {}
+        if (saved !== 'dog' && saved !== 'cat') { try { saved = localStorage.getItem('vf_pet'); } catch (e) {} }
+        this.st.sp = saved === 'cat' ? 'cat' : 'dog';
+        this.paintSwitch();
+        this.linkAll();
+
+        var done = this.querySelector('[data-req-done]');
+        if (done) { try { done.focus(); } catch (e) {} }
+
+        /* Load the breed list. Rows wait until they are close to the screen. */
+        var go = function () { self.load(); };
+        if (this.isRow && 'IntersectionObserver' in window) {
+          var io = new IntersectionObserver(function (es) { if (es.some(function (x) { return x.isIntersecting; })) { io.disconnect(); go(); } }, { rootMargin: '400px 0px' });
+          io.observe(this);
+        } else { go(); }
       }
-      disconnectedCallback() { document.removeEventListener('vf:species-change', this.onSpecies); }
+      disconnectedCallback() { document.removeEventListener('vf:species-change', this.onSpecies); if (this._sync) window.removeEventListener('resize', this._sync); }
+
+      load() {
+        var self = this, feed = this.dataset.feed, key = 'vf_breeds:' + feed, cached = null;
+        try { cached = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (e) {}
+        if (cached && cached.t > Date.now() - 30 * 60 * 1000 && cached.items) { this.setData(cached.items); return; }
+        var url = function (p) { return feed + (feed.indexOf('?') === -1 ? '?' : '&') + 'page=' + p; };
+        var get = function (p) { return fetch(url(p), { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) { return JSON.parse(t); }); };
+        get(1).then(function (first) {
+          var more = [];
+          for (var p = 2; p <= Math.min(first.pages || 1, 20); p++) more.push(get(p));
+          return Promise.all(more).then(function (rest) {
+            var items = first.items || [];
+            rest.forEach(function (r) { items = items.concat(r.items || []); });
+            try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), items: items })); } catch (e) {}
+            self.setData(items);
+          });
+        }).catch(function () {
+          /* Feed not available: the cards already on the page stay as plain links. */
+          self.setData(null);
+        });
+      }
+
+      setData(items) {
+        if (!items) { this.data = null; return; }
+        var seen = {}, out = [];
+        items.forEach(function (it) {
+          var b = parse(it);
+          if (!b.url || seen[b.url]) return; seen[b.url] = 1;
+          out.push(b);
+          if (b.both) out.push(Object.assign({}, b, { sp: 'cat' }));
+        });
+        this.byDate = out.slice();
+        out.sort(function (a, b) { return a.name.localeCompare(b.name); });
+        this.data = out;
+        this.render(false);
+      }
+
+      paintSwitch() {
+        var sp = this.st.sp;
+        this.querySelectorAll('[data-sp]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.sp === sp ? 'true' : 'false'); });
+      }
+      linkAll() {
+        var all = this.querySelector('[data-all]'), sp = this.st.sp;
+        if (!all) return;
+        try { var u = new URL(all.getAttribute('href'), location.href); u.searchParams.set('pet', sp); all.setAttribute('href', u.pathname + u.search); } catch (e) {}
+      }
 
       setSpecies(sp, byUser) {
-        if (Number(this.dataset[sp === 'cat' ? 'nCat' : 'nDog'] || 0) === 0) sp = sp === 'cat' ? 'dog' : 'cat';
-        this.st.sp = sp; this.st.size = 'all';
-        this.querySelectorAll('[data-sp]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.sp === sp ? 'true' : 'false'); });
+        this.st.sp = sp; this.st.chip = 'all'; this.st.letter = '';
+        this.paintSwitch(); this.linkAll();
         if (byUser) {
           try { localStorage.setItem('vf_pet', sp); } catch (e) {}
           this._self = true;
@@ -507,36 +546,128 @@
           this._self = false;
           push({ event: 'species_toggle', species: sp, list: 'know_your_breed' });
         }
-        this.apply();
+        this.reset();
       }
 
-      apply() {
-        var st = this.st, shown = 0;
-        this.clearPick();
+      reset() { this.st.limit = Number(this.dataset.per) || 24; this.render(false); }
+      clearAll() { this.st.chip = 'all'; this.st.letter = ''; this.st.q = ''; var q = this.querySelector('[data-q]'); if (q) q.value = ''; this.reset(); }
+
+      chipMatch(b, c) {
+        if (c === 'all') return true;
+        if (c.indexOf('size:') === 0) return b.size === c.slice(5);
+        if (c === 'indian') return b.indian;
+        if (c === 'heat') return b.heat >= 4;
+        if (c === 'shed') return b.shed > 0 && b.shed <= 2;
+        return true;
+      }
+
+      render(append) {
+        if (!this.data) return;
+        var self = this, st = this.st;
+        var source = this.isRow ? this.byDate : this.data;
+        var pool = source.filter(function (b) { return b.sp === st.sp; });
+        var narrowing = !!(st.q || st.letter || st.chip !== 'all');
+
+        /* Chips and letters only show when they would find something */
         this.querySelectorAll('[data-chip]').forEach(function (c) {
-          c.hidden = !!c.dataset.for && st.sp !== 'all' && c.dataset.for !== st.sp;
-          c.setAttribute('aria-pressed', c.dataset.chip === st.size && !c.hidden ? 'true' : 'false');
+          var k = c.dataset.chip;
+          c.hidden = k !== 'all' && ((c.dataset.for && c.dataset.for !== st.sp) || !pool.some(function (b) { return self.chipMatch(b, k); }));
+          c.setAttribute('aria-pressed', k === st.chip ? 'true' : 'false');
         });
-        var allChip = this.querySelector('[data-chip="all"]');
-        if (allChip && st.size === 'all') allChip.setAttribute('aria-pressed', 'true');
-        this.querySelectorAll('[data-card]').forEach(function (card) {
-          var d = card.dataset, ok = true;
-          if (st.sp !== 'all' && d.species !== st.sp) ok = false;
-          if (ok && st.size !== 'all' && d.size !== st.size) ok = false;
-          if (ok && st.q && (d.name || '').indexOf(st.q) === -1) ok = false;
-          card.hidden = !ok; if (ok) shown++;
+        var chipsBox = this.querySelector('[data-chips]');
+        if (chipsBox) chipsBox.hidden = !Array.prototype.some.call(chipsBox.querySelectorAll('[data-chip]'), function (c) { return c.dataset.chip !== 'all' && !c.hidden; });
+        var inChip = pool.filter(function (b) { return self.chipMatch(b, st.chip); });
+        if (st.letter && !inChip.some(function (b) { return b.name.charAt(0).toUpperCase() === st.letter; })) { st.letter = ''; narrowing = !!(st.q || st.chip !== 'all'); }
+        var az = this.querySelector('.vf-kb__az');
+        if (az) az.hidden = pool.length < 20;
+        this.querySelectorAll('[data-letter]').forEach(function (l) {
+          var L = l.dataset.letter;
+          l.disabled = !inChip.some(function (b) { return b.name.charAt(0).toUpperCase() === L; });
+          l.setAttribute('aria-pressed', L === st.letter ? 'true' : 'false');
         });
-        var count = this.querySelector('[data-count]');
-        if (count) {
-          var isCat = st.sp === 'cat' || (st.sp === 'all' && Number(this.dataset.nCat) > 0 && Number(this.dataset.nDog) === 0);
-          var tpl = isCat ? this.dataset.countCat : this.dataset.countDog;
-          var txt = (tpl || '[count]').replace('[count]', shown);
-          count.textContent = shown === 1 ? txt.replace(' breeds ', ' breed ') : txt;
+
+        var list = inChip.filter(function (b) {
+          if (st.letter && b.name.charAt(0).toUpperCase() !== st.letter) return false;
+          if (st.q && (b.name + ' ' + b.aka).toLowerCase().indexOf(st.q) === -1) return false;
+          return true;
+        });
+        if (!narrowing && this.featured.length) {
+          var f = this.featured;
+          list = list.slice().sort(function (a, b) {
+            var ia = f.indexOf(a.url), ib = f.indexOf(b.url);
+            return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+          });
         }
-        var empty = this.querySelector('[data-empty-line]');
-        if (empty) { empty.hidden = shown > 0; if (!shown) empty.textContent = (this.dataset.empty || '').replace('[q]', st.q); }
-        var sh = this.querySelector('[data-shuffle]'); if (sh) sh.disabled = shown < 2;
-        if (this._sync) { var l = this.querySelector('[data-list]'); if (l) l.scrollLeft = 0; this._sync(); }
+
+        var ul = this.querySelector('[data-list]');
+        var from = append ? ul.children.length : 0;
+        var html = list.slice(from, st.limit).map(function (b) { return self.card(b); }).join('');
+        if (append) ul.insertAdjacentHTML('beforeend', html); else ul.innerHTML = html;
+        this.clearPick();
+
+        var more = this.querySelector('[data-more-btn]');
+        if (more) {
+          var left = list.length - Math.min(st.limit, list.length);
+          more.hidden = left <= 0;
+          more.textContent = (this.dataset.more || 'Show more').replace('[n]', left);
+        }
+        var sh = this.querySelector('[data-shuffle]'); if (sh) sh.hidden = pool.length < 2;
+
+        var emptyBox = this.querySelector('[data-empty-box]');
+        if (emptyBox) {
+          var none = list.length === 0;
+          emptyBox.hidden = !none;
+          if (none) {
+            var msg = narrowing ? (this.dataset.empty || '') : (st.sp === 'cat' ? this.dataset.emptyCat : this.dataset.emptyDog);
+            this.querySelector('[data-empty-title]').textContent = (msg || '').replace('[q]', st.q || st.letter || '');
+            this.querySelector('[data-clear]').hidden = !narrowing;
+          }
+        }
+        var req = this.querySelector('[data-req]');
+        if (req) {
+          req.classList.toggle('is-hot', list.length === 0);
+          var f2 = req.querySelector('[data-req-breed]');
+          if (f2 && !f2._w) { f2._w = 1; f2.addEventListener('input', function () { f2.dataset.touched = '1'; }); }
+          if (f2 && st.q && list.length === 0 && !f2.dataset.touched) f2.value = st.q;
+        }
+        this.pool = pool;
+        this.paintCount(list.length, narrowing);
+        if (this._sync) { ul.scrollLeft = 0; this._sync(); }
+      }
+
+      paintCount(n, narrowing) {
+        var p = this.querySelector('[data-count]'); if (!p) return;
+        var box = this.querySelector('[data-count-box]'), bar = this.querySelector('[data-progress]');
+        var sp = this.st.sp, total = this.pool ? this.pool.length : 0;
+        var goalTxt = ((sp === 'cat' ? this.dataset.goalCat : this.dataset.goalDog) || '').trim();
+        var goal = parseInt(goalTxt, 10) || 0;
+        var tpl = sp === 'cat' ? this.dataset.countCat : this.dataset.countDog;
+        var txt = (tpl || '[count]').replace('[count]', total).replace(' of [goal]', goal ? ' of ' + goalTxt : '').replace('[goal]', goalTxt);
+        if (total === 1) txt = txt.replace(' breeds ', ' breed ');
+        if (narrowing) txt = n + ' shown · ' + txt;
+        p.textContent = txt;
+        box.hidden = total === 0;
+        if (bar) {
+          bar.hidden = !goal || this.isRow;
+          if (goal) bar.firstElementChild.style.setProperty('--p', Math.min(100, Math.max(1, Math.round(total / goal * 100))) + '%');
+        }
+      }
+
+      card(b) {
+        var d = this.dataset;
+        var sizeIdx = SIZE_KEYS.indexOf(b.size);
+        var mini = function (label, v) { return label && v > 0 ? '<span class="vf-mini"><span class="vf-mini__l">' + esc(label) + '</span><span class="vf-mini__bar" data-v="' + v + '" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="vf-kb__vh">' + v + ' ' + esc(d.outOf) + '</span></span>' : ''; };
+        var meters = mini(d.energy, b.energy) + mini(d.shed, b.shed);
+        return '<li class="vf-kb__card" data-card><a class="vf-kb__link" href="' + esc(b.url) + '">' +
+          '<span class="vf-kb__img">' + (b.img ? '<img src="' + esc(b.img) + '" alt="" loading="lazy" width="600" height="750">' : '<span class="vf-kb__img-empty" aria-hidden="true">' + esc(b.name.charAt(0)) + '</span>') +
+          (b.indian && d.indian ? '<span class="vf-kb__flag">' + esc(d.indian) + '</span>' : '') + '</span>' +
+          '<span class="vf-kb__body"><span class="vf-kb__name">' + esc(b.name) + '</span>' +
+          (d.line === 'true' && b.line ? '<span class="vf-kb__line">' + esc(b.line) + '</span>' : '') +
+          (sizeIdx > -1 && this.sizeLabels[sizeIdx] ? '<span class="vf-kb__size">' + esc(this.sizeLabels[sizeIdx]) + '</span>' : '') +
+          (meters ? '<span class="vf-kb__meters">' + meters + '</span>' : '') +
+          '<span class="vf-kb__foot"><span class="vf-kb__cta">' + esc(d.read) + ' <span aria-hidden="true">→</span></span>' +
+          (d.mins && b.mins ? '<span class="vf-kb__time">' + esc(d.mins.replace('[mins]', b.mins)) + '</span>' : '') +
+          '</span></span></a></li>';
       }
 
       clearPick() {
@@ -544,24 +675,36 @@
         var line = this.querySelector('[data-spot-line]'); if (line) line.hidden = true;
       }
 
-      /* "Sniff a random breed": spotlight one visible card */
+      /* "Sniff a random breed": picks from every breed of this pet, not just the cards on screen */
       shuffle(btn) {
-        var cards = Array.prototype.slice.call(this.querySelectorAll('[data-card]:not([hidden])'));
+        var ul = this.querySelector('[data-list]');
+        var cards = Array.prototype.slice.call(ul.querySelectorAll('[data-card]'));
+        var prev = ul.querySelector('.is-picked');
+        var prevUrl = prev ? prev.querySelector('a').getAttribute('href') : '';
+        if (this.data && this.pool && this.pool.length > 1) {
+          var b, tries = 0;
+          do { b = this.pool[Math.floor(Math.random() * this.pool.length)]; tries++; } while (b.url === prevUrl && tries < 10);
+          var found = cards.filter(function (c) { return c.querySelector('a').getAttribute('href') === b.url; })[0];
+          if (!found) { ul.insertAdjacentHTML('afterbegin', this.card(b)); found = ul.firstElementChild; }
+          this.spotlight(found, Array.prototype.slice.call(ul.querySelectorAll('[data-card]')), btn);
+          return;
+        }
         if (cards.length < 2) return;
-        var prev = this.querySelector('.is-picked');
-        this.clearPick();
         var pick;
         do { pick = cards[Math.floor(Math.random() * cards.length)]; } while (pick === prev);
+        this.spotlight(pick, cards, btn);
+      }
+      spotlight(pick, cards, btn) {
+        this.clearPick();
         cards.forEach(function (c) { if (c !== pick) c.classList.add('is-dim'); });
         pick.classList.add('is-picked');
         btn.classList.toggle('is-spin');
-        var name = pick.querySelector('.vf-kb__name') ? pick.querySelector('.vf-kb__name').textContent.trim() : '';
+        var name = ((pick.querySelector('.vf-kb__name') || {}).textContent || '').trim();
         var line = this.querySelector('[data-spot-line]');
         if (line) { line.textContent = (this.dataset.spot || '[breed]').replace('[breed]', name); line.hidden = false; }
-        var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        var list = this.querySelector('[data-list]');
-        if (list && list.scrollWidth > list.clientWidth + 4) list.scrollTo({ left: pick.offsetLeft - list.offsetLeft - 20, behavior: still ? 'auto' : 'smooth' });
-        else { var r = pick.getBoundingClientRect(); if (r.top < 0 || r.bottom > window.innerHeight) pick.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); }
+        var ul = this.querySelector('[data-list]');
+        if (ul.scrollWidth > ul.clientWidth + 4) ul.scrollTo({ left: pick.offsetLeft - ul.offsetLeft - 20, behavior: this.still ? 'auto' : 'smooth' });
+        else { var r = pick.getBoundingClientRect(); if (r.top < 0 || r.bottom > window.innerHeight) pick.scrollIntoView({ block: 'center', behavior: this.still ? 'auto' : 'smooth' }); }
         push({ event: 'breed_shuffle', breed: name });
       }
     }
@@ -575,22 +718,70 @@
   "tag": "section",
   "class": "vf-know-breed-section",
   "settings": [
-    { "type": "paragraph", "content": "Add one Breed block per breed article (recommended). With no blocks, it lists articles from the blog below automatically." },
+    { "type": "paragraph", "content": "Fills itself from blog posts tagged \"breed\" plus species_dog or species_cat. See the Know your breed guide for all tags." },
+    {
+      "type": "select", "id": "mode", "label": "Section type",
+      "options": [ { "value": "finder", "label": "Breed finder (full page)" }, { "value": "row", "label": "Breed row (home, blog)" } ],
+      "default": "finder"
+    },
+    { "type": "blog", "id": "blog", "label": "Blog with breed posts" },
+    { "type": "text", "id": "breed_tag", "label": "Breed tag", "info": "Every breed post needs this tag.", "default": "breed" },
+    { "type": "header", "content": "Heading" },
     { "type": "text", "id": "eyebrow", "label": "Small line above", "default": "The Breed Files" },
     { "type": "text", "id": "heading", "label": "Heading", "default": "Know your breed" },
+    { "type": "select", "id": "heading_tag", "label": "Heading level", "info": "H1 on its own page, H2 elsewhere.", "options": [ { "value": "h1", "label": "H1" }, { "value": "h2", "label": "H2" } ], "default": "h2" },
     { "type": "text", "id": "intro", "label": "Intro", "default": "Care guides for the dog or cat you actually have. Pick yours." },
-    { "type": "url", "id": "all_link", "label": "See all link", "info": "e.g. your blog's breed tag page or a Know your breed page." },
-    { "type": "text", "id": "all_text", "label": "See all text", "default": "All breed files" },
-    { "type": "header", "content": "Layout" },
-    { "type": "select", "id": "layout", "label": "Layout", "options": [ { "value": "slider", "label": "Swipe row" }, { "value": "grid", "label": "Grid" } ], "default": "slider", "info": "Swipe row suits the home page. Grid suits a full page." },
-    { "type": "select", "id": "columns", "label": "Cards per row (desktop)", "options": [ { "value": "3", "label": "3" }, { "value": "4", "label": "4" }, { "value": "5", "label": "5" } ], "default": "4" },
-    { "type": "select", "id": "scheme", "label": "Colours", "options": [ { "value": "chalk", "label": "Chalk" }, { "value": "white", "label": "White" }, { "value": "plum", "label": "Night Plum" } ], "default": "chalk" },
-    { "type": "header", "content": "Cards" },
-    { "type": "text", "id": "file_word", "label": "File number word", "default": "FILE" },
+    { "type": "url", "id": "all_link", "label": "Explore all link (row)", "info": "Your Know your breed page." },
+    { "type": "text", "id": "all_text", "label": "Explore all text", "default": "Explore all breeds" },
+    { "type": "header", "content": "Dogs and cats" },
+    { "type": "text", "id": "switch_label", "label": "Switch name (hidden)", "default": "Show breeds for" },
+    { "type": "text", "id": "dog_text", "label": "Dogs", "default": "Dogs" },
+    { "type": "text", "id": "cat_text", "label": "Cats", "default": "Cats" },
+    { "type": "text", "id": "dog_goal", "label": "Dog breeds planned", "info": "Shows \"12 of 340\" and a progress line. Empty = hide.", "default": "340" },
+    { "type": "text", "id": "cat_goal", "label": "Cat breeds planned", "default": "100" },
+    { "type": "checkbox", "id": "show_count", "label": "Show count", "default": true },
+    { "type": "text", "id": "count_dog", "label": "Dog count", "info": "Keep [count]. [goal] = planned.", "default": "[count] of [goal] dog breeds on file. More being sniffed out." },
+    { "type": "text", "id": "count_cat", "label": "Cat count", "default": "[count] of [goal] cat breeds on file. More being sniffed out." },
+    { "type": "text", "id": "dogs_empty_text", "label": "No dog posts yet", "default": "Dog files are being sniffed out. First ones land soon." },
+    { "type": "text", "id": "cats_empty_text", "label": "No cat posts yet", "default": "Cat files are being sniffed out. Tell us your cat's breed and we'll start there." },
+    { "type": "header", "content": "Finding a breed (finder)" },
+    { "type": "checkbox", "id": "show_search", "label": "Show search", "default": true },
+    { "type": "text", "id": "search_placeholder", "label": "Search placeholder", "default": "Search a breed…" },
+    { "type": "checkbox", "id": "show_az", "label": "Show A–Z letters", "info": "Appears once a pet has 20+ breeds.", "default": true },
+    { "type": "text", "id": "az_label", "label": "A–Z name (hidden)", "default": "Jump to a letter" },
+    { "type": "checkbox", "id": "show_chips", "label": "Show filter chips", "info": "A chip only appears once a breed post has its tag.", "default": true },
+    { "type": "text", "id": "chips_label", "label": "Chips name (hidden)", "default": "Filter breeds" },
+    { "type": "text", "id": "chip_all", "label": "All", "default": "All" },
+    { "type": "text", "id": "chip_small", "label": "Small (size_small)", "default": "Small" },
+    { "type": "text", "id": "chip_medium", "label": "Medium (size_medium)", "default": "Medium" },
+    { "type": "text", "id": "chip_large", "label": "Large (size_large)", "default": "Large" },
+    { "type": "text", "id": "chip_giant", "label": "Giant (size_giant)", "default": "Giant" },
+    { "type": "text", "id": "chip_short", "label": "Short hair (coat_short)", "default": "Short hair" },
+    { "type": "text", "id": "chip_long", "label": "Long hair (coat_long)", "default": "Long hair" },
+    { "type": "text", "id": "chip_indian", "label": "Indian (indian)", "default": "Indian breeds" },
+    { "type": "text", "id": "chip_heat", "label": "Heat (heat_4, heat_5)", "default": "Handles heat" },
+    { "type": "text", "id": "chip_shed", "label": "Low shed (shedding_1/2)", "default": "Lighter shedding" },
+    { "type": "range", "id": "per_page", "label": "Cards before Show more", "min": 8, "max": 48, "step": 4, "default": 24 },
+    { "type": "text", "id": "more_text", "label": "Show more button", "info": "[n] = breeds left.", "default": "Show more breeds ([n] left)" },
+    { "type": "text", "id": "empty_text", "label": "Nothing found", "info": "[q] = what they searched.", "default": "No file on \"[q]\" yet. Tell us below and we'll write it." },
+    { "type": "text", "id": "clear_text", "label": "Clear filters button", "default": "Show all breeds" },
+    { "type": "header", "content": "Breed request (finder)" },
+    { "type": "checkbox", "id": "show_request", "label": "Show request form", "info": "Requests arrive in your store email, Topic: breed-request.", "default": true },
+    { "type": "text", "id": "req_title", "label": "Heading", "default": "Breed not on file yet?" },
+    { "type": "text", "id": "req_line", "label": "Line", "default": "Tell us. The most-asked breeds get written first." },
+    { "type": "text", "id": "req_breed_label", "label": "Breed field", "default": "Your pet's breed" },
+    { "type": "text", "id": "req_email_label", "label": "Email field", "default": "Email, so we can tell you" },
+    { "type": "text", "id": "req_send", "label": "Button", "default": "Request it" },
+    { "type": "text", "id": "req_done", "label": "Sent message", "default": "Got it. It's on the content team's list." },
+    { "type": "header", "content": "Row (home, blog)" },
+    { "type": "range", "id": "row_count", "label": "Breeds in the row", "min": 4, "max": 16, "step": 1, "default": 8 },
     { "type": "text", "id": "prev_label", "label": "Back arrow (hidden)", "default": "Previous breeds" },
     { "type": "text", "id": "next_label", "label": "Next arrow (hidden)", "default": "More breeds" },
-    { "type": "checkbox", "id": "show_known", "label": "Show quirky line", "default": true },
-    { "type": "checkbox", "id": "show_meters", "label": "Show energy and shedding", "default": true },
+    { "type": "header", "content": "Cards" },
+    { "type": "select", "id": "columns", "label": "Cards per row (desktop)", "options": [ { "value": "3", "label": "3" }, { "value": "4", "label": "4" }, { "value": "5", "label": "5" } ], "default": "4" },
+    { "type": "select", "id": "scheme", "label": "Colours", "options": [ { "value": "chalk", "label": "Chalk" }, { "value": "white", "label": "White" }, { "value": "plum", "label": "Night Plum" } ], "default": "chalk" },
+    { "type": "checkbox", "id": "show_line", "label": "Show quirky line", "info": "Metafield vettofit.breed_line, else the post's excerpt.", "default": true },
+    { "type": "checkbox", "id": "show_meters", "label": "Show energy and shedding", "info": "From tags energy_1–5 and shedding_1–5.", "default": true },
     { "type": "text", "id": "energy_label", "label": "Energy label", "default": "Energy" },
     { "type": "text", "id": "shed_label", "label": "Shedding label", "default": "Shedding" },
     { "type": "text", "id": "out_of", "label": "Meter (hidden)", "default": "out of 5" },
@@ -598,78 +789,27 @@
     { "type": "text", "id": "read_text", "label": "Card link", "default": "Read the file" },
     { "type": "checkbox", "id": "show_time", "label": "Show reading time", "default": true },
     { "type": "text", "id": "mins_text", "label": "Reading time", "default": "[mins] min read" },
-    { "type": "header", "content": "Controls" },
-    { "type": "text", "id": "switch_label", "label": "Switch name (hidden)", "default": "Show breeds for" },
-    { "type": "text", "id": "dog_text", "label": "Dogs", "info": "Switch shows only when you have both dog and cat breeds.", "default": "Dogs" },
-    { "type": "text", "id": "cat_text", "label": "Cats", "default": "Cats" },
-    { "type": "checkbox", "id": "show_sizes", "label": "Show size chips", "info": "Only sizes you've used appear.", "default": true },
-    { "type": "text", "id": "chips_label", "label": "Chips name (hidden)", "default": "Filter by size" },
-    { "type": "text", "id": "chip_all", "label": "All chip", "default": "All" },
-    { "type": "text", "id": "chip_small", "label": "Small", "default": "Small" },
-    { "type": "text", "id": "chip_medium", "label": "Medium", "default": "Medium" },
-    { "type": "text", "id": "chip_large", "label": "Large", "default": "Large" },
-    { "type": "text", "id": "chip_giant", "label": "Giant", "default": "Giant" },
-    { "type": "text", "id": "chip_short", "label": "Short hair (cats)", "default": "Short hair" },
-    { "type": "text", "id": "chip_long", "label": "Long hair (cats)", "default": "Long hair" },
-    { "type": "checkbox", "id": "show_search", "label": "Show breed search", "default": false },
-    { "type": "text", "id": "search_placeholder", "label": "Search placeholder", "default": "Search a breed…" },
-    { "type": "checkbox", "id": "show_shuffle", "label": "Show random breed button", "default": true },
-    { "type": "text", "id": "shuffle_text", "label": "Random button", "default": "Sniff a random breed" },
-    { "type": "text", "id": "spot_text", "label": "Random result", "info": "[breed] becomes the name.", "default": "Today's sniff: the [breed]." },
-    { "type": "checkbox", "id": "show_count", "label": "Show count", "default": true },
-    { "type": "text", "id": "count_dog", "label": "Dog count", "info": "Keep [count].", "default": "[count] dog breeds on file. More being sniffed out." },
-    { "type": "text", "id": "count_cat", "label": "Cat count", "default": "[count] cat breeds on file. More being sniffed out." },
-    { "type": "text", "id": "empty_text", "label": "Nothing found", "info": "[q] becomes the search.", "default": "No file on \"[q]\" yet. We're sniffing it out." },
-    { "type": "header", "content": "Automatic mode (no blocks)" },
-    { "type": "blog", "id": "blog", "label": "Blog" },
-    { "type": "text", "id": "auto_tag", "label": "Only articles tagged", "info": "e.g. breed. Leave empty for all articles." },
-    { "type": "checkbox", "id": "show_excerpt", "label": "Show article excerpt", "default": true },
-    { "type": "range", "id": "auto_count", "label": "Articles to show", "min": 2, "max": 24, "step": 1, "default": 12 },
+    { "type": "header", "content": "Random breed button" },
+    { "type": "checkbox", "id": "show_shuffle", "label": "Show button", "default": true },
+    { "type": "text", "id": "shuffle_text", "label": "Button", "default": "Sniff a random breed" },
+    { "type": "text", "id": "spot_text", "label": "Result", "info": "[breed] = the name.", "default": "Today's sniff: the [breed]." },
     { "type": "header", "content": "Spacing" },
     { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 48, "unit": "px" },
     { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 56, "unit": "px" }
   ],
   "blocks": [
     {
-      "type": "breed",
-      "name": "Breed",
+      "type": "featured",
+      "name": "Start-here breed",
+      "limit": 16,
       "settings": [
-        { "type": "article", "id": "article", "label": "Breed article" },
-        { "type": "text", "id": "breed_name", "label": "Breed name", "info": "Short name on the card, e.g. Labrador. Empty = article title." },
-        { "type": "text", "id": "also_known_as", "label": "Also known as", "info": "Only used by search, e.g. Lab, Alsatian, desi dog." },
-        { "type": "text", "id": "known_for", "label": "Quirky line", "info": "One line, no exclamation marks.", "default": "Professional food detective." },
-        { "type": "image_picker", "id": "photo", "label": "Card photo", "info": "Empty = the article's image. Real pet, warm-neutral backdrop." },
-        { "type": "select", "id": "species", "label": "Species", "options": [ { "value": "dog", "label": "Dog" }, { "value": "cat", "label": "Cat" } ], "default": "dog" },
-        {
-          "type": "select", "id": "size", "label": "Size or coat",
-          "options": [
-            { "value": "none", "label": "Don't show" },
-            { "value": "small", "label": "Small (dog)" },
-            { "value": "medium", "label": "Medium (dog)" },
-            { "value": "large", "label": "Large (dog)" },
-            { "value": "giant", "label": "Giant (dog)" },
-            { "value": "short-hair", "label": "Short hair (cat)" },
-            { "value": "long-hair", "label": "Long hair (cat)" }
-          ],
-          "default": "none"
-        },
-        { "type": "checkbox", "id": "indian", "label": "Indian breed", "default": false },
-        { "type": "range", "id": "energy", "label": "Energy (0 = hide)", "min": 0, "max": 5, "step": 1, "default": 0 },
-        { "type": "range", "id": "shedding", "label": "Shedding (0 = hide)", "min": 0, "max": 5, "step": 1, "default": 0 },
-        { "type": "url", "id": "link", "label": "Different link", "info": "Optional. Empty = the article." }
+        { "type": "paragraph", "content": "Optional. Shows this breed first (before A–Z) until a visitor filters or searches." },
+        { "type": "article", "id": "article", "label": "Breed post" }
       ]
     }
   ],
   "presets": [
-    {
-      "name": "Vettofit know your breed",
-      "blocks": [
-        { "type": "breed", "settings": { "breed_name": "Indie", "known_for": "India's most common, and most overlooked.", "indian": true, "size": "medium" } },
-        { "type": "breed", "settings": { "breed_name": "Labrador", "known_for": "Professional food detective.", "size": "large" } },
-        { "type": "breed", "settings": { "breed_name": "Beagle", "known_for": "Follows their nose. Ignores your voice.", "size": "small" } },
-        { "type": "breed", "settings": { "breed_name": "German Shepherd", "known_for": "Your shadow, with opinions.", "size": "large" } }
-      ]
-    }
+    { "name": "Vettofit know your breed", "settings": { "mode": "row" } }
   ]
 }
 {% endschema %}

@@ -3,65 +3,10 @@
     "main": {
       "type": "vf-know-your-breed",
       "settings": {
-        "layout": "grid",
-        "columns": "4",
-        "show_search": true,
+        "mode": "finder",
+        "heading_tag": "h1",
         "space_top": 40
-      },
-      "blocks": {
-        "breed_1": {
-          "type": "breed",
-          "settings": {}
-        },
-        "breed_2": {
-          "type": "breed",
-          "settings": {}
-        },
-        "breed_3": {
-          "type": "breed",
-          "settings": {}
-        },
-        "breed_4": {
-          "type": "breed",
-          "settings": {}
-        },
-        "breed_5": {
-          "type": "breed",
-          "settings": {}
-        },
-        "breed_6": {
-          "type": "breed",
-          "settings": {}
-        },
-        "breed_7": {
-          "type": "breed",
-          "settings": {}
-        },
-        "breed_8": {
-          "type": "breed",
-          "settings": {}
-        },
-        "breed_9": {
-          "type": "breed",
-          "settings": {}
-        },
-        "breed_10": {
-          "type": "breed",
-          "settings": {}
-        }
-      },
-      "block_order": [
-        "breed_1",
-        "breed_2",
-        "breed_3",
-        "breed_4",
-        "breed_5",
-        "breed_6",
-        "breed_7",
-        "breed_8",
-        "breed_9",
-        "breed_10"
-      ]
+      }
     },
     "sunday_sniff": {
       "type": "vf-newsletter",

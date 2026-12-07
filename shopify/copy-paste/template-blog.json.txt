@@ -93,10 +93,17 @@
             "series": "two-minute-rituals",
             "after_row": 2
           }
+        },
+        "breed_files": {
+          "type": "breeds",
+          "settings": {
+            "after_row": 1
+          }
         }
       },
       "block_order": [
         "maths",
+        "breed_files",
         "spotlight"
       ],
       "settings": {}

@@ -1,0 +1,70 @@
+{
+  "sections": {
+    "main": {
+      "type": "vf-breed-file",
+      "blocks": {
+        "passport": {
+          "type": "passport",
+          "settings": {}
+        },
+        "traits": {
+          "type": "traits",
+          "settings": {}
+        },
+        "short": {
+          "type": "short",
+          "settings": {}
+        },
+        "myth": {
+          "type": "myth",
+          "settings": {}
+        },
+        "care": {
+          "type": "care",
+          "settings": {}
+        },
+        "health": {
+          "type": "health",
+          "settings": {}
+        },
+        "needs": {
+          "type": "needs",
+          "settings": {}
+        },
+        "pets": {
+          "type": "pets",
+          "settings": {}
+        },
+        "adopt": {
+          "type": "adopt",
+          "settings": {}
+        },
+        "similar": {
+          "type": "similar",
+          "settings": {}
+        }
+      },
+      "block_order": [
+        "passport",
+        "traits",
+        "short",
+        "myth",
+        "care",
+        "health",
+        "needs",
+        "pets",
+        "adopt",
+        "similar"
+      ],
+      "settings": {}
+    },
+    "sunday_sniff": {
+      "type": "vf-newsletter",
+      "settings": {}
+    }
+  },
+  "order": [
+    "main",
+    "sunday_sniff"
+  ]
+}

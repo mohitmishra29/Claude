@@ -1,0 +1,65 @@
+{
+  "sections": {
+    "main": {
+      "type": "vf-breed-index",
+      "blocks": {
+        "indie_dog": {
+          "type": "special",
+          "settings": {
+            "species": "dog",
+            "label": "Start here",
+            "title": "The Indie",
+            "line": "India's most common, and most overlooked."
+          }
+        },
+        "mix_dog": {
+          "type": "special",
+          "settings": {
+            "species": "dog",
+            "label": "Most common of all",
+            "title": "Gloriously unknown mix",
+            "line": "A little of everything. Care guide included."
+          }
+        },
+        "indie_cat": {
+          "type": "special",
+          "settings": {
+            "species": "cat",
+            "label": "Start here",
+            "title": "The Indian domestic cat",
+            "line": "India's most common, and most overlooked."
+          }
+        },
+        "mix_cat": {
+          "type": "special",
+          "settings": {
+            "species": "cat",
+            "label": "Most common of all",
+            "title": "Gloriously unknown mix",
+            "line": "A little of everything. Care guide included."
+          }
+        },
+        "request": {
+          "type": "request",
+          "settings": {}
+        }
+      },
+      "block_order": [
+        "indie_dog",
+        "mix_dog",
+        "indie_cat",
+        "mix_cat",
+        "request"
+      ],
+      "settings": {}
+    },
+    "sunday_sniff": {
+      "type": "vf-newsletter",
+      "settings": {}
+    }
+  },
+  "order": [
+    "main",
+    "sunday_sniff"
+  ]
+}

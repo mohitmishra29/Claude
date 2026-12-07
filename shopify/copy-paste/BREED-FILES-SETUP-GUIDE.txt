@@ -1,0 +1,294 @@
+=====================================================================
+  KNOW YOUR BREED (THE BREED FILES) — SETUP GUIDE
+  Vettofit · The Sniff Test
+=====================================================================
+
+WHAT YOU ARE BUILDING
+---------------------
+1. One index page:   vettofit.com/pages/breeds
+   "Know your breed" with a Dogs / Cats switch, breed search, filter chips
+   (Small, Medium, Large, Giant, Indian breeds, Handles heat, Lighter
+   shedding), special cards (The Indie, Gloriously unknown mix) and a
+   "Request a breed" card.
+
+2. One "passport" page per breed:   vettofit.com/pages/breeds/labrador
+   Every breed page is filled in automatically from a simple form.
+   No new code is ever needed to add a breed.
+
+   Each breed page has these chapters (you can drag, hide or rename each
+   one in the theme editor):
+     1. Passport          photo, name, also known as, species, origin,
+                          size, lifespan, "Reviewed by Dr. ..."
+     2. Trait meters      Energy (Zoomies per day), Shedding (Fur-on-sofa
+                          level), Grooming (Brush dates per week), Heat
+                          tolerance (Copes with hot summers), Vocal
+                          (Opinions per hour), Home alone (Patience while
+                          you're out). The note "Typical tendencies, not
+                          promises. Every dog is an individual." is always
+                          shown (brand rule).
+     3. The short version 3 points
+     4. Myth card         tap "Sniff it out" to see the verdict
+     5. Daily care        + "Local tip · India" box
+     6. Health            watch-outs + "When to call a vet" box
+                          (SAFETY SWITCH: hidden on the live site until a
+                          vet's name is in "Reviewed by")
+     7. Common needs      "Labradors often need: Skin & coat · Joints",
+                          articles tagged for this breed, and at most one
+                          "From Vettofit" product card
+     8. Real Labradors    pet stories of this breed (consent ticked only)
+     9. Thinking of adopting?  off by default (brand lead decides)
+    10. Keep sniffing     4 similar breeds
+
+3. A "The Breed Files" row of 4 breed cards on the blog home page,
+   after the Pet-Parent Maths strip. It follows the Dog / Cat switch.
+
+FILES YOU WILL USE (all in the copy-paste folder)
+-------------------------------------------------
+   vf-breed-index.txt                      → sections/vf-breed-index.liquid
+   vf-breed-file.txt                       → sections/vf-breed-file.liquid
+   vf-article-grid.txt                     → sections/vf-article-grid.liquid
+                                             (UPDATED: replace the old one)
+   template-page-breeds.json.txt           → templates/page.breeds.json
+   template-metaobject-vf_breed.json.txt   → templates/metaobject/vf_breed.json
+   template-blog.json.txt                  → templates/blog.json (UPDATED)
+
+Tip: always duplicate your live theme first (Online Store → Themes → ⋯ →
+Duplicate) and work on the copy. Publish when you are happy.
+
+
+=====================================================================
+STEP 1 — CREATE THE "BREED" CONTENT TYPE (do this once)
+=====================================================================
+Shopify admin → Content → Metaobjects → Add definition
+
+   Name:   Breed
+   Type:   vf_breed        ← click the small edit pencil under the name
+                             and make sure it says exactly vf_breed
+
+Now click "Add field" for each row below. The KEY must match exactly
+(Shopify fills the key from the name; check it and fix it if needed).
+
+ Field name          Key              Type                      Settings
+ ------------------- ---------------- ------------------------- -------------------------------
+ Name                name             Single line text          Tick "Use as display name"
+ Plural name         plural_name      Single line text          Optional. e.g. Siamese,
+                                                                Indies. Empty = name + "s"
+ Also known as       also_known_as    Single line text
+ Species             species          Single line text          Validation → Regular
+                                                                expression:  ^(Dog|Cat)$
+ Size or coat        size             Single line text          Regular expression:
+                     ^(Small|Medium|Large|Giant|Short hair|Long hair)$
+                                                                (dogs: Small/Medium/Large/
+                                                                Giant; cats: Short hair/
+                                                                Long hair)
+ Origin              origin           Single line text
+ Typical lifespan    lifespan         Single line text          e.g. 10–12 years
+ Indian breed        indian           True or false
+ Known for           known_for        Single line text          Optional quirky one-liner,
+                                                                e.g. "Professional food
+                                                                detective."
+ Photos              photos           File → "List of files"    Accept: Images only.
+                                                                First photo = main photo.
+ Energy              energy           Integer                   Min 1, Max 5
+ Shedding            shedding         Integer                   Min 1, Max 5
+ Grooming            grooming         Integer                   Min 1, Max 5
+ Heat tolerance      heat_tolerance   Integer                   Min 1, Max 5
+ Vocal               vocal            Integer                   Min 1, Max 5
+ Home alone          home_alone       Integer                   Min 1, Max 5
+ The short version   short_version    Single line text →        3 points
+                                      "List of values"
+ Myth                myth             Metaobject → Myth         (your vf_myth entries)
+ Daily care          daily_care       Rich text
+ Local tips          local_tips       Multi-line text           One tip per line
+ Health watch-outs   health           Rich text                 Vet-reviewed only
+ When to call a vet  vet_box          Multi-line text           One warning sign per line.
+                                                                (Empty = a safe default
+                                                                text from the theme editor)
+ Common needs        needs            Single line text →        e.g. Skin & coat, Joints,
+                                      "List of values"          Digestion
+ Product             product          Product                   One product only
+ Reviewed by         reviewed_by      Single line text          Real vet's name + degree
+ Reviewed on         reviewed_on      Date
+ Next review         next_review      Date
+
+Fields you may skip: plural_name, also_known_as, known_for, myth,
+local_tips, needs, product. The page simply hides what is empty.
+
+Then, on the same definition page, under "Options" / "Access":
+   - Storefronts: turn ON "Active-draft status" (so you can save drafts)
+   - Web pages:   turn ON
+         URL handle:  breeds
+         (Shopify shows the address as /pages/breeds/[entry])
+   - Click Save.
+
+
+=====================================================================
+STEP 2 — PASTE THE CODE FILES
+=====================================================================
+Online Store → Themes → (your copy) → ⋯ → Edit code
+
+A) Sections folder → "Add a new section" → name it  vf-breed-index
+   → delete everything inside → paste ALL of vf-breed-index.txt → Save.
+
+B) Sections folder → "Add a new section" → name it  vf-breed-file
+   → delete everything → paste ALL of vf-breed-file.txt → Save.
+
+C) Sections folder → open vf-article-grid.liquid → select all → delete →
+   paste ALL of vf-article-grid.txt → Save.
+
+D) Templates folder → "Add a new template"
+      Template type: page    ·  Name: breeds   ·  JSON
+   → delete everything → paste template-page-breeds.json.txt → Save.
+
+E) Templates folder → "Add a new template"
+      Template type: metaobject  →  choose  Breed   ·  JSON
+      (this option appears only after STEP 1 with Web pages turned on)
+   → it creates  metaobject/vf_breed.json
+   → delete everything → paste template-metaobject-vf_breed.json.txt → Save.
+
+   If "metaobject" is not in the list: open the theme editor (Customize),
+   use the top page dropdown → Metaobjects → Breed → "Create template",
+   then come back to Edit code, open the new file and paste.
+
+F) Templates folder → open blog.json → select all → delete → paste
+   template-blog.json.txt → Save.
+   (Only if you have NOT customised the blog page in the editor since last
+   time. If you have, skip F and instead open the blog in Customize →
+   "Vettofit article grid" → Add block → "Breed Files row".)
+
+
+=====================================================================
+STEP 3 — CREATE THE INDEX PAGE
+=====================================================================
+Online Store → Pages → Add page
+   Title:    Know your breed
+   Content:  leave empty
+   Right side → Theme template:  breeds
+   Bottom → "Edit website SEO" → URL handle:  breeds
+   Save.
+
+Your page is now at  vettofit.com/pages/breeds
+
+Old page redirect (so Google and old links still work):
+   1. Online Store → Pages → open the old "Dog Breeds" page → set
+      Visibility to Hidden (or delete it). A redirect does not work while
+      the old page is still live.
+   2. Online Store → Navigation → View URL redirects → Create URL redirect
+         Redirect from:  /pages/Dog-Breeds
+         Redirect to:    /pages/breeds
+   3. Navigation → Main menu: remove "Know your Dog → Dog Breeds" and the
+      duplicate links; add one item  "Breed Files"  →  /pages/breeds
+
+
+=====================================================================
+STEP 4 — ADD YOUR FIRST BREED
+=====================================================================
+Content → Metaobjects → Breed → Add entry
+
+Example (Labrador):
+   Name ............... Labrador Retriever
+   Also known as ...... Lab
+   Species ............ Dog
+   Size or coat ....... Large
+   Origin ............. Canada / UK
+   Typical lifespan ... 10–12 years
+   Indian breed ....... off
+   Known for .......... Professional food detective. Will swim in any puddle.
+   Photos ............. 2–4 real photos, same warm-neutral backdrop for
+                        every breed (no rainbow backgrounds)
+   Energy 5 · Shedding 4 · Grooming 2 · Heat tolerance 2 · Vocal 2 ·
+   Home alone 2
+   The short version .. Two proper walks a day, plus a sniff-heavy one
+                        Weekly brush; daily in shedding season
+                        Measure food. Labs will tell you they're starving.
+                        They're not.
+   Local tips ......... Walk before 8am and after 7pm in Indian summers.
+                        Hot pavements burn paws.
+   Common needs ....... Skin & coat
+                        Joints
+                        Weight
+   Reviewed by ........ (leave EMPTY until a real vet has checked it)
+
+Handle (bottom of the entry, or the "⋯" menu): change it to a short one,
+e.g.  labrador   → the page becomes  /pages/breeds/labrador
+
+Status: Active → Save.  Click "View" to see the page.
+
+START WITH: Indie (Indian pariah dog), Indian domestic cat, and the 9
+current dog breeds. Then Persian, Siamese, Maine Coon, British Shorthair,
+Bengal.
+
+What appears when:
+   - Health watch-outs and "Reviewed by Dr. ..." appear ONLY after you fill
+     in "Reviewed by". Before that the page says "Written by the Vettofit
+     team". In the theme editor you still see it, with a yellow note.
+   - Myth card appears only if the picked Myth has "Vet checked" ticked.
+   - Any empty chapter is hidden. Yellow notes "(Only you see this note.)"
+     appear only inside the theme editor, never to customers.
+
+
+=====================================================================
+STEP 5 — CONNECT ARTICLES, NEEDS AND PET STORIES
+=====================================================================
+ARTICLES ON A BREED PAGE
+   Open any blog post → Tags → add   breed_  + the breed's handle
+      Labrador page (handle labrador)   →  breed_labrador
+      Indie page (handle indie)         →  breed_indie
+   Up to 4 tagged articles show under "From The Sniff Test".
+
+COMMON NEEDS CHIPS
+   Each need you type becomes a link to blog posts with a matching tag:
+      Skin & coat   →  need_skin-coat
+      Joints        →  need_joints
+      Digestion     →  need_digestion
+   (spaces and "&" become "-"). To point a chip at a different tag, type
+   it as   Label | tag   e.g.   Skin & coat | need_skin-coat
+
+REAL PETS (pet stories of this breed)
+   Content → Metaobjects → Pet story (vf_pet_story) → definition →
+   Add field:
+      Name: Breed    Key: breed    Type: Metaobject → Breed
+   Then on each story pick the breed. Only stories with
+   "Consent confirmed" ticked are shown.
+
+PRODUCT CARD
+   Pick one product in the breed's "Product" field. It shows as a single
+   "From Vettofit" card, below the articles (never more than one).
+
+
+=====================================================================
+STEP 6 — THE THEME EDITOR (Customize)
+=====================================================================
+Index page:  Customize → top dropdown → Pages → breeds
+   - Change title, intro, chip names, count text
+   - Special cards (blocks): The Indie, Gloriously unknown mix (dogs and
+     cats versions). Add a photo and a Link to each (e.g. the Indie's
+     breed page or the Indie skin and coat article).
+   - "Request a breed" card: requests arrive in your store email with
+     "Topic: breed-request".
+
+Breed pages:  Customize → top dropdown → Metaobjects → Breed
+   - Pick which breed to preview at the top.
+   - Every chapter is a block: drag to reorder, eye icon to hide, click to
+     rename headings and playful meter sub-labels.
+   - "Thinking of adopting?" is OFF by default. Brand lead decides; turn on
+     "Show" and add a link.
+   - [breed] in a heading becomes the breed name; [breeds] the plural.
+
+Blog home:  Customize → Blogs → "Vettofit article grid" → "Breed Files
+   row" block: heading, link text, which pets to show before a visitor picks
+   Dogs or Cats, 4 or 8 breeds, which row it appears after.
+
+
+=====================================================================
+BRAND RULES BUILT IN (nothing to do, just don't undo them)
+=====================================================================
+   - Care guides for the pet you HAVE, never "find the perfect breed".
+   - One warm-neutral photo backdrop (#ECE6DA behind photos).
+   - Active chips are Carbon text on teal.
+   - Health chapter: plain words, no jokes, left-aligned, vet box always on.
+   - Trait meters are bars (not dots) so they never look like the
+     evidence sniff-o-meter.
+   - No stamps or badges. The passport code strip at the bottom of the
+     passport card is decoration only (screen readers skip it).
+   - Indian breeds show first in the blog row.

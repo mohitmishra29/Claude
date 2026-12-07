@@ -141,6 +141,7 @@
   data-follow="{% if ss.show_species and ss.follow_saved and is_home %}true{% else %}false{% endif %}"
   data-listen="{% if ss.show_species and is_search == false %}true{% else %}false{% endif %}"
   data-search="{{ is_search }}"
+  data-empty-text="{{ ss.filter_empty | escape }}"
   data-dedupe="{% if is_home and current_page == 1 %}true{% else %}false{% endif %}"
 >
   <div class="vf-ag__inner" data-swap>
@@ -253,6 +254,7 @@
     <div class="vf-ag__scrim" data-sheet-close hidden></div>
     {%- endunless -%}
 
+    <p class="vf-ag__flash" data-flash role="status" hidden></p>
     <div class="vf-ag__results" data-results>
       {%- comment -%} ===================== SEARCH RESULTS ===================== {%- endcomment -%}
       {%- if is_search -%}
@@ -859,6 +861,8 @@
   {{ s }} summary.vf-btn::-webkit-details-marker { display: none; }
   {{ s }} .vf-btn--ghost { background: transparent; color: var(--g-fg); }
   {{ s }} .vf-ag__none { margin-top: 12px; font-size: 15px; }
+  {{ s }} .vf-ag__flash { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: var(--g-card); border-left: 3px solid var(--g-signal); font-size: 14px; font-weight: 600; }
+  {{ s }} .vf-ag__flash[hidden] { display: none; }
   {{ s }} .vf-ag__none[hidden] { display: none; }
   {{ s }} .vf-ag__none a, {{ s }} .vf-ag__empty-link { color: var(--g-fg); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
   {{ s }} .vf-ag__empty { display: grid; justify-items: start; gap: 14px; padding: 28px 20px; border-radius: 20px; background: var(--g-card); }
@@ -947,10 +951,10 @@
           var a = e.target.closest('a[data-nav]');
           if (a && !(e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0)) {
             e.preventDefault();
-            if (a.dataset.sp) self.remember(a.dataset.sp);
             if (a.dataset.key && a.dataset.key.indexOf('se-') === 0) push({ event: 'series_filter', series: a.dataset.key.slice(3) });
             self.closeSheet(true);
-            self.load(a.href, 'push', { focusKey: a.dataset.key });
+            var sp = a.dataset.sp;
+            self.load(a.href, 'push', { focusKey: a.dataset.key, needResults: true, onDone: sp ? function () { self.remember(sp); } : null });
             return;
           }
           var more = e.target.closest('[data-more]');
@@ -977,14 +981,14 @@
           if (self._self || self.dataset.listen !== 'true') return;
           var d = (e && e.detail) || {};
           var sp = d.species || d.pet || d.value;
-          if ((sp === 'dog' || sp === 'cat' || sp === 'all') && sp !== self.dataset.species) self.load(self.urlFor(sp), 'push', { needResults: true });
+          if ((sp === 'dog' || sp === 'cat' || sp === 'all') && sp !== self.dataset.species) self.load(self.urlFor(sp), 'none', { needResults: true, quiet: true });
         };
         document.addEventListener('vf:species-change', this.onSpecies);
         if (this.dataset.follow === 'true') {
           var s = null;
           try { s = localStorage.getItem('vf_pet'); } catch (e) {}
           /* Opens on the saved choice only when there are articles for it; otherwise stays on both. */
-          if (s === 'dog' || s === 'cat') this.load(this.urlFor(s), 'replace', { needResults: true, quiet: true });
+          if (s === 'dog' || s === 'cat') this.load(this.urlFor(s), 'none', { needResults: true, quiet: true });
         }
 
         this.onSlot = function () { self.layout(); };
@@ -1038,7 +1042,10 @@
           if (token !== self._t) return;
           var fresh = doc.querySelector('vf-article-grid');
           if (!fresh) throw new Error('no section');
-          if (opts.needResults && !fresh.querySelector('[data-card]')) { self.classList.remove('is-loading'); return; }
+          /* Only accept the view if Shopify really filtered by these tags and found articles. */
+          var want = self.tagsOf(url);
+          var ok = (fresh.dataset.series || '') === want.series && (fresh.dataset.species || 'all') === want.species;
+          if (opts.needResults && (!ok || !fresh.querySelector('[data-card]'))) { throw new Error('empty'); }
           document.dispatchEvent(new CustomEvent('vf:article-grid:before-render'));
           var focusKey = opts.focusKey;
           var swap = self.querySelector('[data-swap]');
@@ -1051,6 +1058,7 @@
           if (mode === 'push') history.pushState({ vfBlog: self.dataset.section }, '', clean.pathname + clean.search);
           else if (mode === 'replace') history.replaceState({ vfBlog: self.dataset.section }, '', clean.pathname + clean.search);
           self.after();
+          if (opts.onDone) opts.onDone();
           document.dispatchEvent(new CustomEvent('vf:article-grid:ready'));
           if (focusKey) {
             var el = self.querySelector('[data-key="' + focusKey + '"]');
@@ -1064,8 +1072,33 @@
         }).catch(function () {
           if (token !== self._t) return;
           self.classList.remove('is-loading');
-          if (!opts.quiet && !opts.needResults) window.location.href = url;
+          if (opts.quiet) return;
+          if (opts.needResults) { self.flash(); return; }
+          window.location.href = url;
         });
+      }
+
+      /* Which series / species tags a blog address asks for */
+      tagsOf(url) {
+        var out = { series: '', species: 'all' };
+        var m = new URL(url, window.location.origin).pathname.match(/\/tagged\/([^/?#]+)/);
+        if (!m) return out;
+        decodeURIComponent(m[1]).toLowerCase().split('+').forEach(function (t) {
+          if (t.indexOf('series_') === 0) out.series = t;
+          else if (t === 'species_dog') out.species = 'dog';
+          else if (t === 'species_cat') out.species = 'cat';
+        });
+        return out;
+      }
+
+      /* Nothing tagged for that filter yet: stay put and say so. */
+      flash() {
+        var el = this.querySelector('[data-flash]');
+        if (!el) return;
+        el.hidden = false;
+        el.textContent = this.dataset.emptyText || 'Nothing tagged for that yet.';
+        clearTimeout(this._fl);
+        this._fl = setTimeout(function () { el.hidden = true; }, 4000);
       }
 
       loadMore(btn) {
@@ -1236,6 +1269,7 @@
     { "type": "text", "id": "cat_text", "label": "Cats", "default": "Cats" },
     { "type": "text", "id": "species_empty", "label": "Nothing for this species", "default": "Nothing for this one on this page yet." },
     { "type": "text", "id": "species_empty_link", "label": "Show both link", "default": "Show both" },
+    { "type": "text", "id": "filter_empty", "label": "Filter with no articles yet", "default": "Nothing tagged for that yet. Our vet's on it." },
     { "type": "header", "content": "Series chips" },
     { "type": "checkbox", "id": "show_series_chips", "label": "Show series chips", "default": true },
     { "type": "textarea", "id": "series_list", "label": "Series (one per line)", "info": "Each links to tag series_[name-with-dashes], e.g. series_sniffed-out.", "default": "Sniffed Out\nRead the Label\nIs This Normal?\nTwo-Minute Rituals\nThe Vet Will See You Now\nPet-Parent Maths\nKitchen Table Stories" },

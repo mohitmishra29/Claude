@@ -59,6 +59,8 @@
   data-section="{{ section.id }}"
   data-blog-url="{{ blog_url }}"
   data-follow="{{ ss.follow_switch }}"
+  data-empty="{{ ss.empty_text | escape }}"
+  data-vet-label="{{ ss.vet_label | escape }}"
 >
   <div class="vf-bp__inner">
     <div class="vf-bp__head">
@@ -91,6 +93,7 @@
               data-chip
               data-tag="{{ tag | escape }}"
               data-label="{{ bs.label | escape }}"
+              data-vet="{{ bs.vet_line | escape }}"
               {% if bs.photo_cat != blank and bs.photo != blank %}data-photo-dog="{{ bs.photo | image_url: width: 480 }}" data-photo-cat="{{ bs.photo_cat | image_url: width: 480 }}"{% endif %}
               aria-controls="vf-bp-results-{{ section.id }}"
               aria-expanded="{{ is_on }}"
@@ -336,6 +339,9 @@
               /* Nothing for this species yet? Show the behaviour for both. */
               if (retry && fresh && !fresh.querySelector('.vf-bp__res')) return go(retry, null);
               return fresh;
+            }, function (err) {
+              if (retry) return go(retry, null);
+              throw err;
             });
         };
         var plain = (this.dataset.blogUrl || '/blogs/news') + '/tagged/' + encodeURIComponent(chip.dataset.tag);
@@ -344,7 +350,7 @@
           .then(function (fresh) {
             if (token !== self._t) return;
             self.classList.remove('is-loading');
-            if (!fresh) throw new Error('empty');
+            if (!fresh || !fresh.querySelector('.vf-bp__panel')) throw new Error('empty');
             box.innerHTML = fresh.innerHTML;
             box.hidden = false;
             if (!keepFocus) {
@@ -354,7 +360,26 @@
               if (r.top > window.innerHeight * 0.75 || r.top < 0) box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
             }
           })
-          .catch(function () { window.location.href = chip.href; });
+          .catch(function () {
+            /* No articles tagged for this behaviour yet (Shopify answers 404): stay here and say so. */
+            if (token !== self._t) return;
+            self.classList.remove('is-loading');
+            box.innerHTML = '';
+            var panel = document.createElement('div'); panel.className = 'vf-bp__panel';
+            var head = document.createElement('div'); head.className = 'vf-bp__panel-head';
+            var h = document.createElement('h3'); h.className = 'vf-bp__panel-title'; h.tabIndex = -1; h.setAttribute('data-results-title', ''); h.textContent = chip.dataset.label;
+            var x = document.createElement('button'); x.type = 'button'; x.className = 'vf-bp__close'; x.setAttribute('data-close', ''); x.setAttribute('aria-label', 'Close');
+            x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+            head.appendChild(h); head.appendChild(x); panel.appendChild(head);
+            if (chip.dataset.vet) {
+              var v = document.createElement('p'); v.className = 'vf-bp__vet';
+              var b = document.createElement('strong'); b.textContent = (self.dataset.vetLabel || '') + ' ';
+              v.appendChild(b); v.appendChild(document.createTextNode(chip.dataset.vet)); panel.appendChild(v);
+            }
+            var e = document.createElement('p'); e.className = 'vf-bp__empty'; e.textContent = self.dataset.empty || ''; panel.appendChild(e);
+            box.appendChild(panel); box.hidden = false;
+            if (!keepFocus) h.focus({ preventScroll: true });
+          });
       }
 
       close(refocus) {

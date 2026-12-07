@@ -49,6 +49,9 @@
     if block.type == 'featured' and block.settings.article != blank
       assign featured = featured | append: block.settings.article.url | append: '|'
     endif
+    if block.type == 'breed' and block.settings.article != blank
+      assign featured = featured | append: block.settings.article.url | append: '|'
+    endif
   endfor
   assign form_id = 'vf-kb-req-' | append: section.id
 -%}
@@ -78,6 +81,35 @@
   data-line="{{ ss.show_line }}"
   data-size-labels="{{ ss.chip_small | escape }}|{{ ss.chip_medium | escape }}|{{ ss.chip_large | escape }}|{{ ss.chip_giant | escape }}|{{ ss.chip_short | escape }}|{{ ss.chip_long | escape }}"
 >
+  {%- comment -%} Hand-made breed cards: their words and photo win over the post's tags. {%- endcomment -%}
+  <script type="application/json" data-manual>[
+  {%- assign mc = 0 -%}
+  {%- for block in section.blocks -%}
+    {%- if block.type == 'breed' and block.settings.article != blank -%}
+      {%- liquid
+        assign bs = block.settings
+        assign ba = bs.article
+        assign ph = ''
+        if bs.photo != blank
+          assign ph = bs.photo | image_url: width: 600
+        endif
+        assign aimg = ''
+        if ba.image
+          assign aimg = ba.image | image_url: width: 600
+        endif
+        assign bwords = ba.content | strip_html | split: ' ' | size
+        assign bmins = bwords | divided_by: 200 | floor
+        if bmins < 1
+          assign bmins = 1
+        endif
+        assign bex = ba.excerpt | strip_html | strip | truncatewords: 14
+      -%}
+      {%- if mc > 0 -%},{%- endif -%}
+      {%- assign mc = mc | plus: 1 -%}
+      {"u":{{ ba.url | json }},"t":{{ ba.title | json }},"ai":{{ aimg | json }},"m":{{ bmins }},"ex":{{ bex | json }},"g":{{ ba.tags | json }},"n":{{ bs.breed_name | default: '' | json }},"l":{{ bs.known_for | default: '' | json }},"k":{{ bs.also_known_as | default: '' | json }},"i":{{ ph | json }},"sp":{{ bs.species | default: 'dog' | json }},"size":{{ bs.size | default: 'none' | json }},"indian":{{ bs.indian | json }},"e":{{ bs.energy | default: 0 }},"s":{{ bs.shedding | default: 0 }},"href":{{ bs.link | default: '' | json }}}
+    {%- endif -%}
+  {%- endfor -%}
+  ]</script>
   <div class="vf-kb__inner">
     <div class="vf-kb__head">
       <div class="vf-kb__titles">
@@ -429,6 +461,7 @@
         this.st = { sp: 'dog', chip: 'all', letter: '', q: '', limit: Number(d.per) || 24 };
         this.isRow = d.mode === 'row';
         this.featured = (d.featured || '').split('|').filter(Boolean);
+        try { this.manual = JSON.parse((this.querySelector('[data-manual]') || {}).textContent || '[]'); } catch (e) { this.manual = []; }
         this.sizeLabels = (d.sizeLabels || '').split('|');
         this.data = null;
 
@@ -519,6 +552,26 @@
           if (!b.url || seen[b.url]) return; seen[b.url] = 1;
           out.push(b);
           if (b.both) out.push(Object.assign({}, b, { sp: 'cat' }));
+        });
+        /* Hand-made breed cards: add the post if it isn't tagged yet, then apply its words and photo */
+        (this.manual || []).forEach(function (m) {
+          var hit = out.filter(function (b) { return b.url === m.u; });
+          if (!hit.length) {
+            var nb = parse({ t: m.t, u: m.u, i: m.ai, g: m.g, m: m.m, l: m.ex });
+            if (!(m.g || []).some(function (t) { return /^(species_)?(dog|cat)s?$/i.test(t); })) nb.sp = m.sp === 'cat' ? 'cat' : 'dog';
+            out.unshift(nb); hit = [nb];
+          }
+          hit.forEach(function (b) {
+            if (m.n) b.name = m.n;
+            if (m.l) b.line = m.l;
+            if (m.k) b.aka = (b.aka ? b.aka + ' ' : '') + m.k;
+            if (m.i) b.img = m.i;
+            if (m.size && m.size !== 'none') b.size = m.size.replace('-hair', '');
+            if (m.indian) b.indian = true;
+            if (m.e) b.energy = m.e;
+            if (m.s) b.shed = m.s;
+            if (m.href) b.href = m.href;
+          });
         });
         this.byDate = out.slice();
         out.sort(function (a, b) { return a.name.localeCompare(b.name); });
@@ -658,7 +711,7 @@
         var sizeIdx = SIZE_KEYS.indexOf(b.size);
         var mini = function (label, v) { return label && v > 0 ? '<span class="vf-mini"><span class="vf-mini__l">' + esc(label) + '</span><span class="vf-mini__bar" data-v="' + v + '" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="vf-kb__vh">' + v + ' ' + esc(d.outOf) + '</span></span>' : ''; };
         var meters = mini(d.energy, b.energy) + mini(d.shed, b.shed);
-        return '<li class="vf-kb__card" data-card><a class="vf-kb__link" href="' + esc(b.url) + '">' +
+        return '<li class="vf-kb__card" data-card><a class="vf-kb__link" href="' + esc(b.href || b.url) + '">' +
           '<span class="vf-kb__img">' + (b.img ? '<img src="' + esc(b.img) + '" alt="" loading="lazy" width="600" height="750">' : '<span class="vf-kb__img-empty" aria-hidden="true">' + esc(b.name.charAt(0)) + '</span>') +
           (b.indian && d.indian ? '<span class="vf-kb__flag">' + esc(d.indian) + '</span>' : '') + '</span>' +
           '<span class="vf-kb__body"><span class="vf-kb__name">' + esc(b.name) + '</span>' +
@@ -683,8 +736,8 @@
         var prevUrl = prev ? prev.querySelector('a').getAttribute('href') : '';
         if (this.data && this.pool && this.pool.length > 1) {
           var b, tries = 0;
-          do { b = this.pool[Math.floor(Math.random() * this.pool.length)]; tries++; } while (b.url === prevUrl && tries < 10);
-          var found = cards.filter(function (c) { return c.querySelector('a').getAttribute('href') === b.url; })[0];
+          do { b = this.pool[Math.floor(Math.random() * this.pool.length)]; tries++; } while ((b.href || b.url) === prevUrl && tries < 10);
+          var found = cards.filter(function (c) { return c.querySelector('a').getAttribute('href') === (b.href || b.url); })[0];
           if (!found) { ul.insertAdjacentHTML('afterbegin', this.card(b)); found = ul.firstElementChild; }
           this.spotlight(found, Array.prototype.slice.call(ul.querySelectorAll('[data-card]')), btn);
           return;
@@ -795,9 +848,36 @@
     { "type": "text", "id": "spot_text", "label": "Result", "info": "[breed] = the name.", "default": "Today's sniff: the [breed]." },
     { "type": "header", "content": "Spacing" },
     { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 48, "unit": "px" },
-    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 56, "unit": "px" }
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 56, "unit": "px" },
+    { "type": "header", "content": "From the first version" },
+    { "type": "paragraph", "content": "Kept so older copies of this section still open. They do nothing now." },
+    { "type": "select", "id": "layout", "label": "Old layout (not used)", "options": [{ "value": "slider", "label": "Swipe row" }, { "value": "grid", "label": "Grid" }], "default": "slider" },
+    { "type": "text", "id": "file_word", "label": "Old file word (not used)" },
+    { "type": "checkbox", "id": "show_known", "label": "Old setting (not used)", "default": true },
+    { "type": "checkbox", "id": "show_sizes", "label": "Old size chips (not used)", "default": true },
+    { "type": "text", "id": "auto_tag", "label": "Old tag filter (not used)" },
+    { "type": "checkbox", "id": "show_excerpt", "label": "Old excerpt (not used)", "default": true },
+    { "type": "range", "id": "auto_count", "label": "Old count (not used)", "min": 2, "max": 24, "step": 1, "default": 12 }
   ],
   "blocks": [
+    {
+      "type": "breed",
+      "name": "Breed card (by hand)",
+      "settings": [
+        { "type": "paragraph", "content": "Optional. Pick a post and write its card yourself. Shows first. Words here win over the post's tags." },
+        { "type": "article", "id": "article", "label": "Breed article" },
+        { "type": "text", "id": "breed_name", "label": "Breed name", "info": "Short name on the card, e.g. Labrador. Empty = article title." },
+        { "type": "text", "id": "also_known_as", "label": "Also known as", "info": "Only used by search, e.g. Lab, Alsatian, desi dog." },
+        { "type": "text", "id": "known_for", "label": "Quirky line", "info": "One line, no exclamation marks.", "default": "Professional food detective." },
+        { "type": "image_picker", "id": "photo", "label": "Card photo", "info": "Empty = the article's image. Real pet, warm-neutral backdrop." },
+        { "type": "select", "id": "species", "label": "Species", "info": "Used only if the post has no species tag.", "options": [{ "value": "dog", "label": "Dog" }, { "value": "cat", "label": "Cat" }], "default": "dog" },
+        { "type": "select", "id": "size", "label": "Size or coat", "options": [{ "value": "none", "label": "Use the post's tag" }, { "value": "small", "label": "Small (dog)" }, { "value": "medium", "label": "Medium (dog)" }, { "value": "large", "label": "Large (dog)" }, { "value": "giant", "label": "Giant (dog)" }, { "value": "short-hair", "label": "Short hair (cat)" }, { "value": "long-hair", "label": "Long hair (cat)" }], "default": "none" },
+        { "type": "checkbox", "id": "indian", "label": "Indian breed", "default": false },
+        { "type": "range", "id": "energy", "label": "Energy (0 = use tag)", "min": 0, "max": 5, "step": 1, "default": 0 },
+        { "type": "range", "id": "shedding", "label": "Shedding (0 = use tag)", "min": 0, "max": 5, "step": 1, "default": 0 },
+        { "type": "url", "id": "link", "label": "Different link", "info": "Optional. Empty = the article." }
+      ]
+    },
     {
       "type": "featured",
       "name": "Start-here breed",

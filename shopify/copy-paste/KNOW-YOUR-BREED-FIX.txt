@@ -1,38 +1,49 @@
 =====================================================================
   KNOW YOUR BREED — FIX FOR "No customizable settings available"
+  (and "Remove section" not working)
 =====================================================================
 
-WHY IT HAPPENS
-   Your blog page still holds the OLD copy of the section, with the old
-   "Breed" card blocks inside it. The new section no longer has those
-   blocks, so Shopify can't open the old copy. Nothing is broken in the
-   new code. You just need a fresh copy of the section.
+WHY IT HAPPENED
+   Your blog page holds the FIRST version of this section, with its
+   "Breed" cards inside. The second version didn't know those cards,
+   so Shopify couldn't open the section, or even remove it.
+   The new file below knows the old cards again. Nothing to delete.
 
 FIX (2 minutes)
-   1. In the theme editor, stay on the Blogs page (where you are now).
-   2. Left side: right-click "Vettofit know your breed"
-      (or click it, then the ⋯ three dots at the top of the right panel)
-      → "Remove section".
-   3. Click Save (top right).
-   4. Left side: "Add section" (near the bottom of the list, where you want it)
-      → search "know your breed" → click "Vettofit know your breed".
-   5. Now the settings appear. Set:
+   1. Online Store → Themes → ⋯ → Edit code
+   2. Sections → vf-know-your-breed.liquid
+   3. Click inside the code → Ctrl+A (select all) → Delete
+   4. Paste the NEW vf-know-your-breed.txt (sent with this note) → Save
+   5. Go back to Customize → Blogs page → refresh the browser page (F5)
+   6. Click "Vettofit know your breed". The settings now appear.
+   7. Set:
         Section type ........... Breed row (home, blog)
+                                 (your old copy opens as "Breed finder",
+                                  the full-page look. Switch it to row.)
         Blog with breed posts .. the blog your breed posts are in (News)
         Explore all link ....... your Know your breed page (once created)
-   6. Save.
-   Do the same on the Home page if you added it there too.
+   8. Save.
 
-IF THE ROW SAYS "No breed posts found yet" (yellow note, only you see it)
-   That's normal until your posts are tagged. Open each of your 10 breed
-   posts → Tags → add at least:
-        breed, species_dog
-   plus a size tag (size_small / size_medium / size_large / size_giant).
+YOUR OLD BREED CARDS
+   They now show on the left as "Breed card (by hand)".
+   Each one can:
+      - pick a breed post (Breed article)
+      - set the card's name, quirky line and photo yourself
+      - set size, Indian breed, energy and shedding
+   Cards with a post picked show FIRST in the row. Cards with no post
+   picked are ignored, so you can delete them (click it → Remove block)
+   or keep them. Your choice. Remove section works again too.
+
+   Tip: this is the easiest way to give your 10 breeds their quirky
+   lines. No metafields needed.
+
+STILL SEEING "No breed posts found yet" (yellow, only you see it)?
+   Your posts need tags. Open each of your 10 breed posts → Tags → add:
+        breed, species_dog, size_medium   (pick the right size)
    Example for the Indie post:
         breed, species_dog, size_medium, indian, energy_4, shedding_2, heat_5
-   Save the post, then refresh the theme editor.
+   Save, then refresh the theme editor.
 
 ALSO CHECK
-   The hidden list file exists:
    Edit code → Templates → you should see  blog.vf-breeds.liquid
    If not, see Step 1B in KNOW-YOUR-BREED-GUIDE.txt.

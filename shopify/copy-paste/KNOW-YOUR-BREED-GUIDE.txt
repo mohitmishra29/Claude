@@ -45,12 +45,11 @@ FILES (copy-paste folder)
 
 
 =====================================================================
-STEP 0 — REMOVE THE OLD VERSION FIRST (important)
+STEP 0 — IF YOU ALREADY ADDED THE FIRST VERSION
 =====================================================================
-The old version used "Breed" blocks, which no longer exist. So:
-   1. Customize → Home page (and Blogs, if you added it there) → click
-      "Vettofit know your breed" → bin icon (Remove section) → Save.
-   2. Then do Step 1. You will add it back in Step 3.
+Nothing to delete. Paste the new file (Step 1). Your old copy opens
+again, and your old breed cards become "Breed card (by hand)" blocks.
+Set "Section type" on it to "Breed row" if it shows as the full page.
 
 
 =====================================================================
@@ -137,6 +136,12 @@ HOME PAGE
 START-HERE BREEDS (optional)
    On either section: Add block → "Start-here breed" → pick a post
    (e.g. the Indie). These show first until a visitor filters or searches.
+
+BREED CARD (BY HAND) (optional)
+   Add block → "Breed card (by hand)" → pick a post, then write the card's
+   name, quirky line, photo, size, energy and shedding yourself. It shows
+   first, and its words win over the post's tags. Handy for your first
+   10 breeds. For 300+, tags are faster.
 
 
 =====================================================================

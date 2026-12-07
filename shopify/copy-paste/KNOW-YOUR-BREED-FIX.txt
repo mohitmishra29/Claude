@@ -1,0 +1,38 @@
+=====================================================================
+  KNOW YOUR BREED — FIX FOR "No customizable settings available"
+=====================================================================
+
+WHY IT HAPPENS
+   Your blog page still holds the OLD copy of the section, with the old
+   "Breed" card blocks inside it. The new section no longer has those
+   blocks, so Shopify can't open the old copy. Nothing is broken in the
+   new code. You just need a fresh copy of the section.
+
+FIX (2 minutes)
+   1. In the theme editor, stay on the Blogs page (where you are now).
+   2. Left side: right-click "Vettofit know your breed"
+      (or click it, then the ⋯ three dots at the top of the right panel)
+      → "Remove section".
+   3. Click Save (top right).
+   4. Left side: "Add section" (near the bottom of the list, where you want it)
+      → search "know your breed" → click "Vettofit know your breed".
+   5. Now the settings appear. Set:
+        Section type ........... Breed row (home, blog)
+        Blog with breed posts .. the blog your breed posts are in (News)
+        Explore all link ....... your Know your breed page (once created)
+   6. Save.
+   Do the same on the Home page if you added it there too.
+
+IF THE ROW SAYS "No breed posts found yet" (yellow note, only you see it)
+   That's normal until your posts are tagged. Open each of your 10 breed
+   posts → Tags → add at least:
+        breed, species_dog
+   plus a size tag (size_small / size_medium / size_large / size_giant).
+   Example for the Indie post:
+        breed, species_dog, size_medium, indian, energy_4, shedding_2, heat_5
+   Save the post, then refresh the theme editor.
+
+ALSO CHECK
+   The hidden list file exists:
+   Edit code → Templates → you should see  blog.vf-breeds.liquid
+   If not, see Step 1B in KNOW-YOUR-BREED-GUIDE.txt.

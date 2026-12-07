@@ -1,0 +1,144 @@
+=====================================================================
+  KNOW YOUR BREED — DOORWAY TO YOUR BREED ARTICLES
+  Section: vf-know-your-breed  ·  Vettofit
+=====================================================================
+
+WHAT IT IS
+----------
+A section that turns your existing breed blog posts into a fun "breed file"
+shelf, so customers can find and open them in one tap.
+
+Each card shows:
+   - FILE 01, FILE 02... tag (passport feel) and an "Indian breed" tag
+   - the breed photo (your article's image, or a photo you pick)
+   - the breed name, e.g. "Labrador"
+   - a quirky line, e.g. "Professional food detective."
+   - small Energy and Shedding bars (optional)
+   - "Read the file →" and "4 min read"
+   Clicking a card opens that blog post.
+
+Fun extras:
+   - "Sniff a random breed" button: spotlights one random breed
+     ("Today's sniff: the Beagle.")
+   - Size chips: Small / Medium / Large / Giant (only sizes you use appear)
+   - Optional search box ("Search a breed…") that also finds nicknames
+     like "Lab" or "Alsatian"
+   - Dogs / Cats switch appears by itself once you add a cat breed
+   - Swipe row on phones, arrow buttons on desktop
+
+You can put it on: the home page, the blog page, a collection page, or
+its own page "Know your breed". Same section, add it anywhere.
+
+FILES (copy-paste folder)
+-------------------------
+   vf-know-your-breed.txt                 → sections/vf-know-your-breed.liquid
+   template-page-know-your-breed.json.txt → templates/page.know-your-breed.json
+                                            (only for the separate page)
+
+
+=====================================================================
+STEP 1 — ADD THE SECTION FILE (2 minutes)
+=====================================================================
+1. Shopify admin → Online Store → Themes → (your theme) → ⋯ → Edit code
+2. Sections folder → "Add a new section" → type:  vf-know-your-breed
+3. Delete everything in the new file.
+4. Open vf-know-your-breed.txt, select all, copy, paste. Click Save.
+
+
+=====================================================================
+STEP 2 — PUT IT ON THE HOME PAGE (or blog page)
+=====================================================================
+1. Online Store → Themes → Customize
+2. Home page → "Add section" (left side) → "Vettofit know your breed"
+3. It arrives with 4 Breed blocks (Indie, Labrador, Beagle, German
+   Shepherd). Click each one and:
+      Breed article  → "Select article" → pick your blog post for that breed
+      Breed name     → short name for the card, e.g. Labrador
+      Quirky line    → one fun line (see ideas below)
+      Size or coat   → Small / Medium / Large / Giant
+      Indian breed   → tick for Indie, Rajapalayam, Mudhol, etc.
+      Energy / Shedding → 1–5, or 0 to hide the bar
+      Card photo     → leave empty to use the article's image
+4. "Add block" → Breed, for each of your 10 articles. Drag to reorder.
+   Tip: put the Indie first.
+5. Section settings (click the section name):
+      Layout: "Swipe row" for the home page
+      See all link: where "All breed files →" goes, e.g. your
+      Know your breed page (Step 3) or /blogs/YOUR-BLOG/tagged/breed
+6. Save.
+
+To add it to the blog page too: Customize → top dropdown → Blogs →
+Add section → "Vettofit know your breed" (same steps).
+
+
+=====================================================================
+STEP 3 — A SEPARATE "KNOW YOUR BREED" PAGE (optional, recommended)
+=====================================================================
+1. Edit code → Templates folder → "Add a new template"
+      Type: page  ·  Name: know-your-breed  ·  JSON → Create
+2. Delete everything, paste template-page-know-your-breed.json.txt, Save.
+3. Online Store → Pages → Add page
+      Title: Know your breed
+      Theme template (right side): know-your-breed
+      SEO → URL handle: know-your-breed
+   Save.
+4. Customize → Pages → know-your-breed. It already has 10 empty Breed
+   blocks in a grid with a search box. Fill them in as in Step 2.
+5. Add it to your menu: Online Store → Navigation → Main menu →
+   Add menu item "Know your breed" → link the page.
+   Replace the old "Know your Dog → Dog Breeds" links with this one item.
+6. If you had an old breeds page (/pages/Dog-Breeds): hide it, then
+   Navigation → URL redirects → from /pages/Dog-Breeds to
+   /pages/know-your-breed
+
+
+=====================================================================
+NO TIME TO FILL BLOCKS? AUTOMATIC MODE
+=====================================================================
+Delete all Breed blocks. The section then lists articles by itself:
+   Section settings → Automatic mode:
+      Blog: pick the blog that holds your breed posts
+      Only articles tagged: e.g.  breed   (then add the tag "breed" to your
+      10 breed posts in Content → Blog posts → Tags)
+Cards then use the article title, image and excerpt. Blocks look better
+(short names, quirky lines, bars), so use blocks when you can.
+
+
+=====================================================================
+QUIRKY LINE IDEAS (brand voice: warm, no exclamation marks)
+=====================================================================
+   Indie .............. India's most common, and most overlooked.
+   Labrador ........... Professional food detective.
+   Golden Retriever ... Sheds love. Also fur. Mostly fur.
+   Beagle ............. Follows their nose. Ignores your voice.
+   German Shepherd .... Your shadow, with opinions.
+   Shih Tzu ........... Small dog. Large hair budget.
+   Pug ................ Snores like a scooter.
+   Rottweiler ......... Big softie in a bouncer's coat.
+   Pomeranian ......... Fluff with a security job.
+   Rajapalayam ........ Built for heat. Bred for loyalty.
+   Husky .............. Loves Indian summers about as much as you'd think.
+   Dachshund .......... Long dog. Longer opinions.
+   Doberman ........... Elegant. Alert. Secretly a lap dog.
+   Persian (cat) ...... Retired royalty. Accepts brushing on their terms.
+
+Rules: keep it light, never mock a breed's health problems, no "best
+breed" or "perfect for your family" language (we care for the pet you
+have, not shop for one).
+
+Suggested Energy / Shedding (1–5) — have your vet glance at these:
+   Indie 4/2 · Labrador 5/4 · Golden 4/5 · Beagle 4/3 · GSD 5/5
+   Shih Tzu 2/1 · Pug 2/4 · Rottweiler 4/3 · Pomeranian 4/4
+   Rajapalayam 4/1
+
+
+=====================================================================
+SETTINGS YOU CAN CHANGE (all in the theme editor)
+=====================================================================
+   Heading, small line above, intro, "All breed files" link
+   Layout: Swipe row or Grid · Cards per row on desktop: 3 / 4 / 5
+   Colours: Chalk, White or Night Plum
+   Show / hide: quirky line, bars, reading time, size chips, search,
+                random button, count line
+   All button and label words
+   Space above / below

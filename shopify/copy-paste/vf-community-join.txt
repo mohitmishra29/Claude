@@ -38,10 +38,12 @@
   if keys.size > 0
     assign has_corners = true
   endif
-  assign can_join = false
-  if ss.show_join and has_corners or ss.show_join and ss.fallback_link != blank
-    assign can_join = true
-  endif
+  comment
+    The join steps always render when "Show join steps" is on. Corners can also come from the
+    Corner blocks in "Vettofit corners" on the same page: the script below reads them from that
+    section. With no corners and no WhatsApp link at all, the script hides the join card.
+  endcomment
+  assign can_join = ss.show_join
   assign rules = section.blocks | where: 'type', 'rule'
   assign form_id = 'vf-join-form-' | append: section.id
   assign anchor = ss.anchor | default: 'join' | handleize
@@ -49,7 +51,7 @@
 -%}
 
 <vf-community-join id="vf-cj-{{ section.id }}" class="vf-cj{% if can_join %} has-join{% endif %}" data-vf-join
-  data-fallback="{{ ss.fallback_link | escape }}" data-count-text="{{ ss.count_text | escape }}" data-picked-text="{{ ss.picked_text | escape }}" data-steps="{% if has_corners %}3{% else %}2{% endif %}">
+  data-fallback="{{ ss.fallback_link | escape }}" data-count-text="{{ ss.count_text | escape }}" data-picked-text="{{ ss.picked_text | escape }}" data-steps="{% if has_corners %}3{% else %}2{% endif %}"{% if request.design_mode %} data-design{% endif %}>
   <span id="{{ anchor }}" class="vf-cj__anchor"></span>
   <div class="vf-cj__inner">
 
@@ -88,7 +90,7 @@
       <div class="vf-cj__join">
         <h2 class="vf-cj__join-title">{{ ss.join_heading }}</h2>
         <div class="vf-cj__progress" aria-hidden="true">
-          <span data-bar="1"></span><span data-bar="2"></span>{% if has_corners %}<span data-bar="3"></span>{% endif %}
+          <span data-bar="1"></span><span data-bar="2"></span><span data-bar="3"{% unless has_corners %} hidden{% endunless %}></span>
         </div>
         <p class="vf-cj__count" data-count aria-live="polite"></p>
 
@@ -97,8 +99,7 @@
           {%- if form.posted_successfully? -%}{%- assign done = true -%}{%- endif -%}
           <input type="hidden" name="contact[tags]" value="community_member" data-tags>
 
-          {%- if has_corners -%}
-            <fieldset class="vf-cj__step" data-step="1"{% if done or form.errors %} hidden{% endif %}>
+            <fieldset class="vf-cj__step" data-step="1"{% if done or form.errors or has_corners == false %} hidden{% endif %}>
               <legend class="vf-cj__step-h" tabindex="-1">{{ ss.step1_title }}</legend>
               {%- if ss.step1_line != blank -%}<p class="vf-cj__step-line">{{ ss.step1_line }}</p>{%- endif -%}
               <div class="vf-cj__corners">
@@ -124,7 +125,6 @@
               <p class="vf-cj__err" data-err="1" hidden>{{ ss.step1_error }}</p>
               <div class="vf-cj__nav"><button type="button" class="vf-cj__btn" data-next>{{ ss.next_text }}</button></div>
             </fieldset>
-          {%- endif -%}
 
           <fieldset class="vf-cj__step" data-step="2"{% if done or form.errors %} hidden{% endif %}>
             <legend class="vf-cj__step-h" tabindex="-1">{{ ss.step2_title }}</legend>
@@ -135,7 +135,7 @@
             </label>
             <p class="vf-cj__err" data-err="2" hidden>{{ ss.step2_error }}</p>
             <div class="vf-cj__nav">
-              {%- if has_corners -%}<button type="button" class="vf-cj__back" data-back>{{ ss.back_text }}</button>{%- endif -%}
+              <button type="button" class="vf-cj__back" data-back data-back-1{% unless has_corners %} hidden{% endunless %}>{{ ss.back_text }}</button>
               <button type="button" class="vf-cj__btn" data-next>{{ ss.next_text }}</button>
             </div>
           </fieldset>
@@ -188,9 +188,10 @@
             <a class="vf-cj__btn vf-cj__btn--wa" href="{{ ss.fallback_link | default: '#' }}" target="_blank" rel="noopener" data-open-wa{% if ss.fallback_link == blank %} hidden{% endif %}>{{ ss.open_wa_text }}<span class="vf-cj__vh"> {{ ss.new_tab }}</span></a>
           </div>
         {%- endform -%}
+        {%- if request.design_mode -%}
+          <p class="vf-cj__ed" data-ed-empty hidden>Visitors can't see these join steps yet. Add corners (in "Vettofit corners": Add block → Corner) and paste each group's WhatsApp link, or paste your main WhatsApp group link in this section's "WhatsApp link" setting. (Only you see this note.)</p>
+        {%- endif -%}
       </div>
-    {%- elsif ss.show_join and request.design_mode -%}
-      <p class="vf-cj__ed">Join steps are hidden: add corners with WhatsApp links (Content → Metaobjects → Corner), or paste your WhatsApp group link in this section's "WhatsApp link" setting. (Only you see this note.)</p>
     {%- endif -%}
   </div>
 </vf-community-join>
@@ -242,7 +243,7 @@
   {{ s }} .vf-cj__corners { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
   {{ s }} .vf-cj__corner { position: relative; display: block; cursor: pointer; }
   {{ s }} .vf-cj__corner input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-  {{ s }} .vf-cj__corner-box { display: grid; gap: 2px; min-height: 56px; height: 100%; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--c-line); background: var(--c-chalk); transition: border-color 160ms ease, background 160ms ease; }
+  {{ s }} .vf-cj__corner-box { display: grid; gap: 2px; align-content: start; min-height: 56px; height: 100%; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--c-line); background: var(--c-chalk); transition: border-color 160ms ease, background 160ms ease; }
   {{ s }} .vf-cj__corner input:checked + .vf-cj__corner-box { border-color: var(--c-carbon); background: var(--c-signal); }
   {{ s }} .vf-cj__corner input:focus-visible + .vf-cj__corner-box { outline: 2px solid var(--c-carbon); outline-offset: 2px; }
   {{ s }} .vf-cj__corner-name { font-weight: 700; font-size: 16px; }
@@ -304,7 +305,17 @@
         if (!this.form) return;
         this.form.noValidate = true;
         this.card = this.querySelector('.vf-cj__join');
+        if (!this.querySelector('input[type="radio"]')) this.loadCorners();
+        if (!this.querySelector('input[type="radio"]') && !this.dataset.fallback) {
+          /* No corners and no WhatsApp link yet: hide the join card from visitors. */
+          var note = this.querySelector('[data-ed-empty]');
+          if (note && this.hasAttribute('data-design')) note.hidden = false;
+          else if (this.card) { this.card.hidden = true; this.classList.remove('has-join'); }
+          return;
+        }
         this.total = Number(this.dataset.steps) || 3;
+        var bar3 = this.querySelector('[data-bar="3"]'); if (bar3) bar3.hidden = this.total !== 3;
+        var back1 = this.querySelector('[data-back-1]'); if (back1) back1.hidden = this.total !== 3;
         this.offset = this.total === 3 ? 0 : 1;   /* without corners, steps 2 and 3 show as 1 and 2 */
         this.labels = { count: this.dataset.countText || '', picked: this.dataset.pickedText || '' };
 
@@ -327,6 +338,25 @@
         this.pick(read('vf_corner'), false);
         if (failed) { this.step = 3; this.paint(); this.scrollTo(); return; }
         this.go(this.total === 3 ? 1 : 2, true);
+      }
+      loadCorners() {
+        /* Corners added as blocks in "Vettofit corners" (no Corner metaobjects needed). */
+        var src = document.querySelector('script[data-vf-corners]'), list = [];
+        try { list = src ? JSON.parse(src.textContent) : []; } catch (e) { list = []; }
+        var fb = this.dataset.fallback, box = this.querySelector('.vf-cj__corners'), name = 'vf-corner-' + this.id;
+        if (!box) return;
+        list.sort(function (a, b) { return (a.k || 'a') < (b.k || 'a') ? -1 : (a.k || 'a') > (b.k || 'a') ? 1 : 0; });
+        list.forEach(function (c) {
+          if (!c || !c.n || !(c.l || fb)) return;   /* a corner with no link of its own uses the main WhatsApp link */
+          var lab = document.createElement('label'); lab.className = 'vf-cj__corner';
+          var r = document.createElement('input'); r.type = 'radio'; r.name = name; r.value = c.h;
+          r.dataset.link = c.l || ''; r.dataset.tag = c.t || ''; r.dataset.name = c.n;
+          var box2 = document.createElement('span'); box2.className = 'vf-cj__corner-box';
+          var nm = document.createElement('span'); nm.className = 'vf-cj__corner-name'; nm.textContent = c.n; box2.appendChild(nm);
+          if (c.w) { var w = document.createElement('span'); w.className = 'vf-cj__corner-for'; w.textContent = c.w; box2.appendChild(w); }
+          lab.appendChild(r); lab.appendChild(box2); box.appendChild(lab);
+        });
+        if (box.querySelector('input')) this.dataset.steps = '3';
       }
       cornerInput() { return this.querySelector('input[type="radio"]:checked'); }
       cornerHandle() { var c = this.cornerInput(); return c ? c.value : ''; }

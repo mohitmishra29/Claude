@@ -7,35 +7,134 @@
   happens there, its moderators and rules, then "Join this corner", which jumps to the
   3-step join with that corner already picked.
 
-  Corners come from Content → Metaobjects → Corner (vf_corner). One entry per WhatsApp group.
+  Two ways to add corners (one per WhatsApp group):
+    - Easy: in the theme editor, Add block → Corner. Comes with 4 corners ready to edit.
+    - Later: Content → Metaobjects → Corner (vf_corner). If any exist, they're used instead.
+  The join steps on the same page read these corners too, so each WhatsApp link lives in one place.
   The WhatsApp invite link is NOT shown here. It only appears at step 3 of the join.
 {%- endcomment -%}
 
 {%- liquid
   assign ss = section.settings
   assign all = shop.metaobjects.vf_corner.values
+  assign src = 'mo'
   assign keys = ''
-  assign city_n = 0
   for c in all
     if c.name.value != blank
       assign order = c.sort_order.value | default: 99 | plus: 1000 | append: ''
       assign kind = c.kind.value | default: 'Topic' | downcase
       if kind contains 'city'
         assign kind = 'b'
-        assign city_n = city_n | plus: 1
       else
         assign kind = 'a'
       endif
       assign keys = keys | append: kind | append: order | append: '-' | append: forloop.index0 | append: ','
     endif
   endfor
+  if keys == ''
+    assign src = 'blocks'
+    for b in section.blocks
+      if b.type == 'corner' and b.settings.name != blank
+        assign order = forloop.index | plus: 1000 | append: ''
+        assign kind = 'a'
+        if b.settings.kind == 'city'
+          assign kind = 'b'
+        endif
+        assign keys = keys | append: kind | append: order | append: '-' | append: forloop.index0 | append: ','
+      endif
+    endfor
+  endif
   assign keys = keys | split: ',' | sort
   assign dlg_id = 'vf-cc-dlg-' | append: section.id
   assign heading_id = 'vf-cc-h-' | append: section.id
+  assign city_n = 0
+  assign tiles = ''
+  assign details = ''
+  assign cities = ''
+  assign json = ''
 -%}
+
+{%- for k in keys -%}
+  {%- liquid
+    assign idx = k | split: '-' | last | plus: 0
+    assign kind = k | slice: 0
+    if src == 'mo'
+      assign c = all[idx]
+      assign c_handle = c.system.handle
+      assign c_name = c.name.value
+      assign c_who = c.who_for.value
+      assign c_what = c.what_happens.value
+      assign c_mods = c.moderators.value
+      assign c_photo = c.photo.value
+      assign c_rules = c.rules_link.value
+      assign c_link = c.whatsapp_link.value
+      assign c_tag = c.customer_tag.value
+      assign c_attr = ''
+    else
+      assign c = section.blocks[idx]
+      assign c_handle = c.settings.name | handleize
+      assign c_name = c.settings.name
+      assign c_who = c.settings.who_for
+      assign c_what = c.settings.what_happens
+      assign c_mods = c.settings.moderators
+      assign c_photo = c.settings.photo
+      assign c_rules = c.settings.rules_link
+      assign c_link = c.settings.whatsapp_link
+      assign c_tag = c.settings.customer_tag
+      assign c_attr = c.shopify_attributes
+    endif
+    assign c_tag = c_tag | default: c_handle | handleize
+    assign tag_start = c_tag | slice: 0, 7
+    if tag_start == 'corner-'
+      assign c_tag = c_tag | remove_first: 'corner-'
+    endif
+    assign c_tag = 'corner_' | append: c_tag
+    assign c_rules = c_rules | default: ss.rules_link
+  -%}
+  {%- if kind == 'a' -%}
+    {%- capture t -%}
+      <li class="vf-cc__tile" {{ c_attr }}>
+        <button type="button" class="vf-cc__btn" data-open="{{ c_handle }}" aria-haspopup="dialog" aria-controls="{{ dlg_id }}">
+          <span class="vf-cc__img">
+            {%- if c_photo != blank -%}
+              {{ c_photo | image_url: width: 600 | image_tag: widths: '300, 450, 600', sizes: '(min-width: 990px) 18vw, 45vw', alt: '', loading: 'lazy' }}
+            {%- else -%}
+              <span class="vf-cc__img-empty" aria-hidden="true">{{ c_name | slice: 0 }}</span>
+            {%- endif -%}
+          </span>
+          <span class="vf-cc__name">{{ c_name }}</span>
+          {%- if c_who != blank -%}<span class="vf-cc__for">{{ c_who }}</span>{%- endif -%}
+          {%- if c_mods != blank -%}<span class="vf-cc__mods">{{ ss.mods_label }} {{ c_mods }}</span>{%- endif -%}
+        </button>
+      </li>
+    {%- endcapture -%}
+    {%- assign tiles = tiles | append: t -%}
+  {%- else -%}
+    {%- assign city_n = city_n | plus: 1 -%}
+    {%- capture t -%}<li {{ c_attr }}><button type="button" class="vf-cc__city" data-open="{{ c_handle }}"><span>{{ c_name }}</span><span aria-hidden="true">→</span></button></li>{%- endcapture -%}
+    {%- assign cities = cities | append: t -%}
+  {%- endif -%}
+  {%- capture t -%}
+    <div data-corner="{{ c_handle }}" data-kind="{{ kind }}">
+      <h3 class="vf-cc__d-title">{{ c_name }}</h3>
+      {%- if c_who != blank -%}<p class="vf-cc__d-for">{{ c_who }}</p>{%- endif -%}
+      {%- if c_what != blank -%}<p class="vf-cc__d-what">{{ c_what }}</p>{%- endif -%}
+      {%- if c_mods != blank -%}<p class="vf-cc__d-mods"><strong>{{ ss.mods_label }}</strong> {{ c_mods }}</p>{%- endif -%}
+      <p class="vf-cc__d-actions">
+        <a class="vf-cc__d-btn" href="{{ ss.join_link | default: '#join' }}" data-join-corner="{{ c_handle }}">{{ ss.join_text }}</a>
+        {%- if c_rules != blank -%}<a class="vf-cc__d-link" href="{{ c_rules }}">{{ ss.rules_text }}</a>{%- endif -%}
+      </p>
+    </div>
+  {%- endcapture -%}
+  {%- assign details = details | append: t -%}
+  {%- capture t -%}{% if json != '' %},{% endif %}{"h":{{ c_handle | json }},"n":{{ c_name | json }},"w":{{ c_who | default: '' | json }},"l":{{ c_link | default: '' | json }},"t":{{ c_tag | json }},"k":{{ kind | json }}}{%- endcapture -%}
+  {%- assign json = json | append: t -%}
+{%- endfor -%}
 
 {%- if keys.size > 0 -%}
 <vf-community-corners id="vf-cc-{{ section.id }}" class="vf-cc">
+  {%- comment -%} Read by the join steps on this page {%- endcomment -%}
+  <script type="application/json" data-vf-corners>[{{ json }}]</script>
   <div class="vf-cc__inner">
     <div class="vf-cc__head">
       <h2 class="vf-cc__title" id="{{ heading_id }}">{{ ss.heading }}</h2>
@@ -43,31 +142,7 @@
     </div>
 
     <ul class="vf-cc__tiles" role="list" aria-labelledby="{{ heading_id }}">
-      {%- for k in keys -%}
-        {%- liquid
-          assign idx = k | split: '-' | last | plus: 0
-          assign c = all[idx]
-          assign first_letter = k | slice: 0
-        -%}
-        {%- if first_letter == 'a' -%}
-          <li class="vf-cc__tile">
-            <button type="button" class="vf-cc__btn" data-open="{{ c.system.handle }}" aria-haspopup="dialog" aria-controls="{{ dlg_id }}">
-              <span class="vf-cc__img">
-                {%- assign ph = c.photo.value -%}
-                {%- if ph != blank -%}
-                  {{ ph | image_url: width: 600 | image_tag: widths: '300, 450, 600', sizes: '(min-width: 990px) 18vw, 45vw', alt: '', loading: 'lazy' }}
-                {%- else -%}
-                  <span class="vf-cc__img-empty" aria-hidden="true">{{ c.name.value | slice: 0 }}</span>
-                {%- endif -%}
-              </span>
-              <span class="vf-cc__name">{{ c.name.value }}</span>
-              {%- if c.who_for.value != blank -%}<span class="vf-cc__for">{{ c.who_for.value }}</span>{%- endif -%}
-              {%- if c.moderators.value != blank -%}<span class="vf-cc__mods">{{ ss.mods_label }} {{ c.moderators.value }}</span>{%- endif -%}
-            </button>
-          </li>
-        {%- endif -%}
-      {%- endfor -%}
-
+      {{- tiles -}}
       {%- if city_n > 0 -%}
         <li class="vf-cc__tile vf-cc__tile--city">
           <button type="button" class="vf-cc__btn" data-open="__cities" aria-haspopup="dialog" aria-controls="{{ dlg_id }}">
@@ -84,28 +159,12 @@
         </li>
       {%- endif -%}
     </ul>
+    {%- if request.design_mode and src == 'blocks' -%}
+      <p class="vf-cc__ed">Corners come from this section's Corner blocks. Paste each group's WhatsApp link into its block. No link yet? That corner uses the WhatsApp link in "Vettofit rules and join". (Only you see this note.)</p>
+    {%- endif -%}
   </div>
 
-  {%- comment -%} Details for every corner, shown in the dialog. {%- endcomment -%}
-  <div hidden data-details>
-    {%- for k in keys -%}
-      {%- liquid
-        assign idx = k | split: '-' | last | plus: 0
-        assign c = all[idx]
-      -%}
-      <div data-corner="{{ c.system.handle }}" data-kind="{{ k | slice: 0 }}">
-        <h3 class="vf-cc__d-title">{{ c.name.value }}</h3>
-        {%- if c.who_for.value != blank -%}<p class="vf-cc__d-for">{{ c.who_for.value }}</p>{%- endif -%}
-        {%- if c.what_happens.value != blank -%}<p class="vf-cc__d-what">{{ c.what_happens.value }}</p>{%- endif -%}
-        {%- if c.moderators.value != blank -%}<p class="vf-cc__d-mods"><strong>{{ ss.mods_label }}</strong> {{ c.moderators.value }}</p>{%- endif -%}
-        <p class="vf-cc__d-actions">
-          <a class="vf-cc__d-btn" href="{{ ss.join_link | default: '#join' }}" data-join-corner="{{ c.system.handle }}">{{ ss.join_text }}</a>
-          {%- assign rl = c.rules_link.value | default: ss.rules_link -%}
-          {%- if rl != blank -%}<a class="vf-cc__d-link" href="{{ rl }}">{{ ss.rules_text }}</a>{%- endif -%}
-        </p>
-      </div>
-    {%- endfor -%}
-  </div>
+  <div hidden data-details>{{ details }}</div>
 
   <dialog class="vf-cc__dlg" id="{{ dlg_id }}" aria-labelledby="{{ dlg_id }}-t">
     <div class="vf-cc__dlg-in">
@@ -116,25 +175,14 @@
       <div class="vf-cc__cities" data-cities hidden>
         <h3 class="vf-cc__d-title" id="{{ dlg_id }}-t">{{ ss.city_title }}</h3>
         {%- if ss.city_sheet_line != blank -%}<p class="vf-cc__d-for">{{ ss.city_sheet_line }}</p>{%- endif -%}
-        <ul class="vf-cc__city-list" role="list">
-          {%- for k in keys -%}
-            {%- assign first_letter = k | slice: 0 -%}
-            {%- if first_letter == 'b' -%}
-              {%- liquid
-                assign idx = k | split: '-' | last | plus: 0
-                assign c = all[idx]
-              -%}
-              <li><button type="button" class="vf-cc__city" data-open="{{ c.system.handle }}"><span>{{ c.name.value }}</span><span aria-hidden="true">→</span></button></li>
-            {%- endif -%}
-          {%- endfor -%}
-        </ul>
+        <ul class="vf-cc__city-list" role="list">{{ cities }}</ul>
       </div>
     </div>
   </dialog>
 </vf-community-corners>
 {%- elsif request.design_mode -%}
-  <div style="max-width:1440px;margin:24px auto;padding:16px 20px;background:#FFF4C2;border-radius:12px;font:14px/1.45 Inter,system-ui,sans-serif;color:#111">
-    <strong>Pick your corner</strong>: no corners yet. Add them in Content → Metaobjects → Corner (vf_corner), one per WhatsApp group. This section stays hidden for visitors until then. (Only you see this note.)
+  <div id="vf-cc-{{ section.id }}" style="max-width:1440px;margin:24px auto;padding:16px 20px;background:#FFF4C2;border-radius:12px;font:14px/1.45 Inter,system-ui,sans-serif;color:#111">
+    <strong>Pick your corner</strong>: no corners yet. On the left, under this section, click <strong>Add block → Corner</strong> (one per WhatsApp group). Or remove this section and add it again: it comes with 4 corners ready to edit. Hidden for visitors until then. (Only you see this note.)
   </div>
 {%- endif -%}
 
@@ -172,6 +220,7 @@
   {{ s }} .vf-cc__mods { padding: 0 6px; font-size: 12px; color: var(--c-muted); }
   {{ s }} .vf-cc__mods::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--c-signal); vertical-align: 1px; }
 
+  {{ s }} .vf-cc__ed { padding: 12px 14px; border-radius: 12px; background: #FFF4C2; font-size: 14px; line-height: 1.45; }
   {{ s }} .vf-cc__dlg { width: min(560px, 100%); max-width: 100%; max-height: 88svh; margin: auto auto 0; padding: 0; border: 0; border-radius: 24px 24px 0 0; background: var(--c-chalk); color: var(--c-carbon); font-family: var(--c-font); }
   {{ s }} .vf-cc__dlg::backdrop { background: rgba(17,17,17,.5); }
   {{ s }} .vf-cc__dlg-in { position: relative; display: grid; gap: 12px; padding: 28px 20px calc(24px + env(safe-area-inset-bottom)); }
@@ -266,7 +315,7 @@
   "tag": "section",
   "class": "vf-community-corners-section",
   "settings": [
-    { "type": "paragraph", "content": "Corners come from Content → Metaobjects → Corner. Kind \"Topic\" shows as a tile. Kind \"City\" goes under the Your city tile." },
+    { "type": "paragraph", "content": "Add corners as blocks below (Add block → Corner). If you later add Corner entries in Content → Metaobjects, those are used instead." },
     { "type": "text", "id": "heading", "label": "Heading", "default": "Pick your corner" },
     { "type": "text", "id": "intro", "label": "Intro", "default": "Smaller groups, so your question doesn't get lost under 400 good-morning messages." },
     { "type": "text", "id": "mods_label", "label": "Moderators label", "default": "Moderators:" },
@@ -284,6 +333,33 @@
     { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 32, "unit": "px" },
     { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 40, "unit": "px" }
   ],
-  "presets": [ { "name": "Vettofit corners" } ]
+  "blocks": [
+    {
+      "type": "corner",
+      "name": "Corner",
+      "settings": [
+        { "type": "text", "id": "name", "label": "Name", "default": "Dog parents" },
+        { "type": "select", "id": "kind", "label": "Kind", "options": [ { "value": "topic", "label": "Topic (own tile)" }, { "value": "city", "label": "City (under Your city)" } ], "default": "topic" },
+        { "type": "image_picker", "id": "photo", "label": "Photo", "info": "A real member's pet, warm-neutral backdrop." },
+        { "type": "text", "id": "who_for", "label": "Who it's for", "default": "For every dog, any age, any breed." },
+        { "type": "textarea", "id": "what_happens", "label": "What happens here" },
+        { "type": "url", "id": "whatsapp_link", "label": "WhatsApp invite link", "info": "Only shown at step 3 of the join, after the house rules. Empty = the main link in Vettofit rules and join." },
+        { "type": "text", "id": "moderators", "label": "Moderators", "info": "Names, e.g. Asha and Rohit. Two per group." },
+        { "type": "url", "id": "rules_link", "label": "Rules link", "info": "Empty = the house rules page set above." },
+        { "type": "text", "id": "customer_tag", "label": "Customer tag", "info": "e.g. corner_dog-parents. Empty = made from the name." }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Vettofit corners",
+      "blocks": [
+        { "type": "corner", "settings": { "name": "Dog parents", "kind": "topic", "who_for": "For every dog, any age, any breed.", "what_happens": "Walk talk, the 6am \"starving\" debate, and people who've been there.", "customer_tag": "corner_dog-parents" } },
+        { "type": "corner", "settings": { "name": "Cat parents", "kind": "topic", "who_for": "For the quieter half of the chat.", "what_happens": "Scratchers, boxes, and why they sit on your laptop.", "customer_tag": "corner_cat-parents" } },
+        { "type": "corner", "settings": { "name": "New parents", "kind": "topic", "who_for": "First pet? Ask the questions you think are silly.", "what_happens": "No silly questions. Experienced members answer, gently.", "customer_tag": "corner_new-parents" } },
+        { "type": "corner", "settings": { "name": "Senior pets", "kind": "topic", "who_for": "Grey muzzles, slower walks, extra love.", "what_happens": "Comfy beds, short walks, and people who get it.", "customer_tag": "corner_senior-pets" } }
+      ]
+    }
+  ]
 }
 {% endschema %}

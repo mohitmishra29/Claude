@@ -45,11 +45,12 @@ FILES (copy-paste folder)
 DAY ONE: THE PAGE WORKS BEFORE YOU ADD ANY CONTENT
 =====================================================================
 You can do Steps 1–4 today. With nothing else added, the page shows:
-the hero (with your photo), this week's prompt (typed in the settings),
-Tiny Wins Tuesday, the house rules, a 2-step join to your CURRENT WhatsApp
-link, and the FAQ. Sections with no content (corners, notes, Pet of the
-Month) stay hidden from visitors. You see a yellow note in the editor.
-It never shows invented messages.
+the hero (with your photo), the 4 starter corners (Dog parents, Cat
+parents, New parents, Senior pets), this week's prompt (typed in the
+settings), Tiny Wins Tuesday, the house rules, the 3-step join to your
+CURRENT WhatsApp link, and the FAQ. Sections with no content (notes,
+Pet of the Month) stay hidden from visitors. You see a yellow note in
+the editor. It never shows invented messages.
 
 
 =====================================================================
@@ -106,7 +107,11 @@ Online Store → Customize → top dropdown → Pages → community
 
    1. "Vettofit rules and join" → "WhatsApp link":
       paste your CURRENT WhatsApp group (or Community) invite link.
-      (Used until you add corners in Step 5.)
+      (Any corner without its own link uses this one.)
+   1b. "Vettofit corners" → click each corner (Dog parents, Cat parents...)
+      → paste that group's WhatsApp link in "WhatsApp link".
+      Want another corner? Add block → Corner. Kind = City puts it in
+      the "Your city" list. Drag to reorder. Remove the ones you don't run.
    2. "Vettofit community hero" → Hero photo: a real member's pet,
       warm-neutral backdrop. Fill "Photo description" too.
    3. Same section → Member count: leave EMPTY unless you have a real
@@ -175,8 +180,12 @@ For EACH list below:
    Sign-up link        signup_link          URL
 
 ---------------------------------------------------------------------
-(E) Name: Corner       Type: vf_corner
+(E) Name: Corner       Type: vf_corner      (OPTIONAL — skip this one)
 ---------------------------------------------------------------------
+   You do NOT need this list. Corners are easier to add in the theme
+   editor (Step 4, 1b). Only create it if you'd rather manage corners
+   in Content → Metaobjects. Once ONE Corner entry exists here, the page
+   uses these entries instead of the editor blocks.
    Name                name                 Single line text   (Dog parents)
    Kind                kind                 Single line text   (choices: Topic, City)
    Photo               photo                File → Images
@@ -201,14 +210,15 @@ all five lists for you in one go. Just ask.
 =====================================================================
 STEP 6 — ADD CONTENT (Content → Metaobjects)
 =====================================================================
-CORNERS (one per WhatsApp group)
-   Start with: Dog parents (1), Cat parents (2), New parents (3),
-   Senior pets (4) as Kind = Topic. Then cities with enough members
-   (Pune, Bengaluru, Mumbai, Delhi NCR) plus "Everywhere else" as
-   Kind = City. Every corner needs a WhatsApp link and moderators.
-   Once one corner exists, the join becomes 3 steps and uses the corner
-   links instead of the main link.
-   A link leaked? Change it in that one Corner entry. Done.
+CORNERS (one per WhatsApp group) — in the theme editor
+   Customize → "Vettofit corners" → the corner blocks.
+   Starters already there: Dog parents, Cat parents, New parents,
+   Senior pets (Kind = Topic). Add cities with enough members (Pune,
+   Bengaluru, Mumbai, Delhi NCR) plus "Everywhere else" as Kind = City.
+   Each corner: WhatsApp link + moderators. A corner with no link of its
+   own sends people to the main link in "Vettofit rules and join".
+   The join steps pick up the corners automatically. Nothing to copy.
+   A link leaked? Change it in that one corner block. Save. Done.
 
 MEMBER NOTES (needs a written yes from the member)
    Short, real, experience only. 140 characters max.
@@ -236,6 +246,19 @@ SIGN-UPS
    Parent Buddies) and newsletter if they ticked those.
    Find them: Customers → filter by tag. This replaces the external
    Pet Parenting Program form, so point the blog link here instead.
+
+
+=====================================================================
+"PICK YOUR CORNER" SHOWS A YELLOW "NO CORNERS YET" NOTE?
+=====================================================================
+   Your section was added before corner blocks existed. Fix (2 min):
+   1. Paste the new vf-community-corners.txt and vf-community-join.txt
+      (Edit code → open each file → delete all → paste → Save).
+   2. Customize → your community page → "Vettofit corners" →
+      "Add block" → Corner. Add one per group.
+      OR: remove the "Vettofit corners" section and add it again
+      (Add section → Vettofit corners). It comes with the 4 starters.
+   3. Paste the WhatsApp links. Save.
 
 
 =====================================================================

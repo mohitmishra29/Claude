@@ -1,0 +1,84 @@
+=====================================================================
+  "OVERHEARD IN THE CHAT" — HOW TO ADD MEMBER NOTES
+  (the same notes also appear in the hero's group-chat bubbles)
+=====================================================================
+
+You do this in 2 parts:
+   PART A — create the "Member note" list ONCE (about 10 minutes)
+   PART B — add each note (1 minute per note, forever after)
+
+The yellow box disappears as soon as ONE note has "Consent confirmed"
+ticked.
+
+
+=====================================================================
+PART A — CREATE THE LIST (only once)
+=====================================================================
+1. Shopify admin → Settings (bottom left) → Custom data.
+2. Scroll down to "Metaobject definitions" → click "Add definition".
+3. Name:  Member note
+   Just under the name, check the Type says:  vf_member_note
+   (If not, click the pencil next to it and type  vf_member_note )
+4. Click "Add field" for each line below. After typing the field name,
+   check the KEY under it matches exactly (the part after the dot).
+
+   Field name          Key                  Pick this field type
+   -----------------   ------------------   ------------------------------
+   Note                note                 Single line text
+                                            → Validations: Maximum
+                                              characters 140
+   Pet name            pet_name             Single line text
+   Species             species              Single line text
+                                            → "Limit to preset choices":
+                                              Dog, Cat
+   City                city                 Single line text
+   Kind                kind                 Single line text
+                                            → preset choices: Tiny win,
+                                              Weird habit, Pet-parent maths
+   Pet photo           pet_photo            File → Images only
+   Date                date                 Date
+   Show in hero        show_in_hero         True or false
+   Consent confirmed   consent_confirmed    True or false
+
+5. Under "Access" (on the right or at the bottom):
+   turn ON "Storefronts". (Without this the website can't read the notes.)
+6. Click Save.
+
+
+=====================================================================
+PART B — ADD A NOTE
+=====================================================================
+1. Shopify admin → Content → Metaobjects → Member note → "Add entry".
+2. Fill in:
+     Note .............. "Kiwi finally let me trim his nails. I'm emotional."
+     Pet name .......... Kiwi
+     Species ........... Dog
+     City .............. Pune
+     Kind .............. Tiny win
+     Pet photo ......... upload the member's pet photo (optional)
+     Date .............. the day they said it
+     Show in hero ...... tick for your 2–3 favourites (shown at the top)
+     Consent confirmed . tick ONLY when the member said yes in writing
+3. Save. Refresh the page in the theme editor. The note is there.
+
+Newest notes show first. The section shows 9 (change "Notes to show"
+in the editor: 6, 9, 12, 15 or 18). The Dogs / Cats filter uses Species.
+
+
+=====================================================================
+THE RULES (from the community guidelines)
+=====================================================================
+   - Ask first. Easy message to send:
+       "Love this. Can we put it on the Vettofit community page with
+        Kiwi's name and your city? Totally fine to say no."
+     Their "yes" reply = tick Consent confirmed. A screenshot is not a yes.
+   - Short and real. 140 characters max. Their words, lightly trimmed.
+   - Experiences only. NEVER symptoms or results:
+       Good:  "Momo found the new box. The bed is now a box stand."
+       Good:  "1 walk = 3 sniffs, 40 minutes, zero distance covered."
+       Never: "His itching stopped after two weeks."
+       Never: anything about a Vettofit product working.
+   - No exclamation marks, no "pawsome", "furbaby", "doggo".
+   - Someone changes their mind? Untick Consent confirmed. It vanishes.
+
+Aim for 12+ notes before you announce the page.

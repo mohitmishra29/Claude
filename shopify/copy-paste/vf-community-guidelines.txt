@@ -1,0 +1,455 @@
+<!--
+  Vettofit Community Guidelines — quirky, on-brand, self-contained.
+  Paste ALL of this into: Online Store → Customize → House rules page → Add section → "Custom liquid".
+  (Or Pages → House rules → "Show HTML" (<>) button → paste.)
+  Everything is scoped to .vfg so it won't change the rest of your theme.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@1,400;1,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+  .vfg {
+    --g-chalk: var(--vf-chalk, #F7F5EF);
+    --g-carbon: var(--vf-carbon, #111111);
+    --g-signal: var(--vf-teal, #09D1C7);
+    --g-lilac: #B9ABFF;
+    --g-sand: #ECE6DA;
+    --g-white: #FFFFFF;
+    --g-muted: rgba(17,17,17,.68);
+    --g-line: rgba(17,17,17,.12);
+    --g-display: var(--vf-font-display, "Inter Display", Inter, system-ui, -apple-system, "Segoe UI", sans-serif);
+    --g-body: var(--vf-font-body, Inter, system-ui, -apple-system, "Segoe UI", sans-serif);
+    --g-serif: var(--vf-font-serif, "EB Garamond", Georgia, serif);
+    background: var(--g-chalk);
+    color: var(--g-carbon);
+    font-family: var(--g-body);
+    font-size: 17px;
+    line-height: 1.6;
+    overflow-x: clip;
+  }
+  .vfg *, .vfg *::before, .vfg *::after { box-sizing: border-box; }
+  .vfg__wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  :where(.vfg) h1, :where(.vfg) h2, :where(.vfg) h3 { font-family: var(--g-display); color: var(--g-carbon); margin: 0; letter-spacing: -0.02em; }
+  :where(.vfg) p { margin: 0; }
+  :where(.vfg) a { color: inherit; }
+  .vfg .vfg__serif { font-family: var(--g-serif); font-style: italic; font-weight: 400; letter-spacing: 0; }
+
+  /* ---------- Hero ---------- */
+  .vfg__hero { padding: 72px 0 40px; position: relative; }
+  .vfg__sticker {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 14px; border-radius: 999px; background: var(--g-carbon); color: var(--g-chalk);
+    font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    transform: rotate(-2deg);
+  }
+  .vfg__sticker svg { width: 16px; height: 16px; color: var(--g-signal); }
+  .vfg__h1 { margin-top: 22px; font-size: clamp(40px, 7vw, 84px); line-height: .98; font-weight: 800; max-width: 14ch; }
+  .vfg__h1 .vfg__serif { display: block; font-size: .62em; line-height: 1.1; margin-top: 10px; color: var(--g-carbon); }
+  .vfg__intro { margin-top: 22px; max-width: 62ch; font-size: 19px; color: var(--g-muted); }
+  .vfg__signal { display: block; width: 88px; height: 4px; border-radius: 4px; background: var(--g-signal); margin-top: 28px; }
+
+  /* Doodle paw trail (decorative) */
+  .vfg__trail { position: absolute; right: 20px; top: 70px; width: 180px; height: 220px; color: var(--g-carbon); opacity: .9; pointer-events: none; }
+  .vfg__trail svg { position: absolute; width: 38px; height: 38px; }
+  .vfg__trail svg:nth-child(1) { left: 120px; top: 0; transform: rotate(20deg); }
+  .vfg__trail svg:nth-child(2) { left: 80px; top: 50px; transform: rotate(-10deg); opacity: .8; }
+  .vfg__trail svg:nth-child(3) { left: 110px; top: 105px; transform: rotate(18deg); opacity: .6; }
+  .vfg__trail svg:nth-child(4) { left: 64px; top: 158px; transform: rotate(-14deg); opacity: .4; }
+  @media (max-width: 899px) { .vfg__trail { display: none; } }
+
+  /* ---------- TL;DR ---------- */
+  .vfg__tldr {
+    margin-top: 36px; background: var(--g-white); border: 1.5px solid var(--g-carbon); border-radius: 24px;
+    padding: 24px; box-shadow: 6px 6px 0 var(--g-carbon); max-width: 760px;
+  }
+  .vfg__tldr-h { font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .vfg__tldr-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .vfg__tldr-list li { padding: 8px 14px; border-radius: 999px; background: var(--g-chalk); border: 1px solid var(--g-line); font-weight: 600; font-size: 15px; }
+
+  /* ---------- Jump nav ---------- */
+  .vfg__nav { position: sticky; top: 0; z-index: 3; background: rgba(247,245,239,.94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--g-line); margin-top: 48px; }
+  .vfg__nav-list { list-style: none; margin: 0; padding: 12px 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+  .vfg__nav-list::-webkit-scrollbar { display: none; }
+  .vfg__nav-list li { flex: 0 0 auto; scroll-snap-align: start; }
+  .vfg__nav a {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 14px;
+    border-radius: 999px; border: 1.5px solid var(--g-line); background: var(--g-white);
+    font-weight: 700; font-size: 15px; text-decoration: none; transition: border-color .16s ease, background .16s ease;
+  }
+  .vfg__nav a:hover { border-color: var(--g-carbon); }
+  .vfg__nav a:focus-visible { outline: 2px solid var(--g-carbon); outline-offset: 2px; }
+  .vfg__nav a.is-text { font-weight: 600; }
+
+  /* ---------- Rules ---------- */
+  .vfg__rules { list-style: none; margin: 0; padding: 40px 0 24px; display: grid; gap: 20px; }
+  .vfg__rule {
+    position: relative; display: grid; grid-template-columns: 64px 1fr; gap: 20px;
+    background: var(--g-white); border: 1.5px solid var(--g-line); border-radius: 28px; padding: 28px;
+    scroll-margin-top: 90px; transition: border-color .2s ease, transform .2s ease;
+  }
+  .vfg__rule:hover { border-color: var(--g-carbon); transform: translateY(-2px); }
+  .vfg__num {
+    width: 64px; height: 64px; border-radius: 50%; background: var(--g-signal); color: var(--g-carbon);
+    display: grid; place-items: center; font-family: var(--g-display); font-weight: 800; font-size: 26px;
+    border: 1.5px solid var(--g-carbon);
+  }
+  .vfg__rule:nth-child(even) .vfg__num { transform: rotate(-6deg); }
+  .vfg__rule:nth-child(odd) .vfg__num { transform: rotate(5deg); }
+  .vfg__label { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--g-muted); }
+  .vfg__rule-h { margin-top: 6px; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.12; font-weight: 800; }
+  .vfg__list { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .vfg__list li { position: relative; padding-left: 26px; }
+  .vfg__list li::before {
+    content: ""; position: absolute; left: 4px; top: .62em; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--g-signal); box-shadow: 0 0 0 2px var(--g-white), 0 0 0 3.5px var(--g-carbon);
+  }
+  .vfg__list strong { font-weight: 700; }
+
+  /* Pet's translation speech bubble */
+  .vfg__pet { margin-top: 20px; display: flex; align-items: flex-end; gap: 10px; }
+  .vfg__pet-av { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; background: var(--g-sand); display: grid; place-items: center; color: var(--g-carbon); }
+  .vfg__pet-av svg { width: 20px; height: 20px; }
+  .vfg__bubble { position: relative; background: var(--g-lilac); border-radius: 20px 20px 20px 6px; padding: 12px 16px; max-width: 520px; }
+  .vfg__bubble-l { display: block; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+  .vfg__bubble-t { display: block; font-family: var(--g-serif); font-style: italic; font-size: 20px; line-height: 1.35; }
+
+  /* Serious rule */
+  .vfg__rule--serious { background: var(--g-carbon); color: var(--g-chalk); border-color: var(--g-carbon); }
+  .vfg__rule--serious .vfg__rule-h { color: var(--g-chalk); }
+  .vfg__rule--serious .vfg__label { color: rgba(247,245,239,.7); }
+  .vfg__rule--serious .vfg__num { background: var(--g-chalk); border-color: var(--g-chalk); }
+  .vfg__rule--serious .vfg__list li::before { box-shadow: 0 0 0 2px var(--g-carbon), 0 0 0 3.5px var(--g-chalk); }
+  .vfg__zero { display: inline-block; margin-top: 18px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--g-signal); color: var(--g-signal); font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+
+  /* ---------- Consequences ---------- */
+  .vfg__cons { padding: 56px 0 24px; scroll-margin-top: 90px; }
+  .vfg__h2 { font-size: clamp(30px, 4.6vw, 52px); line-height: 1.04; font-weight: 800; }
+  .vfg__h2-sub { margin-top: 10px; color: var(--g-muted); max-width: 60ch; }
+  .vfg__ladder { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; position: relative; counter-reset: step; }
+  .vfg__ladder::before { content: ""; position: absolute; left: 32px; right: 32px; top: 31px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--g-signal), var(--g-signal) 60%, var(--g-carbon)); }
+  .vfg__step { position: relative; background: var(--g-white); border: 1.5px solid var(--g-line); border-radius: 24px; padding: 64px 22px 22px; counter-increment: step; }
+  .vfg__step::before {
+    content: counter(step); position: absolute; top: 12px; left: 16px; width: 40px; height: 40px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--g-signal); border: 1.5px solid var(--g-carbon);
+    font-family: var(--g-display); font-weight: 800; font-size: 18px;
+  }
+  .vfg__step:last-child::before { background: var(--g-carbon); color: var(--g-chalk); }
+  .vfg__step-k { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--g-muted); }
+  .vfg__step-h { margin-top: 4px; font-family: var(--g-display); font-weight: 800; font-size: 21px; line-height: 1.2; }
+  .vfg__step-p { margin-top: 8px; font-size: 15px; color: var(--g-muted); }
+
+  /* ---------- Sign-off ---------- */
+  .vfg__end { padding: 40px 0 88px; }
+  .vfg__end-card { position: relative; background: var(--g-sand); border-radius: 32px; padding: 48px 32px; text-align: center; overflow: hidden; }
+  .vfg__end-h { font-size: clamp(30px, 5vw, 56px); line-height: 1.04; font-weight: 800; max-width: 18ch; margin: 0 auto; }
+  .vfg__end-h .vfg__serif { display: block; font-size: .7em; margin-top: 6px; }
+  .vfg__end-p { margin: 18px auto 0; max-width: 58ch; color: var(--g-muted); }
+  .vfg__sign { margin-top: 22px; font-family: var(--g-serif); font-style: italic; font-size: 22px; }
+  .vfg__sign strong { display: block; font-family: var(--g-body); font-style: normal; font-size: 15px; font-weight: 700; margin-top: 2px; }
+  .vfg__ctas { margin-top: 28px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .vfg__btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 26px;
+    border-radius: 999px; font-weight: 700; font-size: 16px; text-decoration: none; border: 1.5px solid var(--g-carbon);
+    transition: transform .16s ease;
+  }
+  .vfg__btn:hover { transform: translateY(-2px); }
+  .vfg__btn:focus-visible { outline: 2px solid var(--g-carbon); outline-offset: 3px; }
+  .vfg__btn--dark { background: var(--g-carbon); color: var(--g-chalk); }
+  .vfg__btn--light { background: transparent; color: var(--g-carbon); }
+  .vfg__btn svg { width: 20px; height: 20px; }
+  .vfg__end-paw { position: absolute; width: 90px; height: 90px; color: rgba(17,17,17,.07); }
+  .vfg__end-paw--a { top: 18px; left: 22px; transform: rotate(-18deg); }
+  .vfg__end-paw--b { bottom: 18px; right: 26px; transform: rotate(16deg); }
+
+  /* ---------- Phones ---------- */
+  @media (max-width: 749px) {
+    .vfg { font-size: 16px; }
+    .vfg__wrap { padding: 0 16px; }
+    .vfg__hero { padding: 48px 0 28px; }
+    .vfg__intro { font-size: 17px; }
+    .vfg__tldr { padding: 20px; box-shadow: 4px 4px 0 var(--g-carbon); }
+    .vfg__rule { grid-template-columns: 1fr; gap: 14px; padding: 22px 20px; border-radius: 22px; }
+    .vfg__num { width: 52px; height: 52px; font-size: 22px; }
+    .vfg__bubble-t { font-size: 18px; }
+    .vfg__ladder { grid-template-columns: 1fr; }
+    .vfg__ladder::before { left: 35px; right: auto; top: 32px; bottom: 32px; width: 4px; height: auto; background: linear-gradient(180deg, var(--g-signal), var(--g-signal) 60%, var(--g-carbon)); }
+    .vfg__step { padding: 16px 18px 18px 72px; }
+    .vfg__step::before { top: 16px; }
+    .vfg__end-card { padding: 40px 20px; border-radius: 24px; }
+    .vfg__btn { width: 100%; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vfg *, .vfg *::before, .vfg *::after { transition: none !important; }
+    .vfg__rule:hover, .vfg__btn:hover { transform: none; }
+  }
+</style>
+
+<div class="vfg">
+
+  <!-- HERO -->
+  <header class="vfg__hero">
+    <div class="vfg__wrap">
+      <span class="vfg__sticker">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="4.2" ry="3.4" fill="currentColor"/><circle cx="6.5" cy="10.5" r="1.9" fill="currentColor"/><circle cx="9.8" cy="6.8" r="1.9" fill="currentColor"/><circle cx="14.2" cy="6.8" r="1.9" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.9" fill="currentColor"/></svg>
+        Community guidelines
+      </span>
+      <h1 class="vfg__h1">Welcome to the group chat.<span class="vfg__serif">The pets wrote some of these.</span></h1>
+      <p class="vfg__intro">This WhatsApp community is where Vettofit pet parents connect, share experiences, ask for advice and celebrate the small, ridiculous joys of life with a pet. To keep it friendly, useful and safe for everyone, here's how we do things.</p>
+      <span class="vfg__signal" aria-hidden="true"></span>
+
+      <div class="vfg__tldr" aria-labelledby="vfg-tldr">
+        <p class="vfg__tldr-h" id="vfg-tldr">The 10-second version</p>
+        <ul class="vfg__tldr-list">
+          <li>Be kind</li>
+          <li>Talk pets</li>
+          <li>No spam, no selling</li>
+          <li>Vets diagnose</li>
+          <li>Keep it private</li>
+          <li>Listen to admins</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="vfg__trail" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="4.2" ry="3.4" fill="currentColor"/><circle cx="6.5" cy="10.5" r="1.9" fill="currentColor"/><circle cx="9.8" cy="6.8" r="1.9" fill="currentColor"/><circle cx="14.2" cy="6.8" r="1.9" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.9" fill="currentColor"/></svg>
+      <svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="4.2" ry="3.4" fill="currentColor"/><circle cx="6.5" cy="10.5" r="1.9" fill="currentColor"/><circle cx="9.8" cy="6.8" r="1.9" fill="currentColor"/><circle cx="14.2" cy="6.8" r="1.9" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.9" fill="currentColor"/></svg>
+      <svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="4.2" ry="3.4" fill="currentColor"/><circle cx="6.5" cy="10.5" r="1.9" fill="currentColor"/><circle cx="9.8" cy="6.8" r="1.9" fill="currentColor"/><circle cx="14.2" cy="6.8" r="1.9" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.9" fill="currentColor"/></svg>
+      <svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="4.2" ry="3.4" fill="currentColor"/><circle cx="6.5" cy="10.5" r="1.9" fill="currentColor"/><circle cx="9.8" cy="6.8" r="1.9" fill="currentColor"/><circle cx="14.2" cy="6.8" r="1.9" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.9" fill="currentColor"/></svg>
+    </div>
+  </header>
+
+  <!-- JUMP NAV -->
+  <nav class="vfg__nav" aria-label="Jump to a rule">
+    <div class="vfg__wrap">
+      <ol class="vfg__nav-list">
+        <li><a href="#vfg-r1" aria-label="Rule 1: Be respectful and kind">1</a></li>
+        <li><a href="#vfg-r2" aria-label="Rule 2: Stay on-topic">2</a></li>
+        <li><a href="#vfg-r3" aria-label="Rule 3: No spam or self-promotion">3</a></li>
+        <li><a href="#vfg-r4" aria-label="Rule 4: Seek and share advice responsibly">4</a></li>
+        <li><a href="#vfg-r5" aria-label="Rule 5: Keep it safe and positive">5</a></li>
+        <li><a href="#vfg-r6" aria-label="Rule 6: No adult content">6</a></li>
+        <li><a href="#vfg-r7" aria-label="Rule 7: No buying, selling, breeding or fundraising">7</a></li>
+        <li><a href="#vfg-r8" aria-label="Rule 8: Privacy matters">8</a></li>
+        <li><a href="#vfg-r9" aria-label="Rule 9: Participation">9</a></li>
+        <li><a href="#vfg-r10" aria-label="Rule 10: The admin's role">10</a></li>
+        <li><a href="#vfg-cons" class="is-text">If rules are broken</a></li>
+      </ol>
+    </div>
+  </nav>
+
+  <!-- RULES -->
+  <div class="vfg__wrap">
+    <ol class="vfg__rules" role="list">
+
+      <li class="vfg__rule" id="vfg-r1">
+        <span class="vfg__num" aria-hidden="true">1</span>
+        <div>
+          <p class="vfg__label">Be respectful and kind</p>
+          <h2 class="vfg__rule-h">Every pet here is the best pet.</h2>
+          <ul class="vfg__list">
+            <li>Treat every member with courtesy and respect, even when opinions differ.</li>
+            <li>No offensive language, personal attacks or shaming anyone for their pet care choices.</li>
+            <li>Celebrate the many ways to parent a pet. Every pet and every parent is different.</li>
+          </ul>
+          <div class="vfg__pet">
+            <span class="vfg__pet-av" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="4.2" ry="3.4" fill="currentColor"/><circle cx="6.5" cy="10.5" r="1.9" fill="currentColor"/><circle cx="9.8" cy="6.8" r="1.9" fill="currentColor"/><circle cx="14.2" cy="6.8" r="1.9" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.9" fill="currentColor"/></svg></span>
+            <p class="vfg__bubble"><span class="vfg__bubble-l">The pet's translation</span><span class="vfg__bubble-t">Sniff politely. Then be friends.</span></p>
+          </div>
+        </div>
+      </li>
+
+      <li class="vfg__rule" id="vfg-r2">
+        <span class="vfg__num" aria-hidden="true">2</span>
+        <div>
+          <p class="vfg__label">Stay on-topic</p>
+          <h2 class="vfg__rule-h">Walks, treats, naps. Those are the topics.</h2>
+          <ul class="vfg__list">
+            <li>Keep it about pets, pet care, and Vettofit products or services.</li>
+            <li>Share tips, ask questions, post cute pet stories and photos. We love those.</li>
+            <li>Skip unrelated topics like politics, religion, or promotions for non-pet businesses.</li>
+          </ul>
+          <div class="vfg__pet">
+            <span class="vfg__pet-av" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="4.2" ry="3.4" fill="currentColor"/><circle cx="6.5" cy="10.5" r="1.9" fill="currentColor"/><circle cx="9.8" cy="6.8" r="1.9" fill="currentColor"/><circle cx="14.2" cy="6.8" r="1.9" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.9" fill="currentColor"/></svg></span>
+            <p class="vfg__bubble"><span class="vfg__bubble-l">The pet's translation</span><span class="vfg__bubble-t">If it isn't about me, I'm going back to sleep.</span></p>
+          </div>
+        </div>
+      </li>
+
+      <li class="vfg__rule" id="vfg-r3">
+        <span class="vfg__num" aria-hidden="true">3</span>
+        <div>
+          <p class="vfg__label">No spam or self-promotion</p>
+          <h2 class="vfg__rule-h">No spam. Not even the tasty kind.</h2>
+          <ul class="vfg__list">
+            <li>No ads, links to outside businesses or repeated messages unless the admin team has approved them.</li>
+            <li>Want to share a pet product or service (other than Vettofit)? Check with an admin first.</li>
+          </ul>
+          <div class="vfg__pet">
+            <span class="vfg__pet-av" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="4.2" ry="3.4" fill="currentColor"/><circle cx="6.5" cy="10.5" r="1.9" fill="currentColor"/><circle cx="9.8" cy="6.8" r="1.9" fill="currentColor"/><circle cx="14.2" cy="6.8" r="1.9" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.9" fill="currentColor"/></svg></span>
+            <p class="vfg__bubble"><span class="vfg__bubble-l">The pet's translation</span><span class="vfg__bubble-t">Ask before you drop a link. We sniff everything first.</span></p>
+          </div>
+        </div>
+      </li>
+
+      <li class="vfg__rule" id="vfg-r4">
+        <span class="vfg__num" aria-hidden="true">4</span>
+        <div>
+          <p class="vfg__label">Seek and share advice responsibly</p>
+          <h2 class="vfg__rule-h">Tips from friends. Diagnoses from vets.</h2>
+          <ul class="vfg__list">
+            <li>Ask for pet care tips and share your own. But this group is <strong>not a substitute for professional veterinary advice.</strong></li>
+            <li>If a pet seems unwell, encourage the owner to see a vet rather than rely only on group suggestions.</li>
+          </ul>
+          <div class="vfg__pet">
+            <span class="vfg__pet-av" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="4.2" ry="3.4" fill="currentColor"/><circle cx="6.5" cy="10.5" r="1.9" fill="currentColor"/><circle cx="9.8" cy="6.8" r="1.9" fill="currentColor"/><circle cx="14.2" cy="6.8" r="1.9" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.9" fill="currentColor"/></svg></span>
+            <p class="vfg__bubble"><span class="vfg__bubble-l">The pet's translation</span><span class="vfg__bubble-t">If I seem off, take me to the vet. Then tell the group how I'm doing.</span></p>
+          </div>
+        </div>
+      </li>
+
+      <li class="vfg__rule" id="vfg-r5">
+        <span class="vfg__num" aria-hidden="true">5</span>
+        <div>
+          <p class="vfg__label">Keep it safe and positive</p>
+          <h2 class="vfg__rule-h">Good vibes in the chat. Grumbles go to an admin.</h2>
+          <ul class="vfg__list">
+            <li>No graphic images or upsetting content, such as injured pets or distressing stories.</li>
+            <li>See something inappropriate? Report it to an admin privately instead of arguing in the group.</li>
+          </ul>
+          <div class="vfg__pet">
+            <span class="vfg__pet-av" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="4.2" ry="3.4" fill="currentColor"/><circle cx="6.5" cy="10.5" r="1.9" fill="currentColor"/><circle cx="9.8" cy="6.8" r="1.9" fill="currentColor"/><circle cx="14.2" cy="6.8" r="1.9" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.9" fill="currentColor"/></svg></span>
+            <p class="vfg__bubble"><span class="vfg__bubble-l">The pet's translation</span><span class="vfg__bubble-t">No scary pictures, please. I'm sensitive.</span></p>
+          </div>
+        </div>
+      </li>
+
+      <li class="vfg__rule vfg__rule--serious" id="vfg-r6">
+        <span class="vfg__num" aria-hidden="true">6</span>
+        <div>
+          <p class="vfg__label">No adult content</p>
+          <h2 class="vfg__rule-h">Strictly family-friendly.</h2>
+          <ul class="vfg__list">
+            <li>Sharing sexual, pornographic, nude or any other explicit content is strictly prohibited.</li>
+            <li>Breaking this rule means immediate removal from the group and may lead to legal action under applicable laws.</li>
+          </ul>
+          <span class="vfg__zero">Zero tolerance</span>
+        </div>
+      </li>
+
+      <li class="vfg__rule" id="vfg-r7">
+        <span class="vfg__num" aria-hidden="true">7</span>
+        <div>
+          <p class="vfg__label">No buying, selling, breeding or fundraising</p>
+          <h2 class="vfg__rule-h">This is a group chat, not a marketplace.</h2>
+          <ul class="vfg__list">
+            <li>No buying or selling of pets.</li>
+            <li>No requests or discussions about mating or breeding pets.</li>
+            <li>No fundraising, personal campaigns or donation requests, unless organised or approved by Vettofit admins.</li>
+          </ul>
+          <div class="vfg__pet">
+            <span class="vfg__pet-av" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="4.2" ry="3.4" fill="currentColor"/><circle cx="6.5" cy="10.5" r="1.9" fill="currentColor"/><circle cx="9.8" cy="6.8" r="1.9" fill="currentColor"/><circle cx="14.2" cy="6.8" r="1.9" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.9" fill="currentColor"/></svg></span>
+            <p class="vfg__bubble"><span class="vfg__bubble-l">The pet's translation</span><span class="vfg__bubble-t">I'm family, not stock.</span></p>
+          </div>
+        </div>
+      </li>
+
+      <li class="vfg__rule" id="vfg-r8">
+        <span class="vfg__num" aria-hidden="true">8</span>
+        <div>
+          <p class="vfg__label">Privacy matters</p>
+          <h2 class="vfg__rule-h">What's said in the chat stays in the chat.</h2>
+          <ul class="vfg__list">
+            <li>Don't share personal information, yours or anyone else's, without consent.</li>
+            <li>Don't forward messages from this group to other chats without permission.</li>
+          </ul>
+          <div class="vfg__pet">
+            <span class="vfg__pet-av" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="4.2" ry="3.4" fill="currentColor"/><circle cx="6.5" cy="10.5" r="1.9" fill="currentColor"/><circle cx="9.8" cy="6.8" r="1.9" fill="currentColor"/><circle cx="14.2" cy="6.8" r="1.9" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.9" fill="currentColor"/></svg></span>
+            <p class="vfg__bubble"><span class="vfg__bubble-l">The pet's translation</span><span class="vfg__bubble-t">I never tell anyone what you sing in the shower.</span></p>
+          </div>
+        </div>
+      </li>
+
+      <li class="vfg__rule" id="vfg-r9">
+        <span class="vfg__num" aria-hidden="true">9</span>
+        <div>
+          <p class="vfg__label">Participation guidelines</p>
+          <h2 class="vfg__rule-h">Say hi. Bring your pet.</h2>
+          <ul class="vfg__list">
+            <li>Introduce yourself and your pet when you join. We'd love to meet them.</li>
+            <li>Write in English (or the group's main language) so everyone can follow along.</li>
+            <li>Keep messages short so the chat doesn't get flooded.</li>
+          </ul>
+          <div class="vfg__pet">
+            <span class="vfg__pet-av" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="4.2" ry="3.4" fill="currentColor"/><circle cx="6.5" cy="10.5" r="1.9" fill="currentColor"/><circle cx="9.8" cy="6.8" r="1.9" fill="currentColor"/><circle cx="14.2" cy="6.8" r="1.9" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.9" fill="currentColor"/></svg></span>
+            <p class="vfg__bubble"><span class="vfg__bubble-l">The pet's translation</span><span class="vfg__bubble-t">Introduce me first. I'm the main character.</span></p>
+          </div>
+        </div>
+      </li>
+
+      <li class="vfg__rule" id="vfg-r10">
+        <span class="vfg__num" aria-hidden="true">10</span>
+        <div>
+          <p class="vfg__label">The admin's role</p>
+          <h2 class="vfg__rule-h">Admins hold the lead. Walk nicely.</h2>
+          <ul class="vfg__list">
+            <li>Our admins are here to guide, moderate and help. Please cooperate with their requests.</li>
+            <li>Concerns or suggestions? Message an admin privately rather than posting in the group.</li>
+          </ul>
+          <div class="vfg__pet">
+            <span class="vfg__pet-av" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="4.2" ry="3.4" fill="currentColor"/><circle cx="6.5" cy="10.5" r="1.9" fill="currentColor"/><circle cx="9.8" cy="6.8" r="1.9" fill="currentColor"/><circle cx="14.2" cy="6.8" r="1.9" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.9" fill="currentColor"/></svg></span>
+            <p class="vfg__bubble"><span class="vfg__bubble-l">The pet's translation</span><span class="vfg__bubble-t">Good humans get treats. Good members get a calm chat.</span></p>
+          </div>
+        </div>
+      </li>
+
+    </ol>
+  </div>
+
+  <!-- CONSEQUENCES -->
+  <section class="vfg__cons" id="vfg-cons" aria-labelledby="vfg-cons-h">
+    <div class="vfg__wrap">
+      <h2 class="vfg__h2" id="vfg-cons-h">If a rule gets broken</h2>
+      <p class="vfg__h2-sub">We'd rather nudge than remove. But we will remove.</p>
+      <ol class="vfg__ladder" role="list">
+        <li class="vfg__step">
+          <p class="vfg__step-k">First time</p>
+          <p class="vfg__step-h">A friendly reminder</p>
+          <p class="vfg__step-p">An admin gives you a quiet nudge.</p>
+        </li>
+        <li class="vfg__step">
+          <p class="vfg__step-k">It keeps happening</p>
+          <p class="vfg__step-h">A warning or a short mute</p>
+          <p class="vfg__step-p">Time to sit, stay and reread the rules.</p>
+        </li>
+        <li class="vfg__step">
+          <p class="vfg__step-k">Serious breaches</p>
+          <p class="vfg__step-h">Immediate removal</p>
+          <p class="vfg__step-p">Harassment, spam, explicit content or anything in rule 7 means removal from the group, and legal action where it applies.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- SIGN-OFF -->
+  <section class="vfg__end" aria-labelledby="vfg-end-h">
+    <div class="vfg__wrap">
+      <div class="vfg__end-card">
+        <svg class="vfg__end-paw vfg__end-paw--a" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="4.2" ry="3.4" fill="currentColor"/><circle cx="6.5" cy="10.5" r="1.9" fill="currentColor"/><circle cx="9.8" cy="6.8" r="1.9" fill="currentColor"/><circle cx="14.2" cy="6.8" r="1.9" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.9" fill="currentColor"/></svg>
+        <svg class="vfg__end-paw vfg__end-paw--b" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="4.2" ry="3.4" fill="currentColor"/><circle cx="6.5" cy="10.5" r="1.9" fill="currentColor"/><circle cx="9.8" cy="6.8" r="1.9" fill="currentColor"/><circle cx="14.2" cy="6.8" r="1.9" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.9" fill="currentColor"/></svg>
+        <h2 class="vfg__end-h" id="vfg-end-h">Let's make this the best group chat in town.<span class="vfg__serif">Tails wagging, voices kind.</span></h2>
+        <p class="vfg__end-p">By following these guidelines, we keep this a fun, helpful and welcoming space for every Vettofit pet parent. Thank you for being part of the pack.</p>
+        <p class="vfg__sign">Happy pet parenting,<strong>The Vettofit Team</strong></p>
+        <div class="vfg__ctas">
+          <a class="vfg__btn vfg__btn--dark" href="/pages/pet-parenting-community#join">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4A8 8 0 1 1 8 18.8L4 20Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            Join the group chat
+          </a>
+          <a class="vfg__btn vfg__btn--light" href="/pages/pet-parenting-community">Back to the community</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>

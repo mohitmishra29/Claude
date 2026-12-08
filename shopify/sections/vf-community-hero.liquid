@@ -82,7 +82,13 @@
           {%- for k in keys limit: 3 -%}
             {%- liquid
               assign idx = k | split: '-' | last | plus: 0
-              assign n = all[idx]
+              assign n = nil
+              for pick in all
+                if forloop.index0 == idx
+                  assign n = pick
+                  break
+                endif
+              endfor
               assign pimg = n.pet_photo.value
               assign t_note = n.note.value
               if n.note.type contains 'rich_text'

@@ -65,7 +65,13 @@
         {%- else -%}
           {%- liquid
             assign idx = tail | plus: 0
-            assign e = all[idx]
+            assign e = nil
+            for pick in all
+              if forloop.index0 == idx
+                assign e = pick
+                break
+              endif
+            endfor
             assign type = e.type.value | default: ''
             assign title = e.title.value
             assign host = e.host.value

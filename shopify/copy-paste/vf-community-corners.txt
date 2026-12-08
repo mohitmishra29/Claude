@@ -59,7 +59,13 @@
     assign idx = k | split: '-' | last | plus: 0
     assign kind = k | slice: 0
     if src == 'mo'
-      assign c = all[idx]
+      assign c = nil
+      for pick in all
+        if forloop.index0 == idx
+          assign c = pick
+          break
+        endif
+      endfor
       assign c_handle = c.system.handle
       assign c_name = c.name.value
       assign c_who = c.who_for.value

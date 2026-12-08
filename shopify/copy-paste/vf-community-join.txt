@@ -106,7 +106,13 @@
                 {%- for k in keys -%}
                   {%- liquid
                     assign idx = k | split: '-' | last | plus: 0
-                    assign c = all[idx]
+                    assign c = nil
+                    for pick in all
+                      if forloop.index0 == idx
+                        assign c = pick
+                        break
+                      endif
+                    endfor
                     assign ctag = c.customer_tag.value | default: c.system.handle | handleize
                     assign first = ctag | slice: 0, 7
                     if first != 'corner_'

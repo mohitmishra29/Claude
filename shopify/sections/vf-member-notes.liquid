@@ -48,7 +48,13 @@
       {%- for k in keys limit: max -%}
         {%- liquid
           assign idx = k | split: '-' | last | plus: 0
-          assign n = all[idx]
+          assign n = nil
+          for pick in all
+            if forloop.index0 == idx
+              assign n = pick
+              break
+            endif
+          endfor
           assign sp = n.species.value | default: 'dog' | downcase
           if sp contains 'cat'
             assign sp = 'cat'

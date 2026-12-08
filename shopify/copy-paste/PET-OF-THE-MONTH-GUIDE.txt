@@ -1,0 +1,90 @@
+=====================================================================
+  PET OF THE MONTH — HOW TO SET IT UP
+  "This month's most excellent creature."
+=====================================================================
+
+The red message in the editor ("The metaobject definition required for
+this setting is not available") just means the "Pet story" list doesn't
+exist in your store yet. Create it once (Part A), add a pet (Part B),
+pick it (Part C).
+
+Good news: this same Pet story list also feeds your Pets wall, breed
+pages and collection pages. You only make it once.
+
+
+=====================================================================
+PART A — CREATE THE "PET STORY" LIST (once, about 10 minutes)
+=====================================================================
+1. Shopify admin → Settings (bottom left) → Custom data.
+2. Scroll to "Metaobject definitions" → "Add definition".
+3. Name:  Pet story
+   Just under the name, check the Type says:  vf_pet_story
+   (If not, click the pencil next to it and type  vf_pet_story )
+4. Click "Add field" for each line. After typing the name, check the
+   KEY under it matches exactly.
+
+   NEEDED FOR PET OF THE MONTH
+   Field name          Key                  Field type
+   -----------------   ------------------   ------------------------------
+   Pet name            pet_name             Single line text
+   City                city                 Single line text
+   Photo               photo                File → Images only
+   Quote               quote                Single line text
+                                            (Validations: max 140 characters)
+   Consent confirmed   consent_confirmed    True or false
+
+   USED BY YOUR OTHER SECTIONS (add them now, fill them when you like)
+   Species             species              Single line text
+                                            (preset choices: Dog, Cat)
+   Age                 age                  Single line text   (e.g. 4 years)
+   Weeks of use        weeks_of_use         Integer
+   Video               video                File → Videos only
+   Product             product              Product
+
+5. Under "Access": turn ON "Storefronts". (Leave "Publishing" off.)
+6. Save.
+
+
+=====================================================================
+PART B — ADD THIS MONTH'S PET
+=====================================================================
+1. Shopify admin → Content → Metaobjects → Pet story → "Add entry".
+2. Fill in:
+     Pet name ......... Bruno
+     City ............. Delhi NCR
+     Photo ............ a real member's pet. Big and sharp (at least
+                        2000px wide). Warm, plain background is best.
+                        The pet's face near the middle: the photo is
+                        cropped wide on computers and tall on phones.
+     Quote ............ the Tiny Win that earned it, e.g.
+                        "Walked past a pigeon without lunging. Twice."
+     Species .......... Dog
+     Consent confirmed  tick ONLY when the owner said yes in writing to
+                        BOTH the story and the photo.
+3. Save.
+
+
+=====================================================================
+PART C — PICK IT ON THE PAGE
+=====================================================================
+1. Online Store → Customize → your community page.
+   (If the editor was already open, refresh the browser page first.)
+2. Click "Vettofit Pet of the Month".
+3. "Pet story" → Select → choose Bruno.
+4. Optional:
+     Photo description  what the photo shows, e.g.
+                        "Bruno the beagle sitting on a Delhi balcony"
+     Month              leave empty and it shows the current month
+     Tiny win           leave empty to use the story's Quote
+5. Save. The yellow note disappears and the portrait shows.
+
+Each month: add the new pet in Part B, then pick it in Part C.
+
+
+=====================================================================
+IF IT STILL DOESN'T SHOW
+=====================================================================
+   The section only shows when the story has BOTH:
+     [ ] a Photo
+     [ ] Consent confirmed ticked
+   Still nothing? Check "Storefronts" is ON in the definition (Part A, 5).

@@ -22,11 +22,13 @@
       if n.show_in_hero.value == true
         assign flag = '1'
       endif
-      assign d = '00000000'
-      if n.date.value != blank
-        assign d = n.date.value | date: '%Y%m%d'
+      if ss.hero_only_ticked == false or flag == '1'
+        assign d = '00000000'
+        if n.date.value != blank
+          assign d = n.date.value | date: '%Y%m%d'
+        endif
+        assign keys = keys | append: flag | append: d | append: '-' | append: forloop.index0 | append: ','
       endif
-      assign keys = keys | append: flag | append: d | append: '-' | append: forloop.index0 | append: ','
     endif
   endfor
   assign keys = keys | split: ',' | sort | reverse
@@ -138,7 +140,7 @@
           {%- endfor -%}
         </div>
       {%- elsif request.design_mode -%}
-        <p class="vf-ch__note-ed">No member notes yet, so the chat is hidden. Add them in Content → Metaobjects → Member note, with "Consent confirmed" ticked. (Only you see this note.)</p>
+        <p class="vf-ch__note-ed">The chat is hidden: no member note has both "Show in hero" and "Consent confirmed" set to True. Tick them on 2–3 favourites in Content → Metaobjects → Member note. (Only you see this note.)</p>
       {%- endif -%}
     </div>
   </div>
@@ -298,6 +300,7 @@
     { "type": "image_picker", "id": "photo", "label": "Hero photo", "info": "A real member's pet, warm-neutral backdrop. Shows behind the chat on desktop, or alone when there are no notes yet." },
     { "type": "text", "id": "photo_alt", "label": "Photo description", "info": "For screen readers, e.g. Momo the Indie asleep in a cardboard box." },
     { "type": "checkbox", "id": "show_chat", "label": "Show the hero chat", "default": true },
+    { "type": "checkbox", "id": "hero_only_ticked", "label": "Only notes ticked \"Show in hero\"", "info": "Off: if fewer than 3 are ticked, your newest notes fill the empty spots.", "default": true },
     { "type": "text", "id": "chat_label", "label": "Chat name (hidden)", "default": "Notes from members" },
     { "type": "header", "content": "Member count" },
     { "type": "paragraph", "content": "Only a real number from WhatsApp. It shows only with an \"as of\" date and hides itself 60 days after that date." },

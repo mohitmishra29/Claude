@@ -1,0 +1,109 @@
+=====================================================================
+  "THINGS HAPPENING SOON" — HOW TO SET UP EVENTS
+=====================================================================
+
+Tiny Wins Tuesday already shows by itself (worked out every week).
+To add walks, Vet Office Hours and meetups, create 2 lists once:
+
+   PART A — "Vet" list    (needed so a vet event can name the vet)
+   PART B — "Event" list
+   PART C — add an event  (2 minutes each)
+
+Past events disappear from the page by themselves.
+
+
+=====================================================================
+PART A — CREATE THE "VET" LIST (do this FIRST, about 5 minutes)
+=====================================================================
+1. Shopify admin → Settings → Custom data → Metaobject definitions
+   → "Add definition".
+2. Name:  Vet        Type (just under the name):  vf_expert
+3. Add these fields (check each KEY matches):
+
+   Field name          Key                  Field type
+   -----------------   ------------------   ---------------------------
+   Name                name                 Single line text
+   Credential          credential           Single line text
+                                            (e.g. BVSc & AH, small-animal vet, Pune)
+   Photo               photo                File → Images only
+   Consent confirmed   consent_confirmed    True or false
+
+4. Access → turn ON "Storefronts".  Save.
+
+
+=====================================================================
+PART B — CREATE THE "EVENT" LIST (about 8 minutes)
+=====================================================================
+1. Settings → Custom data → Metaobject definitions → "Add definition".
+2. Name:  Event      Type (just under the name):  vf_event
+3. Add these fields:
+
+   Field name     Key            Field type
+   ------------   ------------   -------------------------------------
+   Title          title          Single line text
+   Type           type           Single line text
+                                 → "Limit to preset choices":
+                                   Sniff & Stroll
+                                   Vet Office Hours
+                                   Online
+                                   Meetup
+   Starts at      starts_at      Date and time
+   Ends at        ends_at        Date and time   (optional)
+   City           city           Single line text
+   Place          place          Single line text
+   Online link    online_link    URL
+   Host           host           Metaobject → choose "Vet"
+                                 (one entry, not a list)
+   Sign-up link   signup_link    URL
+
+4. Access → turn ON "Storefronts".  Save.
+
+
+=====================================================================
+PART C — ADD AN EVENT
+=====================================================================
+Content → Metaobjects → Event → "Add entry".
+
+EXAMPLE 1: a walk
+   Title ......... Sniff & Stroll: Sunday slow walk
+   Type .......... Sniff & Stroll
+   Starts at ..... 14 Dec 2026, 7:00 AM
+   Ends at ....... 14 Dec 2026, 8:30 AM
+   City .......... Pune
+   Place ......... Empress Garden, gate 2
+   Sign-up link .. your Google Form / WhatsApp link
+   Host .......... leave empty
+
+EXAMPLE 2: Vet Office Hours
+   Title ......... Vet Office Hours: itchy season
+   Type .......... Vet Office Hours
+   Starts at ..... 18 Dec 2026, 6:00 PM
+   Place ......... Instagram Live
+   Online link ... https://instagram.com/vettofit
+   Host .......... pick the vet (from Part A)
+
+   The vet's name and photo show ONLY if that Vet entry has
+   "Consent confirmed" ticked. Otherwise the card says "Online Q&A"
+   with no vet wording. That's on purpose (guidelines).
+
+EXAMPLE 3: online meetup
+   Title ......... Show us your pet's weirdest sleeping spot
+   Type .......... Online
+   Starts at ..... 20 Dec 2026, 8:00 PM
+   Place ......... WhatsApp group
+   Online link ... your group link
+
+Save → refresh the theme editor → the event appears, sorted by date.
+
+
+=====================================================================
+GOOD TO KNOW
+=====================================================================
+   - "Events to show" in the editor = how many cards (Tiny Wins Tuesday
+     counts as one). Set it to 4 or 6 once you have more events.
+   - The button on each card goes to Sign-up link (or Online link if
+     there's no sign-up link). Button words: "Sign-up button" setting.
+   - No Ends at? The event hides 3 hours after it starts.
+   - Times use your store's time zone (Settings → General).
+   - Event words stay calm: no exclamation marks, no medical promises.
+     "Ask your questions" is fine. "Fix your dog's itching" is not.

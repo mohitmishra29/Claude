@@ -56,23 +56,52 @@
             assign sp = 'dog'
           endif
           assign pimg = n.pet_photo.value
-          assign kind = n.kind.value
+          comment
+            Works whether a field was made as single line, multi-line, rich text or a list.
+          endcomment
+          assign t_note = n.note.value
+          if n.note.type contains 'rich_text'
+            assign t_note = n.note | metafield_text
+          elsif n.note.type contains 'list.'
+            assign t_note = n.note.value | join: ', '
+          endif
+          assign t_pet_name = n.pet_name.value
+          if n.pet_name.type contains 'rich_text'
+            assign t_pet_name = n.pet_name | metafield_text
+          elsif n.pet_name.type contains 'list.'
+            assign t_pet_name = n.pet_name.value | join: ', '
+          endif
+          assign t_city = n.city.value
+          if n.city.type contains 'rich_text'
+            assign t_city = n.city | metafield_text
+          elsif n.city.type contains 'list.'
+            assign t_city = n.city.value | join: ', '
+          endif
+          assign t_kind = n.kind.value
+          if n.kind.type contains 'rich_text'
+            assign t_kind = n.kind | metafield_text
+          elsif n.kind.type contains 'list.'
+            assign t_kind = n.kind.value | join: ', '
+          endif
+          assign kind = t_kind
         -%}
         <li class="vf-mn__item" data-sp="{{ sp }}">
           <figure class="vf-mn__note">
             <blockquote class="vf-mn__bubble">
               {%- if kind != blank -%}<span class="vf-mn__kind">{{ kind }}</span>{%- endif -%}
-              <p class="vf-mn__text">{{ n.note.value }}</p>
+              <p class="vf-mn__text">{{ t_note | strip | newline_to_br }}</p>
             </blockquote>
             <figcaption class="vf-mn__who">
               <span class="vf-mn__avatar" aria-hidden="true">
                 {%- if pimg != blank -%}
                   {{ pimg | image_url: width: 96 | image_tag: width: 40, height: 40, alt: '', loading: 'lazy' }}
+                {%- elsif t_pet_name != blank -%}
+                  {{ t_pet_name | strip | slice: 0 }}
                 {%- else -%}
-                  {{ n.pet_name.value | slice: 0 }}
+                  <svg viewBox="0 0 24 24" width="18" height="18"><ellipse cx="12" cy="16" rx="4.2" ry="3.4" fill="currentColor"/><circle cx="6.5" cy="10.5" r="1.9" fill="currentColor"/><circle cx="9.8" cy="6.8" r="1.9" fill="currentColor"/><circle cx="14.2" cy="6.8" r="1.9" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.9" fill="currentColor"/></svg>
                 {%- endif -%}
               </span>
-              <span><strong>{{ n.pet_name.value }}</strong>{% if n.city.value != blank %}, {{ n.city.value }}{% endif %}</span>
+              <span>{% if t_pet_name != blank %}<strong>{{ t_pet_name }}</strong>{% if t_city != blank %}, {% endif %}{% endif %}{{ t_city }}</span>
             </figcaption>
           </figure>
         </li>

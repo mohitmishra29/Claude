@@ -119,6 +119,10 @@
   endif
 
   assign media_count = p.media.size
+  assign display_title = p.title
+  if ss.title_source == 'short'
+    assign display_title = short_name
+  endif
   assign w_key = 'weight_' | append: sp
   assign start_w = ss[w_key] | default: ss.weight_dog
   assign chip_key = 'chip_' | append: sp
@@ -183,7 +187,8 @@
         "save": {{ ss.t_save | json }},
         "per100": {{ ss.t_per100 | json }},
         "oneTime": {{ ss.t_one_time | json }},
-        "subscribe": {{ ss.t_subscribe | json }}
+        "subscribe": {{ ss.t_subscribe | json }},
+        "off": {{ ss.t_off | json }}
       }
     }
   </script>
@@ -191,6 +196,14 @@
   <div class="vf-pm__grid">
     {%- comment -%} ---------- Gallery ---------- {%- endcomment -%}
     <div class="vf-pm__gallery" data-gallery>
+      {%- if ss.show_sticker and ss.sticker_text != blank -%}
+        <svg class="vf-pm__sticker" viewBox="0 0 120 120" aria-hidden="true">
+          <defs><path id="vf-pm-arc-{{ section.id }}" d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0"/></defs>
+          <circle cx="60" cy="60" r="58" class="vf-pm__sticker-bg"/>
+          <g class="vf-pm__sticker-spin"><text><textPath href="#vf-pm-arc-{{ section.id }}" textLength="272">{{ ss.sticker_text | upcase }}</textPath></text></g>
+          <path class="vf-pm__sticker-drop" d="M60 42c7 9 11 15 11 21a11 11 0 0 1-22 0c0-6 4-12 11-21Z"/>
+        </svg>
+      {%- endif -%}
       <div class="vf-pm__track" data-track tabindex="0" role="region" aria-roledescription="carousel" aria-label="{{ ss.gallery_label | escape }}">
         {%- for m in p.media -%}
           {%- assign alt = m.alt | default: p.title -%}
@@ -231,6 +244,22 @@
 
     {%- comment -%} ---------- Buy box ---------- {%- endcomment -%}
     <div class="vf-pm__box">
+      {%- capture price_html -%}
+        {%- liquid
+          assign cmp = current.compare_at_price | default: 0
+          assign cmp_d = cmp | at_least: 1
+          assign off_pct = cmp | minus: current.price | times: 100 | divided_by: cmp_d | at_least: 0
+          assign off_cap = off_pct | at_most: 1
+          assign hide_len = 1 | minus: off_cap | times: 7
+          assign hide_attr = ' hidden' | slice: 0, hide_len
+        -%}
+        <div class="vf-pm__price" data-price-row>
+          <span class="vf-pm__ptag"><span class="vf-pm__price-now" data-price>{{ current.price | money_without_trailing_zeros }}</span></span>
+          <span class="vf-pm__mrp" data-compare-wrap{{ hide_attr }}>{{ ss.t_mrp }} <s data-compare>{{ cmp | money_without_trailing_zeros }}</s></span>
+          <span class="vf-pm__off" data-off{{ hide_attr }}>{{ ss.t_off | replace: '[percent]', off_pct }}%</span>
+          <span class="vf-pm__tax">{{ ss.t_tax }}</span>
+        </div>
+      {%- endcapture -%}
       {%- for block in section.blocks -%}
         {%- assign bs = block.settings -%}
         {%- case block.type -%}
@@ -238,7 +267,7 @@
           {%- when 'labels' -%}
             <div class="vf-pm__labels" {{ block.shopify_attributes }}>
               {%- if need != blank -%}<span class="vf-pm__need"><span class="vf-pm__ndot" aria-hidden="true"></span>{{ need }}</span>{%- endif -%}
-              {%- if bs[chip_key] != blank -%}<span class="vf-pm__chip">{{ bs[chip_key] }}</span>{%- endif -%}
+              {%- if bs[chip_key] != blank -%}<span class="vf-pm__chip"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="6" cy="10" r="2"/><circle cx="10" cy="6" r="2"/><circle cx="14" cy="6" r="2"/><circle cx="18" cy="10" r="2"/></svg>{{ bs[chip_key] }}</span>{%- endif -%}
               {%- if bs.show_sibling and sibling != blank and sibling.id != p.id -%}
                 <a class="vf-pm__sib" href="{{ sibling.url }}">{{ bs[sib_key] | default: bs.sibling_text_dog }} <span aria-hidden="true">→</span></a>
               {%- endif -%}
@@ -246,9 +275,10 @@
 
           {%- when 'name' -%}
             <div class="vf-pm__namewrap" {{ block.shopify_attributes }}>
-              <h1 class="vf-pm__name">{{ short_name }}</h1>
+              <h1 class="vf-pm__name">{{ display_title }}</h1>
+              <svg class="vf-pm__squiggle" viewBox="0 0 160 12" preserveAspectRatio="none" aria-hidden="true"><path d="M2 8c10-7 20 7 30 0s20 7 30 0 20 7 30 0 20 7 30 0 20 7 34-2"/></svg>
               {%- assign pline = playful | default: bs.fallback_line -%}
-              <p class="vf-pm__play" data-playful data-default="{{ pline | escape }}"{% if pline == blank %} hidden{% endif %}>{{ pline }}</p>
+              <p class="vf-pm__play" data-playful data-default="{{ pline | escape }}">{{ pline }}</p>
             </div>
 
           {%- when 'rating' -%}
@@ -263,6 +293,9 @@
             {%- elsif request.design_mode -%}
               <p class="vf-pm__ed" {{ block.shopify_attributes }}>The rating shows once this product has {{ min_r }} or more reviews in your reviews app. (Only you see this note.)</p>
             {%- endif -%}
+
+          {%- when 'price' -%}
+            <div class="vf-pm__priceblock" {{ block.shopify_attributes }}>{{ price_html }}</div>
 
           {%- when 'chips' -%}
             {%- assign chips = p.metafields.vf.fact_chips.value -%}
@@ -296,7 +329,10 @@
                   </div>
                   {%- if bs.show_name -%}
                     <label class="vf-vh" for="vf-pm-pet-{{ section.id }}">{{ bs.name_placeholder }}</label>
-                    <input class="vf-pm__petname" id="vf-pm-pet-{{ section.id }}" type="text" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="{{ bs.name_placeholder | escape }}" data-pet-name>
+                    <div class="vf-pm__hello">
+                      <span class="vf-pm__hello-top" aria-hidden="true"><b>{{ bs.hello_big }}</b> {{ bs.hello_small }}</span>
+                      <input class="vf-pm__petname" id="vf-pm-pet-{{ section.id }}" type="text" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="{{ bs.name_placeholder | escape }}" data-pet-name>
+                    </div>
                   {%- endif -%}
                   {%- if sp == 'dog' -%}
                     <div class="vf-pm__sizes" role="radiogroup" aria-label="{{ bs.size_label | escape }}">
@@ -378,14 +414,10 @@
             {%- endunless -%}
 
           {%- when 'purchase' -%}
-            {%- assign cmp = current.compare_at_price | default: 0 -%}
             <div class="vf-pm__purchase" data-purchase {{ block.shopify_attributes }}>
-              <p class="vf-pm__price" data-price-row{% if has_plans and bs.show_subscribe %} hidden{% endif %}>
-                <span class="vf-pm__price-now" data-price>{{ current.price | money_without_trailing_zeros }}</span>
-                <s class="vf-pm__price-was" data-compare{% if cmp <= current.price %} hidden{% endif %}>{{ cmp | money_without_trailing_zeros }}</s>
-              </p>
+              {%- if bs.show_price -%}{{ price_html }}{%- endif -%}
               {%- if has_plans and bs.show_subscribe -%}
-                <div class="vf-pm__cards" role="radiogroup" aria-label="{{ bs.group_label | escape }}" data-cards{% unless current.available %} hidden{% endunless %}>
+                <div class="vf-pm__cards" role="radiogroup" aria-label="{{ bs.group_label | escape }}" data-cards>
                   {%- unless p.requires_selling_plan -%}
                     <label class="vf-pm__card">
                       <input type="radio" name="vf-pm-buy-{{ section.id }}" value="once" checked data-mode>
@@ -433,7 +465,7 @@
                   </button>
                 </div>
                 {%- if bs.show_express -%}
-                  <div class="vf-pm__express" data-express{% unless current.available %} hidden{% endunless %}>{{ form | payment_button }}</div>
+                  <div class="vf-pm__express" data-express>{{ form | payment_button }}</div>
                 {%- endif -%}
                 <p class="vf-pm__status" role="status" aria-live="polite" data-status></p>
               {%- endform -%}
@@ -528,7 +560,7 @@
       <div class="vf-pm__sticky-in">
         {%- if p.featured_media -%}{{ p.featured_media.preview_image | image_url: width: 120 | image_tag: alt: '', loading: 'lazy', class: 'vf-pm__sticky-img' }}{%- endif -%}
         <div class="vf-pm__sticky-t">
-          <span class="vf-pm__sticky-n">{{ short_name }}</span>
+          <span class="vf-pm__sticky-n">{{ display_title }}</span>
           <span class="vf-pm__sticky-o" data-sticky-opt></span>
         </div>
         <button type="button" class="vf-pm__btn vf-pm__sticky-b" data-sticky-add>
@@ -613,7 +645,7 @@
   {{ s }} .vf-pm__chip { padding: 3px 10px; border: 1px solid var(--c-line); border-radius: 999px; background: #FFFFFF; font-size: 13px; font-weight: 600; }
   {{ s }} .vf-pm__sib { font-size: 14px; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
   {{ s }} .vf-pm__namewrap { display: grid; gap: 6px; }
-  {{ s }} .vf-pm__name { font-family: var(--c-display); font-weight: 700; font-size: clamp(30px, 1.8vw + 22px, 48px); line-height: 1.05; letter-spacing: -0.025em; }
+  {{ s }} .vf-pm__name { font-family: var(--c-display); font-weight: 700; font-size: clamp(28px, 1.2vw + 20px, 40px); line-height: 1.08; letter-spacing: -0.025em; }
   {{ s }} .vf-pm__play { font-size: 18px; line-height: 1.4; color: var(--c-muted); }
   {{ s }} .vf-pm__rating { display: inline-flex; align-items: center; gap: 8px; justify-self: start; min-height: 32px; color: inherit; text-decoration: none; font-size: 15px; }
   {{ s }} .vf-pm__rating:hover span:not(.vf-pm__stars) { text-decoration: underline; }
@@ -765,6 +797,98 @@
   @media (prefers-reduced-motion: reduce) {
     {{ s }} .vf-pm__sticky, {{ s }} .vf-pm__tag, {{ s }} .vf-pm__fill, {{ s }} .vf-pm__dot { transition: none !important; }
   }
+
+  /* ================= Quirk layer ================= */
+  {{ s }} { --c-ink-shadow: 4px 4px 0 var(--c-carbon); }
+  {{ s }} .vf-pm__name { color: var(--c-carbon); text-wrap: balance; }
+  {{ s }} .vf-pm__squiggle { width: min(180px, 50%); height: 12px; margin-top: -2px; overflow: visible; }
+  {{ s }} .vf-pm__squiggle path { fill: none; stroke: var(--c-teal); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+  {{ s }} .vf-pm__play { font-family: var(--c-serif); font-style: italic; font-size: 21px; color: rgba(17,17,17,.78); }
+
+  {{ s }} .vf-pm__need { padding: 5px 10px; border-radius: 999px; background: #FFFFFF; border: 1.5px solid var(--c-carbon); }
+  {{ s }} .vf-pm__chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1.5px solid var(--c-carbon); background: rgba(9,209,199,.22); transform: rotate(-2deg); }
+  {{ s }} .vf-pm__chip svg { width: 15px; height: 15px; fill: var(--c-carbon); }
+  {{ s }} .vf-pm__sib { text-decoration-style: wavy; text-decoration-color: var(--c-coral); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+
+  {{ s }} .vf-pm__facts li { border: 1.5px solid var(--c-carbon); box-shadow: 2px 2px 0 var(--c-carbon); }
+  {{ s }} .vf-pm__facts li:nth-child(odd) { transform: rotate(-1.5deg); }
+  {{ s }} .vf-pm__facts li:nth-child(even) { transform: rotate(1.2deg); background: #FFF6F3; }
+  {{ s }} .vf-pm__facts { padding-top: 4px; padding-bottom: 6px; }
+
+  {{ s }} .vf-pm__price { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  {{ s }} .vf-pm__ptag { position: relative; display: inline-flex; align-items: center; padding: 8px 20px 8px 34px; background: var(--c-coral); color: var(--c-carbon); clip-path: polygon(18px 0, 100% 0, 100% 100%, 18px 100%, 0 50%); transform: rotate(-2deg); filter: drop-shadow(3px 3px 0 var(--c-carbon)); }
+  {{ s }} .vf-pm__ptag::before { content: ""; position: absolute; left: 14px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: var(--c-chalk); box-shadow: inset 0 0 0 1.5px var(--c-carbon); }
+  {{ s }} .vf-pm__price-now { font-size: clamp(26px, 1vw + 22px, 32px); line-height: 1; }
+  {{ s }} .vf-pm__mrp { font-size: 15px; color: var(--c-muted); }
+  {{ s }} .vf-pm__mrp s { text-decoration-thickness: 2px; text-decoration-color: var(--c-coral); }
+  {{ s }} .vf-pm__off { display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 999px; background: var(--c-carbon); color: #FFFFFF; font-weight: 800; font-size: 14px; transform: rotate(4deg); }
+  {{ s }} .vf-pm__tax { flex-basis: 100%; font-size: 13px; color: var(--c-muted); }
+
+  {{ s }} .vf-pm__tag { position: relative; border: 2px solid var(--c-carbon); border-radius: 22px; box-shadow: 6px 6px 0 var(--c-teal); margin-top: 10px; }
+  {{ s }} .vf-pm__tag::before { content: ""; position: absolute; top: -13px; left: 50%; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: var(--c-chalk); border: 2px solid var(--c-carbon); box-shadow: inset 0 0 0 4px #FFFFFF, inset 0 0 0 6px var(--c-carbon); }
+  {{ s }} .vf-pm__hello { border: 2px solid var(--c-carbon); border-radius: 14px; overflow: hidden; background: #FFFFFF; }
+  {{ s }} .vf-pm__hello-top { display: block; padding: 6px 14px 5px; background: var(--c-coral); color: var(--c-carbon); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; text-align: center; }
+  {{ s }} .vf-pm__hello-top b { font-family: var(--c-display); font-size: 18px; letter-spacing: .04em; margin-right: 4px; }
+  {{ s }} .vf-pm__hello .vf-pm__petname { border: 0; border-radius: 0; text-align: center; font-family: var(--c-serif); font-style: italic; font-size: 24px; min-height: 54px; }
+  {{ s }} .vf-pm__hello .vf-pm__petname::placeholder { font-size: 18px; color: rgba(17,17,17,.42); }
+  {{ s }} .vf-pm__hello:focus-within { box-shadow: 0 0 0 3px rgba(9,209,199,.55); }
+  {{ s }} .vf-pm__hello .vf-pm__petname:focus { outline: none; }
+  {{ s }} .vf-pm__size { border: 1.5px solid var(--c-carbon); transition: transform .15s ease, box-shadow .15s ease, background .15s ease; }
+  {{ s }} .vf-pm__size[aria-checked="true"] { background: rgba(9,209,199,.22); border-color: var(--c-carbon); box-shadow: 3px 3px 0 var(--c-carbon); transform: translate(-2px, -2px); }
+  {{ s }} .vf-pm__size:hover svg { animation: vf-pm-wag .5s ease-in-out 2; }
+  @keyframes vf-pm-wag { 0%, 100% { rotate: 0deg; } 30% { rotate: -6deg; } 70% { rotate: 6deg; } }
+  {{ s }} .vf-pm__step { border: 2px solid var(--c-carbon); }
+  {{ s }} .vf-pm__result { background: var(--c-teal); border: 0; border-radius: 12px; padding: 16px 20px;
+    -webkit-mask: radial-gradient(circle 9px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
+            mask: radial-gradient(circle 9px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat; }
+  {{ s }} .vf-pm__result-t { font-size: 16px; }
+  {{ s }} .vf-pm__fill { fill: var(--c-coral); }
+  {{ s }} .vf-pm__bottle path { stroke-width: 2; }
+
+  {{ s }} .vf-pm__v { border: 1.5px solid var(--c-carbon); }
+  {{ s }} .vf-pm__v[aria-pressed="true"] { box-shadow: 3px 3px 0 var(--c-teal); background: #FFFFFF; border-width: 2px; }
+  {{ s }} .vf-pm__card-in { border: 1.5px solid var(--c-carbon); transition: transform .15s ease, box-shadow .15s ease; }
+  {{ s }} .vf-pm__card input:checked + .vf-pm__card-in { box-shadow: var(--c-ink-shadow); transform: translate(-2px, -2px); }
+  {{ s }} .vf-pm__card { overflow: visible; }
+  {{ s }} .vf-pm__save { position: absolute; top: -12px; right: 10px; padding: 3px 10px; background: var(--c-coral); border: 1.5px solid var(--c-carbon); transform: rotate(5deg); font-size: 12px; }
+
+  {{ s }} .vf-pm__btn { border-width: 2px; transition: transform .12s ease, box-shadow .12s ease; }
+  {{ s }} .vf-pm__add, {{ s }} .vf-pm__alert, {{ s }} .vf-pm__sticky-b { box-shadow: 4px 4px 0 var(--c-coral); }
+  {{ s }} .vf-pm__add:hover, {{ s }} .vf-pm__alert:hover, {{ s }} .vf-pm__sticky-b:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--c-coral); }
+  {{ s }} .vf-pm__add:active, {{ s }} .vf-pm__alert:active, {{ s }} .vf-pm__sticky-b:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--c-coral); }
+  {{ s }} .vf-pm__qty { border: 2px solid var(--c-carbon); }
+  {{ s }} .vf-pm__express .shopify-payment-button__button--unbranded { border: 2px solid var(--c-carbon); box-shadow: 4px 4px 0 var(--c-carbon); }
+
+  {{ s }} .vf-pm__delivery { padding: 12px 14px; border: 1.5px dashed var(--c-carbon); border-radius: 14px; background: #FFFFFF; }
+  {{ s }} .vf-pm__reassure { border-top: 0; padding-top: 0; }
+  {{ s }} .vf-pm__ric { background: rgba(9,209,199,.22); border: 1.5px solid var(--c-carbon); }
+  {{ s }} .vf-pm__safety-link { text-decoration-style: wavy; text-decoration-color: var(--c-coral); }
+  {{ s }} .vf-pm__tagrow { border-width: 2px; box-shadow: 4px 4px 0 var(--c-teal); }
+
+  {{ s }} .vf-pm__sticker { position: absolute; z-index: 3; top: 14px; left: 14px; width: 84px; height: 84px; transform: rotate(-8deg); pointer-events: none; }
+  {{ s }} .vf-pm__sticker-bg { fill: var(--c-coral); stroke: var(--c-carbon); stroke-width: 2.5; }
+  {{ s }} .vf-pm__sticker text { font: 800 13px/1 var(--c-font); letter-spacing: .5px; fill: var(--c-carbon); }
+  {{ s }} .vf-pm__sticker-spin { transform-origin: 60px 60px; animation: vf-pm-spin 22s linear infinite; }
+  {{ s }} .vf-pm__sticker-drop { fill: var(--c-chalk); stroke: var(--c-carbon); stroke-width: 2.5; }
+  @keyframes vf-pm-spin { to { transform: rotate(360deg); } }
+  {{ s }} .vf-pm__sticky { border-top: 2px solid var(--c-carbon); }
+  {{ s }} .vf-pm__toast { border: 2px solid var(--c-carbon); background: var(--c-teal); color: var(--c-carbon); box-shadow: 4px 4px 0 var(--c-carbon); }
+
+  @media (min-width: 990px) {
+    {{ s }} .vf-pm__track { border: 2px solid var(--c-carbon); box-shadow: 8px 8px 0 var(--c-sand); }
+    {{ s }} .vf-pm__sticker { top: 22px; left: 22px; width: 112px; height: 112px; }
+    {{ s }} .vf-pm__thumb { border: 1.5px solid var(--c-carbon); transition: transform .15s ease; }
+    {{ s }} .vf-pm__thumb:hover { transform: rotate(-2deg) translateY(-2px); }
+    {{ s }} .vf-pm__thumb[aria-current="true"] { border-width: 2px; box-shadow: 3px 3px 0 var(--c-coral); }
+  }
+  @media (max-width: 989px) {
+    {{ s }} .vf-pm__tag { box-shadow: none; border: 0; border-top: 2px solid var(--c-carbon); margin-top: 0; }
+    {{ s }} .vf-pm__tag::before { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    {{ s }} .vf-pm__sticker-spin, {{ s }} .vf-pm__size:hover svg { animation: none !important; }
+    {{ s }} .vf-pm__size, {{ s }} .vf-pm__card-in, {{ s }} .vf-pm__btn, {{ s }} .vf-pm__thumb { transition: none; }
+  }
   .vf-pm-drop { position: fixed; z-index: 2000; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 0 50% 50% 50%; background: var(--vf-coral, #FF8A74); pointer-events: none; }
 {% endstyle %}
 
@@ -862,7 +986,7 @@
       /* ---------- render everything from state ---------- */
       render() {
         var v = this.variant || {}, t = this.t, name = this.petName(), c = this.calc(), w = this.pet.weight;
-        var map = { name: name, "name's": name ? this.poss(name) : '', pet: this.word(), weight: this.fmtNum(w), pumps: c.pumps ? this.pumps(c.pumps) : '', days: c.days, price: c.perDay ? this.money(c.perDay, c.perDay >= 1000) : '' };
+        var map = { name: name, "name's": name ? this.poss(name) : '', pet: this.word(), weight: this.fmtNum(w), pumps: c.pumps ? this.pumps(c.pumps) : '', days: c.days, price: c.perDay ? this.money(c.perDay, c.perDay >= 100) : '' };
 
         /* result panel */
         var res = this.querySelector('[data-result]');
@@ -895,9 +1019,11 @@
         var vi = this.querySelector('[data-variant-input]'); if (vi) vi.value = v.id;
 
         /* prices */
-        var pr = this.querySelector('[data-price]'); if (pr) pr.textContent = this.money(v.price);
-        var cp = this.querySelector('[data-compare]');
-        if (cp) { var save = v.compare > v.price ? (v.compare - v.price) / v.compare * 100 : 0; cp.hidden = save < this.cfg.minSave; cp.textContent = this.money(v.compare); }
+        var savePct = v.compare > v.price ? Math.floor((v.compare - v.price) / v.compare * 100) : 0, showSave = savePct >= Math.max(1, this.cfg.minSave), self0 = this;
+        this.querySelectorAll('[data-price]').forEach(function (e) { e.textContent = self0.money(v.price); });
+        this.querySelectorAll('[data-compare]').forEach(function (e) { e.textContent = self0.money(v.compare); });
+        this.querySelectorAll('[data-compare-wrap]').forEach(function (e) { e.hidden = !showSave; });
+        this.querySelectorAll('[data-off]').forEach(function (e) { e.hidden = !showSave; e.textContent = String(t.off || '-[percent]').replace('[percent]', savePct) + '%'; });
         var op = this.querySelector('[data-once-price]'); if (op) op.textContent = this.money(v.price);
         var subP = this.querySelector('[data-sub-price]'), subS = this.querySelector('[data-sub-save]');
         if (subP) {
@@ -922,7 +1048,6 @@
         var avail = !!v.available;
         ['[data-buy-row]', '[data-express]', '[data-cards]'].forEach(function (sel) { var el = this.querySelector(sel); if (el) el.hidden = !avail; }, this);
         var oos = this.querySelector('[data-oos]'); if (oos) oos.hidden = avail;
-        var priceRow = this.querySelector('[data-price-row]'); if (priceRow && this.querySelector('[data-cards]')) priceRow.hidden = avail;
         var play = this.querySelector('[data-playful]');
         if (play) {
           if (!avail) { play.hidden = false; play.textContent = this.fill(name ? t.oosNamed : t.oosAnon, map); }
@@ -1123,7 +1248,10 @@
     { "type": "text", "id": "gallery_label", "label": "Gallery name (screen readers)", "default": "Product photos" },
     { "type": "text", "id": "thumb_label", "label": "Thumbnail name (screen readers)", "info": "[n] becomes the photo number.", "default": "Show photo [n]" },
     { "type": "checkbox", "id": "show_sticky", "label": "Show sticky buy bar", "info": "Appears once the main button scrolls away.", "default": true },
-    { "type": "range", "id": "savings_from", "label": "Show the compare-at price from", "min": 0, "max": 30, "step": 1, "unit": "%", "default": 5 },
+    { "type": "select", "id": "title_source", "label": "Product name", "default": "full", "options": [{ "value": "full", "label": "Full product title (as in admin)" }, { "value": "short", "label": "Short name (card_title metafield)" }] },
+    { "type": "range", "id": "savings_from", "label": "Show MRP and discount from", "info": "Uses the variant's compare-at price as MRP.", "min": 0, "max": 30, "step": 1, "unit": "%", "default": 1 },
+    { "type": "checkbox", "id": "show_sticker", "label": "Show the spinning sticker on the gallery", "default": true },
+    { "type": "text", "id": "sticker_text", "label": "Sticker text", "info": "About 20 to 26 letters. No health claims.", "default": "Pump · Stir · Serve · Repeat ·" },
 
     { "type": "header", "content": "Name Tag defaults" },
     { "type": "range", "id": "weight_dog", "label": "Starting weight, dogs", "min": 2, "max": 60, "step": 1, "unit": "kg", "default": 20 },
@@ -1149,6 +1277,9 @@
     { "type": "header", "content": "Buying words" },
     { "type": "text", "id": "t_button", "label": "Button", "info": "[price] fills in.", "default": "Add to cart · [price]" },
     { "type": "text", "id": "t_sold_out", "label": "Sold out", "default": "Sold out" },
+    { "type": "text", "id": "t_mrp", "label": "MRP label", "default": "MRP" },
+    { "type": "text", "id": "t_off", "label": "Discount badge", "info": "[percent] fills in, then %.", "default": "-[percent]" },
+    { "type": "text", "id": "t_tax", "label": "Tax note", "default": "Inclusive of all taxes" },
     { "type": "text", "id": "t_one_time", "label": "One-time card", "default": "One-time" },
     { "type": "text", "id": "t_subscribe", "label": "Subscribe card", "default": "Subscribe and save" },
     { "type": "text", "id": "t_save", "label": "Saving tag", "info": "[percent] fills in.", "default": "Save [percent]" },
@@ -1188,6 +1319,12 @@
       ]
     },
     {
+      "type": "price", "name": "Price", "limit": 1,
+      "settings": [
+        { "type": "paragraph", "content": "Price tag, MRP (the variant's compare-at price) and discount badge. Words are in the section's Buying words. If you use this block, turn off \"Show the price here\" in Purchase options." }
+      ]
+    },
+    {
       "type": "chips", "name": "Fact chips", "limit": 1,
       "settings": [
         { "type": "paragraph", "content": "From vf.fact_chips. Facts only, no claims." },
@@ -1207,6 +1344,8 @@
       "settings": [
         { "type": "text", "id": "prompt", "label": "Prompt", "default": "Who's it for? Tell us their name and weight." },
         { "type": "checkbox", "id": "show_name", "label": "Show the pet name box", "default": true },
+        { "type": "text", "id": "hello_big", "label": "Name badge, big word", "default": "Hello" },
+        { "type": "text", "id": "hello_small", "label": "Name badge, small words", "default": "my name is" },
         { "type": "text", "id": "name_placeholder", "label": "Name placeholder", "default": "Your pet's name (optional)" },
         { "type": "text", "id": "row_label", "label": "Mobile row", "default": "Personalise for your pet" },
         { "type": "text", "id": "size_label", "label": "Size tiles (screen readers)", "default": "Your dog's size" },
@@ -1238,7 +1377,8 @@
         { "type": "checkbox", "id": "show_subscribe", "label": "Show subscribe", "default": true },
         { "type": "text", "id": "group_label", "label": "Cards (screen readers)", "default": "How would you like to buy" },
         { "type": "text", "id": "plan_label", "label": "Delivery label", "default": "Deliver" },
-        { "type": "text", "id": "terms", "label": "Subscription terms", "default": "Pause, skip or cancel from your account." }
+        { "type": "text", "id": "terms", "label": "Subscription terms", "default": "Pause, skip or cancel from your account." },
+        { "type": "checkbox", "id": "show_price", "label": "Show the price here", "info": "Turn off if you added the separate Price block.", "default": true }
       ]
     },
     {
@@ -1296,8 +1436,8 @@
     {
       "name": "Vettofit product main",
       "blocks": [
-        { "type": "labels" }, { "type": "name" }, { "type": "rating" }, { "type": "chips" }, { "type": "use_line" },
-        { "type": "name_tag" }, { "type": "sizes" }, { "type": "purchase" }, { "type": "buy" },
+        { "type": "labels" }, { "type": "name" }, { "type": "rating" }, { "type": "price" }, { "type": "chips" }, { "type": "use_line" },
+        { "type": "name_tag" }, { "type": "sizes" }, { "type": "purchase", "settings": { "show_price": false } }, { "type": "buy" },
         { "type": "delivery" }, { "type": "reassure" }, { "type": "safety" }
       ]
     }

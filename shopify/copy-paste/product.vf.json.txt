@@ -34,7 +34,9 @@
         },
         "purchase": {
           "type": "purchase",
-          "settings": {}
+          "settings": {
+            "show_price": false
+          }
         },
         "buy": {
           "type": "buy",
@@ -51,12 +53,17 @@
         "safety": {
           "type": "safety",
           "settings": {}
+        },
+        "price": {
+          "type": "price",
+          "settings": {}
         }
       },
       "block_order": [
         "labels",
         "name",
         "rating",
+        "price",
         "chips",
         "use_line",
         "name_tag",

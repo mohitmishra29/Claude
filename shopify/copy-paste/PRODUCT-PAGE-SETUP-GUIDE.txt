@@ -22,7 +22,7 @@ From top to bottom, the page shows:
   8. Watch for          vf-watch-for.txt (UPDATED) "Notice the small things."
   9. FAQ                vf-product-faq.txt        "Good questions."
  10. Pairs with         vf-pairs-with.txt         Max 2 cards
- 11. Related articles   vf-related-articles.txt   "From The Sniff Test"
+ 11. Related articles   vf-pdp-articles.txt       "From The Sniff Test"
  12. Still questions    vf-still-questions.txt    One line + "Ask us" + WhatsApp
      + your reviews app (you add it in Step 5)
 
@@ -64,7 +64,7 @@ For each NEW file below:
      vf-dose-dial           vf-dose-dial.txt
      vf-product-faq         vf-product-faq.txt
      vf-pairs-with          vf-pairs-with.txt
-     vf-related-articles    vf-related-articles.txt
+     vf-pdp-articles        vf-pdp-articles.txt
      vf-still-questions     vf-still-questions.txt
 
 UPDATE the existing one:

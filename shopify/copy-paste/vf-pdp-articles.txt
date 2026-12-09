@@ -1,5 +1,5 @@
 {%- comment -%}
-  Vettofit product page: From The Sniff Test — sections/vf-related-articles.liquid
+  Vettofit product page: From The Sniff Test — sections/vf-pdp-articles.liquid
   3 articles that match this product. Uses the same blog tags as the blog page:
     need_skin-coat (from the product's vf.need_primary)   species_dog / species_cat (from vf.species)
   Order: need + species first, then need only, then species only, then the latest posts.
@@ -150,9 +150,9 @@
 
 {% schema %}
 {
-  "name": "Vettofit related articles",
+  "name": "Vettofit product articles",
   "tag": "div",
-  "class": "vf-related-articles-section",
+  "class": "vf-pdp-articles-section",
   "enabled_on": { "templates": ["product"] },
   "settings": [
     { "type": "blog", "id": "blog", "label": "Blog" },
@@ -166,6 +166,6 @@
     { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 48, "unit": "px" },
     { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 48, "unit": "px" }
   ],
-  "presets": [{ "name": "Vettofit related articles" }]
+  "presets": [{ "name": "Vettofit product articles" }]
 }
 {% endschema %}

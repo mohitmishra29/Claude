@@ -135,7 +135,7 @@
       "settings": {}
     },
     "articles": {
-      "type": "vf-related-articles",
+      "type": "vf-pdp-articles",
       "settings": {}
     },
     "still": {

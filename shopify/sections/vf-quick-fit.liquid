@@ -1,6 +1,6 @@
 {%- comment -%}
   Vettofit product page: Quick fit — sections/vf-quick-fit.liquid
-  Two calm lists side by side: "Made for" and "Ask a vet first if".
+  Two cards side by side: "Made for" (playful tag) and "Ask a vet first if" (serious, no jokes).
   Made for: product metafield vettofit.made_for (list of single line text). Falls back to the blocks.
   Ask a vet first: product metafield vettofit.safety_notes (rich text or multi-line text). No jokes here.
 {%- endcomment -%}
@@ -27,6 +27,7 @@
       assign safety_html = sn.value | escape | newline_to_br | prepend: '<p>' | append: '</p>'
     endif
   endif
+  assign sp = p.metafields.vettofit.species.value | default: p.metafields.vf.species.value | append: '' | downcase
   assign has_made = false
   if made != blank or fallback.size > 0
     assign has_made = true
@@ -36,26 +37,42 @@
 {%- capture s -%}#vf-qf-{{ section.id }}{%- endcapture -%}
 
 {%- if has_made or safety_html != blank -%}
-<section id="vf-qf-{{ section.id }}" class="vf-qf" aria-labelledby="vf-qf-h-{{ section.id }}">
+<section id="vf-qf-{{ section.id }}" class="vf-qf vf-qf--{{ ss.look }}" aria-labelledby="vf-qf-h-{{ section.id }}">
   <div class="vf-qf__in">
-    <h2 class="vf-qf__h" id="vf-qf-h-{{ section.id }}">{{ ss.heading }}</h2>
+    <div class="vf-qf__head">
+      <h2 class="vf-qf__h" id="vf-qf-h-{{ section.id }}">{{ ss.heading }}</h2>
+      {%- if ss.sticker != blank -%}<span class="vf-qf__sticker">{{ ss.sticker }}</span>{%- endif -%}
+      <svg class="vf-qf__squiggle" viewBox="0 0 160 12" aria-hidden="true" focusable="false"><path d="M2 7c9-6 17-6 26 0s17 6 26 0 17-6 26 0 17 6 26 0 17-6 26 0 17 6 26 0"/></svg>
+    </div>
     <div class="vf-qf__grid">
       {%- if has_made -%}
-        <div class="vf-qf__col">
-          <h3 class="vf-qf__sub">{{ ss.made_heading }}</h3>
-          <ul class="vf-qf__list" role="list">
-            {%- if made != blank -%}
-              {%- for m in made limit: 6 -%}<li><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="5 12.5 10 17 19 7"/></svg><span>{{ m }}</span></li>{%- endfor -%}
-            {%- else -%}
-              {%- for b in fallback limit: 6 -%}<li {{ b.shopify_attributes }}><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="5 12.5 10 17 19 7"/></svg><span>{{ b.settings.text }}</span></li>{%- endfor -%}
-            {%- endif -%}
-          </ul>
+        <div class="vf-qf__col vf-qf__col--made">
+          <h3 class="vf-qf__sub">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="8" cy="7" r="2"/><circle cx="16" cy="7" r="2"/><circle cx="5" cy="12.5" r="2"/><circle cx="19" cy="12.5" r="2"/><path d="M12 11.5c3 0 5.5 3.6 5.5 6 0 1.7-1.3 2.5-2.7 2.5-1.2 0-1.8-.6-2.8-.6s-1.6.6-2.8.6c-1.4 0-2.7-.8-2.7-2.5 0-2.4 2.5-6 5.5-6z"/></svg>
+            <span>{{ ss.made_heading }}</span>
+          </h3>
+          <div class="vf-qf__body">
+            <ul class="vf-qf__list" role="list">
+              {%- if made != blank -%}
+                {%- for m in made limit: 6 -%}<li><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="5 12.5 10 17 19 7"/></svg><span>{{ m }}</span></li>{%- endfor -%}
+              {%- else -%}
+                {%- for b in fallback limit: 6 -%}<li {{ b.shopify_attributes }}><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="5 12.5 10 17 19 7"/></svg><span>{{ b.settings.text }}</span></li>{%- endfor -%}
+              {%- endif -%}
+            </ul>
+            {%- if ss.pet_line != blank -%}<p class="vf-qf__pet" data-qf-pet data-species="{{ sp }}" data-line="{{ ss.pet_line | escape }}" hidden></p>{%- endif -%}
+          </div>
         </div>
       {%- endif -%}
       {%- if safety_html != blank -%}
         <div class="vf-qf__col vf-qf__col--vet">
-          <h3 class="vf-qf__sub">{{ ss.vet_heading }}</h3>
-          <div class="vf-qf__rte">{{ safety_html }}</div>
+          <h3 class="vf-qf__sub">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3v5a4 4 0 0 0 8 0V3"/><path d="M10 12v3a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="11" r="2"/></svg>
+            <span>{{ ss.vet_heading }}</span>
+          </h3>
+          <div class="vf-qf__body">
+            <div class="vf-qf__rte">{{ safety_html }}</div>
+            {%- if ss.vet_foot != blank -%}<p class="vf-qf__foot">{{ ss.vet_foot }}</p>{%- endif -%}
+          </div>
         </div>
       {%- elsif request.design_mode -%}
         <p class="vf-qf__ed">"{{ ss.vet_heading }}" shows once the product's "safety_notes" metafield is filled. (Only you see this note.)</p>
@@ -63,27 +80,77 @@
     </div>
   </div>
 </section>
+<script>
+  (function () {
+    var root = document.getElementById('vf-qf-{{ section.id }}');
+    var el = root && root.querySelector('[data-qf-pet]');
+    if (!el) return;
+    function show(tag) {
+      var name = tag && String(tag.name || '').trim().slice(0, 24);
+      var sp = el.getAttribute('data-species');
+      var ok = name && !(tag.species && sp && sp.indexOf(tag.species) === -1);
+      el.textContent = ok ? el.getAttribute('data-line').replace('[name]', name) : '';
+      el.hidden = !ok;
+    }
+    try { show(JSON.parse(localStorage.getItem('vf_pet_tag') || 'null')); } catch (e) {}
+    document.addEventListener('vf:pet-tag', function (e) { show(e.detail); });
+  })();
+</script>
 {%- elsif request.design_mode -%}
   <p style="margin:16px;padding:12px 14px;border-radius:10px;background:#FFF4C2;font:13px/1.45 system-ui">Quick fit: add "made_for" or "safety_notes" to this product, or add "Made for" blocks. (Only you see this note.)</p>
 {%- endif -%}
 
 {% style %}
-  {{ s }} { --c-carbon: var(--vf-carbon, #111); --c-coral: var(--vf-coral, #FF8A74); --c-teal: var(--vf-teal, #09D1C7); background: {% if ss.surface == 'white' %}#FFFFFF{% elsif ss.surface == 'sand' %}#ECE6DA{% else %}var(--vf-chalk, #F7F5EF){% endif %}; color: var(--c-carbon); font-family: var(--vf-font-body, "Inter", system-ui, sans-serif); padding: {{ ss.space_top }}px 16px {{ ss.space_bottom }}px; }
+  {{ s }} { --c-carbon: var(--vf-carbon, #111); --c-coral: var(--vf-coral, #FF8A74); --c-teal: var(--vf-teal, #09D1C7); --c-plum: #2B1B3A; background: {% if ss.surface == 'white' %}#FFFFFF{% elsif ss.surface == 'sand' %}#ECE6DA{% else %}var(--vf-chalk, #F7F5EF){% endif %}; color: var(--c-carbon); font-family: var(--vf-font-body, "Inter", system-ui, sans-serif); padding: {{ ss.space_top }}px 16px {{ ss.space_bottom }}px; }
   {{ s }} :where(h2, h3, p, ul) { margin: 0; padding: 0; }
-  {{ s }} .vf-qf__in { max-width: 1040px; margin: 0 auto; display: grid; gap: 20px; }
+  {{ s }} .vf-qf__in { max-width: 1040px; margin: 0 auto; display: grid; gap: 22px; }
+  {{ s }} .vf-qf__head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
   {{ s }} .vf-qf__h { font-family: var(--vf-font-display, "Inter Display", "Inter", sans-serif); font-weight: 700; font-size: clamp(26px, 2vw + 18px, 38px); line-height: 1.1; letter-spacing: -0.02em; }
+  {{ s }} .vf-qf__sticker, {{ s }} .vf-qf__squiggle { display: none; }
   {{ s }} .vf-qf__grid { display: grid; gap: 16px; }
-  {{ s }} .vf-qf__col { display: grid; gap: 12px; align-content: start; padding: 20px; border-radius: 18px; background: #FFFFFF; border: 1px solid rgba(17,17,17,.12); }
+  {{ s }} .vf-qf__col { display: grid; align-content: start; border-radius: 18px; background: #FFFFFF; border: 1px solid rgba(17,17,17,.12); overflow: hidden; }
   {{ s }} .vf-qf__col--vet { border-color: var(--c-carbon); }
-  {{ s }} .vf-qf__sub { font-size: 17px; font-weight: 700; }
+  {{ s }} .vf-qf__sub { display: flex; align-items: center; gap: 8px; padding: 20px 20px 0; font-size: 17px; font-weight: 700; }
+  {{ s }} .vf-qf__sub svg { display: none; }
+  {{ s }} .vf-qf__body { display: grid; gap: 12px; padding: 12px 20px 20px; }
   {{ s }} .vf-qf__list { list-style: none; display: grid; gap: 10px; }
   {{ s }} .vf-qf__list li { display: flex; gap: 10px; font-size: 16px; line-height: 1.45; }
   {{ s }} .vf-qf__list svg { flex: none; width: 20px; height: 20px; margin-top: 2px; fill: none; stroke: var(--c-carbon); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; background: rgba(9,209,199,.2); border-radius: 50%; padding: 2px; box-sizing: border-box; }
   {{ s }} .vf-qf__rte { font-size: 16px; line-height: 1.6; }
   {{ s }} .vf-qf__rte ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
   {{ s }} .vf-qf__rte p + p { margin-top: 8px; }
+  {{ s }} .vf-qf__pet[hidden] { display: none; }
+  {{ s }} .vf-qf__pet, {{ s }} .vf-qf__foot { font-size: 14px; color: rgba(17,17,17,.7); }
   {{ s }} .vf-qf__ed { padding: 12px 14px; border-radius: 10px; background: #FFF4C2; font-size: 13px; }
-  @media (min-width: 750px) { {{ s }} .vf-qf__grid { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 750px) { {{ s }} .vf-qf__grid { grid-template-columns: 1fr 1fr; align-items: start; } }
+
+  /* Playful look */
+  {{ s }}.vf-qf--playful .vf-qf__head { position: relative; padding-bottom: 14px; }
+  {{ s }}.vf-qf--playful .vf-qf__squiggle { display: block; position: absolute; left: 0; bottom: 0; width: 132px; height: 12px; fill: none; stroke: var(--c-coral); stroke-width: 3; stroke-linecap: round; }
+  {{ s }}.vf-qf--playful .vf-qf__sticker { display: inline-block; padding: 6px 12px; border: 2px solid var(--c-carbon); border-radius: 999px; background: var(--c-coral); color: var(--c-carbon); font-size: 13px; font-weight: 700; letter-spacing: .02em; box-shadow: 3px 3px 0 var(--c-carbon); transform: rotate(4deg); }
+  {{ s }}.vf-qf--playful .vf-qf__grid { gap: 22px; }
+  {{ s }}.vf-qf--playful .vf-qf__col { position: relative; border: 2px solid var(--c-carbon); border-radius: 20px; overflow: visible; transition: transform .25s ease, box-shadow .25s ease; }
+  {{ s }}.vf-qf--playful .vf-qf__sub { padding: 13px 18px; border-bottom: 2px solid var(--c-carbon); border-radius: 18px 18px 0 0; font-size: 18px; letter-spacing: -.01em; }
+  {{ s }}.vf-qf--playful .vf-qf__sub svg { display: block; flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  {{ s }}.vf-qf--playful .vf-qf__body { padding: 18px 20px 22px; gap: 14px; }
+
+  {{ s }}.vf-qf--playful .vf-qf__col--made { box-shadow: 7px 7px 0 var(--c-teal); transform: rotate(-1deg); }
+  {{ s }}.vf-qf--playful .vf-qf__col--made:hover { transform: rotate(0) translate(-2px, -2px); box-shadow: 9px 9px 0 var(--c-teal); }
+  {{ s }}.vf-qf--playful .vf-qf__col--made .vf-qf__sub { background: var(--c-teal); padding-left: 44px; }
+  {{ s }}.vf-qf--playful .vf-qf__col--made::before { content: ""; position: absolute; left: 16px; top: 17px; width: 14px; height: 14px; border-radius: 50%; background: #FFFFFF; border: 2px solid var(--c-carbon); z-index: 1; }
+  {{ s }}.vf-qf--playful .vf-qf__col--made .vf-qf__sub svg { order: 2; margin-left: auto; }
+  {{ s }}.vf-qf--playful .vf-qf__list { gap: 12px; }
+  {{ s }}.vf-qf--playful .vf-qf__list li { font-size: 16.5px; font-weight: 500; }
+  {{ s }}.vf-qf--playful .vf-qf__list svg { width: 26px; height: 26px; margin-top: -1px; padding: 4px; background: var(--c-teal); border: 2px solid var(--c-carbon); stroke-width: 2.6; transform: rotate(-6deg); }
+  {{ s }}.vf-qf--playful .vf-qf__pet { justify-self: start; padding: 6px 12px; border: 1.5px dashed var(--c-carbon); border-radius: 999px; color: var(--c-carbon); font-weight: 600; transform: rotate(-1.5deg); }
+
+  {{ s }}.vf-qf--playful .vf-qf__col--vet { box-shadow: 7px 7px 0 var(--c-plum); }
+  {{ s }}.vf-qf--playful .vf-qf__col--vet .vf-qf__sub { background: var(--c-plum); color: #FFFFFF; }
+  {{ s }}.vf-qf--playful .vf-qf__rte ul { list-style: none; padding: 0; gap: 10px; }
+  {{ s }}.vf-qf--playful .vf-qf__rte li { position: relative; padding-left: 28px; }
+  {{ s }}.vf-qf--playful .vf-qf__rte li::before { content: ""; position: absolute; left: 4px; top: .45em; width: 12px; height: 12px; border-radius: 3px; border: 2px solid var(--c-plum); background: rgba(43,27,58,.12); }
+  {{ s }}.vf-qf--playful .vf-qf__foot { padding-top: 12px; border-top: 1.5px dashed rgba(17,17,17,.25); }
+  @media (prefers-reduced-motion: reduce) { {{ s }}.vf-qf--playful .vf-qf__col { transition: none; } }
 {% endstyle %}
 
 {% schema %}
@@ -94,9 +161,13 @@
   "enabled_on": { "templates": ["product"] },
   "settings": [
     { "type": "paragraph", "content": "Made for: product metafield vettofit.made_for. Ask a vet first: vettofit.safety_notes." },
+    { "type": "select", "id": "look", "label": "Look", "default": "playful", "options": [{ "value": "playful", "label": "Playful (stickers and shadows)" }, { "value": "calm", "label": "Calm (plain cards)" }] },
     { "type": "text", "id": "heading", "label": "Heading", "default": "Is it a good fit?" },
+    { "type": "text", "id": "sticker", "label": "Sticker next to heading", "default": "30-second check", "info": "Playful look only. Leave empty to hide." },
     { "type": "text", "id": "made_heading", "label": "Made for heading", "default": "Made for" },
+    { "type": "text", "id": "pet_line", "label": "Pet name line", "default": "Sounds like [name]?", "info": "Shows only when the shopper typed their pet's name on this page. [name] is replaced with it." },
     { "type": "text", "id": "vet_heading", "label": "Vet heading", "default": "Ask a vet first if" },
+    { "type": "text", "id": "vet_foot", "label": "Vet small print", "default": "Not sure? A quick chat with your vet settles it." },
     { "type": "select", "id": "surface", "label": "Background", "default": "chalk", "options": [{ "value": "chalk", "label": "Chalk" }, { "value": "white", "label": "White" }, { "value": "sand", "label": "Sand" }] },
     { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 40, "unit": "px" },
     { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 40, "unit": "px" }

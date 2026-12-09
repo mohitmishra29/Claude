@@ -119,7 +119,10 @@
   endif
 
   assign media_count = p.media.size
-  assign cur_vol = current.metafields.vf.volume_ml.value | default: p.metafields.vf.volume_ml.value | default: 0 | times: 1.0
+  assign w_key = 'weight_' | append: sp
+  assign start_w = ss[w_key] | default: ss.weight_dog
+  assign chip_key = 'chip_' | append: sp
+  assign sib_key = 'sibling_text_' | append: sp
 -%}
 
 {%- capture s -%}#vf-pm-{{ section.id }}{%- endcapture -%}
@@ -138,24 +141,24 @@
           {%- assign mn = r.min_kg.value | default: 0 | times: 1.0 -%}
           {%- assign mx = r.max_kg.value | default: 0 | times: 1.0 -%}
           {%- assign pu = r.pumps_per_day.value | default: r.pumps.value | default: 0 | times: 1.0 -%}
-          [{{ mn }}, {{ mx }}, {{ pu }}]{% unless forloop.last %},{% endunless %}
+          [{{ mn }}, {{ mx }}, {{ pu }}]{{ ',' | slice: 0, forloop.rindex0 }}
         {%- endfor -%}
       ],
       "variants": [
         {%- for v in p.variants -%}
           {%- assign vol = v.metafields.vf.volume_ml.value | default: p.metafields.vf.volume_ml.value | default: 0 | times: 1.0 -%}
           { "id": {{ v.id }}, "title": {{ v.title | json }}, "available": {{ v.available }}, "price": {{ v.price }}, "compare": {{ v.compare_at_price | default: 0 }}, "vol": {{ vol }}, "media": {{ v.featured_media.id | default: 0 }},
-            "plans": [{%- for a in v.selling_plan_allocations -%}[{{ a.selling_plan.id }}, {{ a.price }}]{% unless forloop.last %},{% endunless %}{%- endfor -%}] }{% unless forloop.last %},{% endunless %}
+            "plans": [{%- for a in v.selling_plan_allocations -%}[{{ a.selling_plan.id }}, {{ a.price }}]{{ ',' | slice: 0, forloop.rindex0 }}{%- endfor -%}] }{{ ',' | slice: 0, forloop.rindex0 }}
         {%- endfor -%}
       ],
       "plans": [
         {%- for g in p.selling_plan_groups -%}
           {%- for pl in g.selling_plans -%}
-            { "id": {{ pl.id }}, "name": {{ pl.name | json }}, "option": {{ pl.options.first.value | json }} }{% unless forloop.last %},{% endunless %}
-          {%- endfor -%}{% unless forloop.last %},{% endunless %}
+            { "id": {{ pl.id }}, "name": {{ pl.name | json }}, "option": {{ pl.options.first.value | json }} }{{ ',' | slice: 0, forloop.rindex0 }}
+          {%- endfor -%}{{ ',' | slice: 0, forloop.rindex0 }}
         {%- endfor -%}
       ],
-      "media": [{%- for m in p.media -%}{{ m.id }}{% unless forloop.last %},{% endunless %}{%- endfor -%}],
+      "media": [{%- for m in p.media -%}{{ m.id }}{{ ',' | slice: 0, forloop.rindex0 }}{%- endfor -%}],
       "minSave": {{ ss.savings_from | default: 5 }},
       "weightDog": {{ ss.weight_dog | default: 20 }},
       "weightCat": {{ ss.weight_cat | default: 4 }},
@@ -194,11 +197,12 @@
           <div class="vf-pm__slide" data-slide data-media-id="{{ m.id }}" role="group" aria-roledescription="slide" aria-label="{{ forloop.index }} / {{ media_count }}">
             {%- case m.media_type -%}
               {%- when 'image' -%}
-                {%- if forloop.first -%}
-                  {{ m | image_url: width: 1600 | image_tag: widths: '400,600,800,1000,1200,1600', sizes: '(min-width: 990px) 56vw, 100vw', alt: alt, loading: 'eager', fetchpriority: 'high', class: 'vf-pm__img' }}
-                {%- else -%}
-                  {{ m | image_url: width: 1600 | image_tag: widths: '400,600,800,1000,1200,1600', sizes: '(min-width: 990px) 56vw, 100vw', alt: alt, loading: 'lazy', class: 'vf-pm__img' }}
-                {%- endif -%}
+                {%- liquid
+                  assign li = forloop.index0 | at_most: 1
+                  assign ld = 'eager,lazy' | split: ','
+                  assign fp = 'high,auto' | split: ','
+                -%}
+                {{ m | image_url: width: 1600 | image_tag: widths: '400,600,800,1000,1200,1600', sizes: '(min-width: 990px) 56vw, 100vw', alt: alt, loading: ld[li], fetchpriority: fp[li], class: 'vf-pm__img' }}
               {%- when 'video' -%}
                 {{ m | video_tag: autoplay: false, loop: true, muted: true, controls: false, playsinline: true, preload: 'none', image_size: '1200x', class: 'vf-pm__img', aria-label: alt }}
               {%- else -%}
@@ -234,10 +238,9 @@
           {%- when 'labels' -%}
             <div class="vf-pm__labels" {{ block.shopify_attributes }}>
               {%- if need != blank -%}<span class="vf-pm__need"><span class="vf-pm__ndot" aria-hidden="true"></span>{{ need }}</span>{%- endif -%}
-              {%- if sp == 'dog' -%}<span class="vf-pm__chip">{{ bs.chip_dog }}</span>
-              {%- elsif sp == 'cat' -%}<span class="vf-pm__chip">{{ bs.chip_cat }}</span>{%- endif -%}
+              {%- if bs[chip_key] != blank -%}<span class="vf-pm__chip">{{ bs[chip_key] }}</span>{%- endif -%}
               {%- if bs.show_sibling and sibling != blank and sibling.id != p.id -%}
-                <a class="vf-pm__sib" href="{{ sibling.url }}">{% if sp == 'cat' %}{{ bs.sibling_text_cat }}{% else %}{{ bs.sibling_text_dog }}{% endif %} <span aria-hidden="true">→</span></a>
+                <a class="vf-pm__sib" href="{{ sibling.url }}">{{ bs[sib_key] | default: bs.sibling_text_dog }} <span aria-hidden="true">→</span></a>
               {%- endif -%}
             </div>
 
@@ -302,34 +305,25 @@
                         assign b2 = bs.medium_max | default: 25
                         assign b3 = bs.large_max | default: 40
                       -%}
+                      {%- liquid
+                        assign t_names = bs.small_name | append: '|' | append: bs.medium_name | append: '|' | append: bs.large_name | append: '|' | append: bs.giant_name | split: '|'
+                        assign m1 = b1 | times: 0.6 | round
+                        assign m2 = b1 | plus: b2 | divided_by: 2
+                        assign m3 = b2 | plus: b3 | divided_by: 2
+                        assign m4 = b3 | plus: 5
+                        assign t_mins = '0|' | append: b1 | append: '|' | append: b2 | append: '|' | append: b3 | split: '|'
+                        assign t_maxs = b1 | append: '|' | append: b2 | append: '|' | append: b3 | append: '|999' | split: '|'
+                        assign t_mids = m1 | append: '|' | append: m2 | append: '|' | append: m3 | append: '|' | append: m4 | split: '|'
+                        assign t_ranges = 'Under ' | append: b1 | append: ' kg|' | append: b1 | append: '–' | append: b2 | append: ' kg|' | append: b2 | append: '–' | append: b3 | append: ' kg|' | append: b3 | append: '+ kg' | split: '|'
+                      -%}
                       {%- for i in (1..4) -%}
                         {%- liquid
-                          case i
-                            when 1
-                              assign t_name = bs.small_name
-                              assign t_range = '<' | append: b1 | append: ' kg'
-                              assign t_mid = b1 | times: 0.6 | round
-                              assign t_min = 0
-                              assign t_max = b1
-                            when 2
-                              assign t_name = bs.medium_name
-                              assign t_range = b1 | append: '–' | append: b2 | append: ' kg'
-                              assign t_mid = b1 | plus: b2 | divided_by: 2
-                              assign t_min = b1
-                              assign t_max = b2
-                            when 3
-                              assign t_name = bs.large_name
-                              assign t_range = b2 | append: '–' | append: b3 | append: ' kg'
-                              assign t_mid = b2 | plus: b3 | divided_by: 2
-                              assign t_min = b2
-                              assign t_max = b3
-                            when 4
-                              assign t_name = bs.giant_name
-                              assign t_range = b3 | append: '+ kg'
-                              assign t_mid = b3 | plus: 5
-                              assign t_min = b3
-                              assign t_max = 999
-                          endcase
+                          assign k = i | minus: 1
+                          assign t_name = t_names[k]
+                          assign t_range = t_ranges[k]
+                          assign t_mid = t_mids[k]
+                          assign t_min = t_mins[k]
+                          assign t_max = t_maxs[k]
                         -%}
                         <button type="button" class="vf-pm__size" role="radio" aria-checked="false" data-band="{{ i }}" data-min="{{ t_min }}" data-max="{{ t_max }}" data-mid="{{ t_mid }}">
                           <svg viewBox="0 0 48 32" aria-hidden="true" class="vf-pm__dog vf-pm__dog--{{ i }}"><path d="M8 22c0-5 4-8 10-8h12c2 0 3-2 4-4l2-3 2 1v4l3 2-1 3h-3c-1 3-2 5-2 8v5h-3v-5H20v5h-3v-5c-3 0-5-1-6-3l-3 2-1-2 2-2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
@@ -343,7 +337,7 @@
                     <span class="vf-pm__weight-l" id="vf-pm-wl-{{ section.id }}">{{ bs.weight_label }}</span>
                     <div class="vf-pm__step" role="group" aria-labelledby="vf-pm-wl-{{ section.id }}">
                       <button type="button" data-w="-1" aria-label="{{ bs.less_label | escape }}">−</button>
-                      <input type="text" inputmode="decimal" value="{% if sp == 'cat' %}{{ ss.weight_cat }}{% else %}{{ ss.weight_dog }}{% endif %}" data-weight aria-label="{{ bs.weight_label | escape }}">
+                      <input type="text" inputmode="decimal" value="{{ start_w }}" data-weight aria-label="{{ bs.weight_label | escape }}">
                       <span class="vf-pm__kg" aria-hidden="true">kg</span>
                       <button type="button" data-w="1" aria-label="{{ bs.more_label | escape }}">+</button>
                     </div>
@@ -472,6 +466,15 @@
             </p>
 
           {%- when 'reassure' -%}
+            <svg class="vf-vh" aria-hidden="true" focusable="false"><defs>
+              <symbol id="vf-pm-{{ section.id }}-truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></symbol>
+              <symbol id="vf-pm-{{ section.id }}-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9"/></symbol>
+              <symbol id="vf-pm-{{ section.id }}-return" viewBox="0 0 24 24"><path d="M9 10 4 15l5 5M4 15h11a5 5 0 0 0 0-10H9"/></symbol>
+              <symbol id="vf-pm-{{ section.id }}-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+              <symbol id="vf-pm-{{ section.id }}-cash" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></symbol>
+              <symbol id="vf-pm-{{ section.id }}-leaf" viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 14-14 0 9-6 14-14 14ZM5 19l7-7"/></symbol>
+              <symbol id="vf-pm-{{ section.id }}-check" viewBox="0 0 24 24"><polyline points="5 12.5 10 17 19 7"/></symbol>
+            </defs></svg>
             <ul class="vf-pm__reassure" role="list" {{ block.shopify_attributes }}>
               {%- for i in (1..3) -%}
                 {%- liquid
@@ -483,15 +486,7 @@
                 {%- if r_t != blank -%}
                   <li>
                     <span class="vf-pm__ric" aria-hidden="true">
-                      {%- case r_i -%}
-                        {%- when 'truck' -%}<svg viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>
-                        {%- when 'flask' -%}<svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9"/></svg>
-                        {%- when 'return' -%}<svg viewBox="0 0 24 24"><path d="M9 10 4 15l5 5M4 15h11a5 5 0 0 0 0-10H9"/></svg>
-                        {%- when 'shield' -%}<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
-                        {%- when 'cash' -%}<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
-                        {%- when 'leaf' -%}<svg viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 14-14 0 9-6 14-14 14ZM5 19l7-7"/></svg>
-                        {%- else -%}<svg viewBox="0 0 24 24"><polyline points="5 12.5 10 17 19 7"/></svg>
-                      {%- endcase -%}
+                      <svg viewBox="0 0 24 24"><use href="#vf-pm-{{ section.id }}-{{ r_i | default: 'check' }}"/></svg>
                     </span>
                     <span>{{ r_t }}</span>
                   </li>
@@ -538,7 +533,7 @@
         </div>
         <button type="button" class="vf-pm__btn vf-pm__sticky-b" data-sticky-add>
           {%- assign price_txt = current.price | money_without_trailing_zeros -%}
-          <span data-sticky-text>{% if current.available %}{{ ss.t_button | replace: '[price]', price_txt }}{% else %}{{ ss.t_sold_out }}{% endif %}</span>
+          <span data-sticky-text>{{ ss.t_button | replace: '[price]', price_txt }}</span>
         </button>
       </div>
     </div>
@@ -554,14 +549,14 @@
       "name": {{ p.title | json }},
       "url": {{ request.origin | append: p.url | json }},
       "description": {{ p.description | strip_html | strip_newlines | strip | truncate: 500 | json }},
-      {%- if p.featured_media -%}"image": [{%- for m in p.media limit: 6 -%}{%- if m.preview_image -%}{{ m.preview_image | image_url: width: 1200 | prepend: 'https:' | json }}{%- unless forloop.last -%},{%- endunless -%}{%- endif -%}{%- endfor -%}],{%- endif -%}
+      "image": [{%- for m in p.media limit: 6 -%}{{ m.preview_image | image_url: width: 1200 | prepend: 'https:' | json }}{{ ',' | slice: 0, forloop.rindex0 }}{%- endfor -%}],
       "brand": { "@type": "Brand", "name": {{ p.vendor | json }} },
       "sku": {{ current.sku | default: current.id | json }},
       {%- if current.barcode != blank -%}"gtin": {{ current.barcode | json }},{%- endif -%}
       {%- if rating_count > 0 and rating > 0 -%}"aggregateRating": { "@type": "AggregateRating", "ratingValue": {{ rating }}, "reviewCount": {{ rating_count }} },{%- endif -%}
       "offers": [
         {%- for v in p.variants -%}
-          { "@type": "Offer", "name": {{ v.title | json }}, "sku": {{ v.sku | default: v.id | json }}, "price": {{ v.price | divided_by: 100.0 | json }}, "priceCurrency": {{ cart.currency.iso_code | default: shop.currency | json }}, "availability": "https://schema.org/{% if v.available %}InStock{% else %}OutOfStock{% endif %}", "itemCondition": "https://schema.org/NewCondition", "url": {{ request.origin | append: v.url | json }} }{% unless forloop.last %},{% endunless %}
+          { "@type": "Offer", "name": {{ v.title | json }}, "sku": {{ v.sku | default: v.id | json }}, "price": {{ v.price | divided_by: 100.0 | json }}, "priceCurrency": {{ cart.currency.iso_code | default: shop.currency | json }}, "availability": "https://schema.org/{% if v.available %}InStock{% else %}OutOfStock{% endif %}", "itemCondition": "https://schema.org/NewCondition", "url": {{ request.origin | append: v.url | json }} }{{ ',' | slice: 0, forloop.rindex0 }}
         {%- endfor -%}
       ]
     }
@@ -816,7 +811,7 @@
       /* ---------- helpers ---------- */
       findVariant(id) { return (this.cfg.variants || []).filter(function (v) { return v.id === id; })[0]; }
       money(cents, round) {
-        var fmt = this.cfg.money || '₹{{amount}}';
+        var fmt = this.cfg.money || ('₹{' + '{amount}}');
         var v = round ? Math.round(cents / 100) * 100 : cents;
         function num(n, dec, ts, ds) { var s = (n / 100).toFixed(dec).split('.'); s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ts); return s[1] ? s[0] + ds + s[1] : s[0]; }
         var out = fmt.replace(/\{\{\s*(\w+)\s*\}\}/, function (m, k) {

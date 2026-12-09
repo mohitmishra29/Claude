@@ -1,0 +1,143 @@
+{%- comment -%}
+  Vettofit product page: Benefits — sections/vf-benefits.liquid
+  3 to 5 columns of what the product is for. Coral monoline icons. Calm words, approved lines only.
+  Source: product metafield vf.benefits (list of vf_benefit: title, support_line, icon).
+  Icon keyword in the entry picks the drawing: coat, skin, heart, joint, gut, calm, dental, immun.
+  Falls back to the section's blocks if the product has no benefits.
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign list = product.metafields.vf.benefits.value
+  assign fallback = section.blocks | where: 'type', 'benefit'
+  assign use_mf = false
+  if list != blank
+    assign use_mf = true
+    assign count = list.size
+  else
+    assign count = fallback.size
+  endif
+  if count > ss.max_items
+    assign count = ss.max_items
+  endif
+-%}
+
+{%- capture s -%}#vf-bn-{{ section.id }}{%- endcapture -%}
+
+{%- if count > 0 -%}
+<section id="vf-bn-{{ section.id }}" class="vf-bn" aria-labelledby="vf-bn-h-{{ section.id }}">
+  <div class="vf-bn__in">
+    <div class="vf-bn__head">
+      <h2 class="vf-bn__h" id="vf-bn-h-{{ section.id }}">{{ ss.heading }}</h2>
+      {%- if ss.intro != blank -%}<p class="vf-bn__intro">{{ ss.intro }}</p>{%- endif -%}
+    </div>
+    <ul class="vf-bn__grid vf-bn__grid--{{ count }}" role="list">
+      {%- for i in (1..count) -%}
+        {%- liquid
+          assign k = i | minus: 1
+          if use_mf
+            for x in list
+              if forloop.index0 == k
+                assign b_title = x.title.value
+                assign b_line = x.support_line.value
+                assign b_icon = x.icon.value | append: ' ' | append: x.title.value | downcase
+                assign b_attr = ''
+              endif
+            endfor
+          else
+            for x in fallback
+              if forloop.index0 == k
+                assign b_title = x.settings.title
+                assign b_line = x.settings.line
+                assign b_icon = x.settings.icon | append: ' ' | append: x.settings.title | downcase
+                assign b_attr = x.shopify_attributes
+              endif
+            endfor
+          endif
+        -%}
+        <li class="vf-bn__item" {{ b_attr }}>
+          <span class="vf-bn__ic" aria-hidden="true">
+            {%- if b_icon contains 'coat' or b_icon contains 'skin' or b_icon contains 'shine' -%}
+              <svg viewBox="0 0 32 32"><path d="M16 4l2.4 7L25 13.5l-6.6 2.4L16 23l-2.4-7.1L7 13.5l6.6-2.5z"/><path d="M25 22l.9 2.3 2.1.7-2.1.8L25 28l-.9-2.2L22 25l2.1-.7z"/></svg>
+            {%- elsif b_icon contains 'heart' -%}
+              <svg viewBox="0 0 32 32"><path d="M16 27s-10-6-10-14a5.5 5.5 0 0 1 10-3.2A5.5 5.5 0 0 1 26 13c0 8-10 14-10 14z"/><path d="M8 15h4l2-3 3 6 2-3h5"/></svg>
+            {%- elsif b_icon contains 'joint' or b_icon contains 'mobil' -%}
+              <svg viewBox="0 0 32 32"><circle cx="10" cy="9" r="3.5"/><circle cx="22" cy="23" r="3.5"/><path d="M12.5 11.5l7 9"/><path d="M6 22c2 2 4 3 6 3M26 10c-2-2-4-3-6-3"/></svg>
+            {%- elsif b_icon contains 'gut' or b_icon contains 'digest' -%}
+              <svg viewBox="0 0 32 32"><path d="M11 5v6a5 5 0 0 0 10 0V5"/><path d="M16 16v4c0 3-2 5-5 5s-4 2-4 2"/><path d="M16 20c0 3 2 5 5 5s4 2 4 2"/></svg>
+            {%- elsif b_icon contains 'calm' or b_icon contains 'sleep' -%}
+              <svg viewBox="0 0 32 32"><path d="M25 19.5A10 10 0 0 1 12.5 7a10 10 0 1 0 12.5 12.5z"/><path d="M21 6h4l-4 4h4"/></svg>
+            {%- elsif b_icon contains 'dental' or b_icon contains 'teeth' or b_icon contains 'tooth' -%}
+              <svg viewBox="0 0 32 32"><path d="M10 5c-3 0-4 3-4 5.5 0 5 2.6 6.5 3.3 11.8.4 2.6 3 2.6 3.4 0L14 17h4l1.3 5.3c.4 2.6 3 2.6 3.4 0 .7-5.3 3.3-6.8 3.3-11.8C26 8 25 5 22 5c-2.6 0-4 1.3-6 1.3S12.6 5 10 5z"/></svg>
+            {%- elsif b_icon contains 'immun' or b_icon contains 'shield' -%}
+              <svg viewBox="0 0 32 32"><path d="M16 4l9 4v7c0 6.5-4 10.5-9 13-5-2.5-9-6.5-9-13V8z"/><path d="M12 16l3 3 5-6"/></svg>
+            {%- elsif b_icon contains 'brain' or b_icon contains 'eye' or b_icon contains 'vision' -%}
+              <svg viewBox="0 0 32 32"><path d="M3 16s5-8 13-8 13 8 13 8-5 8-13 8S3 16 3 16z"/><circle cx="16" cy="16" r="4"/></svg>
+            {%- else -%}
+              <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/><path d="M11 16.5l3.5 3.5 6.5-7"/></svg>
+            {%- endif -%}
+          </span>
+          <h3 class="vf-bn__t">{{ b_title }}</h3>
+          {%- if b_line != blank -%}<p class="vf-bn__l">{{ b_line }}</p>{%- endif -%}
+        </li>
+      {%- endfor -%}
+    </ul>
+    {%- if ss.note != blank -%}<p class="vf-bn__note">{{ ss.note }}</p>{%- endif -%}
+  </div>
+</section>
+{%- elsif request.design_mode -%}
+  <p style="margin:16px;padding:12px 14px;border-radius:10px;background:#FFF4C2;font:13px/1.45 system-ui">Benefits: fill this product's "benefits" metafield, or add Benefit blocks. (Only you see this note.)</p>
+{%- endif -%}
+
+{% style %}
+  {{ s }} { --c-carbon: var(--vf-carbon, #111); --c-coral: var(--vf-coral, #FF8A74); background: {% if ss.surface == 'white' %}#FFFFFF{% elsif ss.surface == 'sand' %}#ECE6DA{% else %}var(--vf-chalk, #F7F5EF){% endif %}; color: var(--c-carbon); font-family: var(--vf-font-body, "Inter", system-ui, sans-serif); padding: {{ ss.space_top }}px 16px {{ ss.space_bottom }}px; }
+  {{ s }} :where(h2, h3, p, ul) { margin: 0; padding: 0; }
+  {{ s }} .vf-bn__in { max-width: 1200px; margin: 0 auto; display: grid; gap: 28px; }
+  {{ s }} .vf-bn__head { display: grid; gap: 8px; max-width: 760px; }
+  {{ s }} .vf-bn__h { font-family: var(--vf-font-display, "Inter Display", "Inter", sans-serif); font-weight: 700; font-size: clamp(26px, 2vw + 18px, 38px); line-height: 1.1; letter-spacing: -0.02em; }
+  {{ s }} .vf-bn__intro { font-size: 17px; line-height: 1.5; color: rgba(17,17,17,.72); }
+  {{ s }} .vf-bn__grid { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
+  {{ s }} .vf-bn__item { display: grid; gap: 8px; align-content: start; }
+  {{ s }} .vf-bn__ic svg { width: 44px; height: 44px; fill: none; stroke: var(--c-coral); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  {{ s }} .vf-bn__t { font-size: 17px; font-weight: 700; line-height: 1.3; }
+  {{ s }} .vf-bn__l { font-size: 15px; line-height: 1.5; color: rgba(17,17,17,.72); }
+  {{ s }} .vf-bn__note { font-size: 13px; color: rgba(17,17,17,.6); max-width: 760px; }
+  @media (max-width: 359px) { {{ s }} .vf-bn__grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (min-width: 990px) {
+    {{ s }} .vf-bn__grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    {{ s }} .vf-bn__grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    {{ s }} .vf-bn__grid--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    {{ s }} .vf-bn__grid { gap: 32px; }
+  }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "Vettofit benefits",
+  "tag": "div",
+  "class": "vf-benefits-section",
+  "enabled_on": { "templates": ["product"] },
+  "settings": [
+    { "type": "paragraph", "content": "Reads the product's vf.benefits metafield. Use approved, calm wording only (supports, helps maintain). No \"boosts\" or cure claims." },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "What it's for." },
+    { "type": "text", "id": "intro", "label": "Intro line" },
+    { "type": "range", "id": "max_items", "label": "Most benefits", "min": 3, "max": 5, "step": 1, "default": 4 },
+    { "type": "text", "id": "note", "label": "Small print", "default": "A supplement supports a balanced diet. It doesn't replace care from your vet." },
+    { "type": "select", "id": "surface", "label": "Background", "default": "white", "options": [{ "value": "chalk", "label": "Chalk" }, { "value": "white", "label": "White" }, { "value": "sand", "label": "Sand" }] },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 56, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 56, "unit": "px" }
+  ],
+  "blocks": [
+    {
+      "type": "benefit", "name": "Benefit (backup)",
+      "settings": [
+        { "type": "paragraph", "content": "Used only if the product has no benefits metafield." },
+        { "type": "select", "id": "icon", "label": "Icon", "default": "coat", "options": [{ "value": "coat", "label": "Coat and skin" }, { "value": "heart", "label": "Heart" }, { "value": "joint", "label": "Joints" }, { "value": "gut", "label": "Gut" }, { "value": "calm", "label": "Calm" }, { "value": "dental", "label": "Dental" }, { "value": "immun", "label": "Immunity" }, { "value": "eye", "label": "Eyes and brain" }, { "value": "check", "label": "Tick" }] },
+        { "type": "text", "id": "title", "label": "Title", "default": "Supports a healthy coat" },
+        { "type": "text", "id": "line", "label": "Support line", "default": "Omega-3 from fish oil, as part of a balanced diet." }
+      ]
+    }
+  ],
+  "presets": [{ "name": "Vettofit benefits" }]
+}
+{% endschema %}

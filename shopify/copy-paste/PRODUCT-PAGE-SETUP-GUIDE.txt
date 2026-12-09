@@ -1,0 +1,290 @@
+VETTOFIT PRODUCT PAGE — SETUP GUIDE
+"The Name Tag": tell us your pet's name and weight once, and the page answers for them.
+"Bruno's dose: 2 pumps a day · Lasts about 40 days · About ₹15 a day."
+====================================================================
+
+WHAT YOU'RE ADDING
+------------------
+11 new sections, 1 updated section and 1 product template.
+From top to bottom, the page shows:
+
+  1. Product main       vf-product-main.txt
+     Gallery, then the buy box: labels, name + playful line, rating,
+     fact chips, use line, THE NAME TAG, sizes, one-time / subscribe
+     cards, Add to cart, delivery line, reassurances and "Ask a vet first if…".
+     A sticky buy bar appears once the main button scrolls away.
+  2. Quick fit          vf-quick-fit.txt          "Made for" + "Ask a vet first if"
+  3. Benefits           vf-benefits.txt           "What it's for." 3–5 coral icons
+  4. How it works       vf-how-it-works.txt       One plain line + what's in each pump
+  5. Sea to bowl        vf-sea-to-bowl.txt        Sourcing story in real photos
+  6. Proof Room         vf-proof-room.txt         Night Plum. "What earns your trust."
+  7. Dose dial          vf-dose-dial.txt          "Pump, stir, serve. That's it."
+  8. Watch for          vf-watch-for.txt (UPDATED) "Notice the small things."
+  9. FAQ                vf-product-faq.txt        "Good questions."
+ 10. Pairs with         vf-pairs-with.txt         Max 2 cards
+ 11. Related articles   vf-related-articles.txt   "From The Sniff Test"
+ 12. Still questions    vf-still-questions.txt    One line + "Ask us" + WhatsApp
+     + your reviews app (you add it in Step 5)
+
+  Product template: product.vf.json.txt
+
+Your current product template and the old "NM PDP v6.1" section are not
+touched. If you want the old page back, switch the product's template back.
+
+
+BEFORE YOU START (from the guidelines — do these first)
+-------------------------------------------------------
+[ ] Claim fixes come first. No "Vet recommended", "boosts", "reduces itching",
+    "clinically proven", "safe for all", "works for every breed" or
+    "results in X weeks" anywhere in titles, descriptions or metafields.
+[ ] Confirm the real price of the 200 ml bottle (₹584 or ₹684) in
+    Products → the product → Pricing. The page reads it from there.
+[ ] Get your vet-approved pump table (weight range → pumps a day) and
+    how many ml one pump gives. Without these, the Name Tag stays hidden.
+    (It never guesses a dose.)
+
+
+STEP 1 — ADD THE SECTIONS (about 10 minutes)
+--------------------------------------------
+Shopify admin → Online Store → Themes → your theme → "..." → Edit code.
+
+For each NEW file below:
+  a) In the "sections" folder, click "Add a new section".
+  b) Type the name exactly as shown (no ".liquid").
+  c) Delete everything in the new file.
+  d) Open the matching .txt, copy ALL of it, paste, and click Save.
+
+     Section name           Paste from
+     vf-product-main        vf-product-main.txt
+     vf-quick-fit           vf-quick-fit.txt
+     vf-benefits            vf-benefits.txt
+     vf-how-it-works        vf-how-it-works.txt
+     vf-sea-to-bowl         vf-sea-to-bowl.txt
+     vf-proof-room          vf-proof-room.txt
+     vf-dose-dial           vf-dose-dial.txt
+     vf-product-faq         vf-product-faq.txt
+     vf-pairs-with          vf-pairs-with.txt
+     vf-related-articles    vf-related-articles.txt
+     vf-still-questions     vf-still-questions.txt
+
+UPDATE the existing one:
+     vf-watch-for           Open sections/vf-watch-for.liquid, select all,
+                            paste ALL of vf-watch-for.txt, Save.
+     What changed: on a product page, if no product is picked in the section,
+     it now uses that page's product (dog or cat, automatically). Nothing
+     changes on pages where you already use it.
+
+
+STEP 2 — ADD THE PRODUCT TEMPLATE
+---------------------------------
+  a) In the "templates" folder, click "Add a new template".
+  b) Choose type "product" and name it:  vf
+     (so the file is product.vf.json)
+  c) Delete everything, paste ALL of product.vf.json.txt, Save.
+
+
+STEP 3 — CREATE THE METAFIELDS (Settings → Custom data)
+-------------------------------------------------------
+Everything on the page comes from product data, so the page never says
+something you haven't approved. Many of these already exist from your
+collection pages. Only create the ones you don't have yet.
+
+A) METAOBJECTS FIRST (Settings → Custom data → Metaobjects → Add definition)
+
+   vf_feeding_row     (may already exist)
+     min_kg           Decimal
+     max_kg           Decimal
+     pumps_per_day    Decimal          (0.5 is allowed)
+
+   vf_benefit         (may already exist)
+     title            Single line text  e.g. Supports skin and coat
+     support_line     Single line text  e.g. Omega-3 EPA and DHA from salmon.
+     icon             Single line text  one word: coat, skin, heart, joint,
+                                        gut, calm, dental, immun, eye
+
+   vf_evidence        (may already exist — add the 3 new fields if missing)
+     claim_id         Single line text  REQUIRED, e.g. C-014
+     approved_wording Multi-line text
+     expiry_date      Date             After this date the line hides itself.
+     source_title     Single line text  NEW  e.g. Review of omega-3 in dogs (2019)
+     source_link      URL              NEW
+     evidence_type    Single line text  NEW  e.g. Review, Study, Label test
+
+   vf_ingredient      NEW
+     name             Single line text
+     amount_per_pump  Single line text  e.g. 180 mg
+     role             Single line text  e.g. Source of omega-3
+     source_link      URL              (optional)
+
+   vf_sourcing_step   NEW
+     title            Single line text  e.g. Caught
+     line             Single line text
+     photo            File (image)     Steps without a photo are skipped.
+
+   vf_faq             NEW (or reuse yours)
+     question         Single line text
+     answer           Rich text (or Multi-line text)
+
+   vf_expert          (may already exist from the community page)
+     name             Single line text
+     credential       Single line text  e.g. BVSc & AH, MVSc
+     photo            File (image)
+     consent_confirmed  True or false   The vet card shows ONLY when ticked.
+
+B) PRODUCT METAFIELDS (Settings → Custom data → Products → Add definition)
+   Namespace and key = exactly as written (vf.xxx).
+
+   vf.species               Single line text    dog  or  cat
+   vf.card_title            Single line text    Short name, e.g. Salmon Oil
+   vf.need_primary          (you have this)     e.g. Skin & coat
+   vf.playful_line          Single line text    NEW  max 70 characters.
+                                                e.g. One pump a day. Dinner just got an upgrade.
+                                                No health claims here.
+   vf.fact_chips            List of single line text   NEW  2–4 FACTS only:
+                                                200 ml pump bottle / Wild Alaskan salmon
+   vf.card_use_line         Metaobject (vf_evidence)    The approved use line
+   vf.feeding_guide         List of metaobjects (vf_feeding_row)
+   vf.ml_per_pump           Decimal             e.g. 1.0
+   vf.volume_ml             Integer             e.g. 200 (variant metafield
+                                                vf.volume_ml wins if you have sizes)
+   vf.sibling_product       Product             The cat version on the dog product,
+                                                and the dog version on the cat product
+   vf.complementary_product Product             NEW  optional, for "Pairs with"
+   vf.made_for              List of single line text   NEW  e.g. Dogs with dry, flaky coats
+   vf.safety_notes          Rich text           "Ask a vet first if…" list
+   vf.benefits              List of metaobjects (vf_benefit)
+   vf.mechanism             Multi-line text     NEW  optional, "How it works" line
+   vf.ingredients           List of metaobjects (vf_ingredient)  NEW
+   vf.sourcing_steps        List of metaobjects (vf_sourcing_step)  NEW
+   vf.vet_reviewer          Metaobject (vf_expert)  NEW
+   vf.reviewed_on           Date                NEW  when the vet checked the page
+   vf.evidence              List of metaobjects (vf_evidence)
+   vf.faq                   List of metaobjects (vf_faq)  NEW
+   vf.watch_for             Rich text           (you have this)
+   vf.result_window         Integer (weeks)     (you have this)
+
+   Every section has a backup: if a metafield is empty, the section either
+   uses its own blocks or hides itself. Nothing breaks while you fill them in.
+   In the theme editor, yellow notes tell you what's missing.
+   (Only you see yellow notes.)
+
+
+STEP 4 — FILL IN BOTH SALMON OIL PRODUCTS
+-----------------------------------------
+Products → open the dog Salmon Oil → scroll to "Metafields" at the bottom.
+Fill the fields above. Then do the same for the cat Salmon Oil.
+
+The feeding guide, for example (use YOUR vet-approved numbers):
+     min_kg  max_kg  pumps_per_day
+       0      10       1
+      10.01   25       2
+      25.01   40       3
+      40.01   90       4
+For the cat product, use small steps, e.g. 0–3 kg = 0.5, 3.01–6 kg = 1.
+
+Then, on each product, on the right under "Theme template",
+choose "vf" and Save.
+
+
+STEP 5 — ADD YOUR REVIEWS APP
+-----------------------------
+Online Store → Themes → Customize → at the top, open Products → choose the
+"vf" template. Click "Add section" → Apps → your reviews app's section
+(Judge.me, Loox, etc.). Drag it below "Watch for" (or wherever you like).
+
+Then click "Vettofit product main" → the "Rating" block → "Link to reviews":
+paste your reviews section's anchor (Judge.me uses #judgeme_product_reviews).
+The star rating at the top only shows once a product has 5+ reviews.
+
+
+STEP 6 — CHECK THE WORDS (theme editor)
+---------------------------------------
+Click "Vettofit product main". Every line is editable:
+
+  Name Tag words    [name], [name's], [pet], [weight], [pumps], [days],
+                    [price] and [cadence] fill in by themselves.
+                    The rules are built in:
+                      • Names over 14 letters become "your dog" / "your cat".
+                      • The name is never used in safety or claim lines.
+                      • If a weight is outside the feeding table, it says
+                        "Please check with your vet for this weight." (no number).
+                      • "Forget Bruno" clears the name and weight.
+  Buying words      Button, sold out, one-time, subscribe, saving tag...
+  Blocks            Drag to reorder. Turn any off with the eye icon.
+    Delivery line   Only promise a same-day cut-off if it's real.
+    Reassurances    Up to 3. Only what's true ("Third-party tested for
+                    heavy metals" only if you have the report).
+
+
+STEP 7 — SUBSCRIPTIONS
+----------------------
+The "Subscribe and save" card appears only when your subscriptions app
+(Shopify Subscriptions, Recharge, Appstle...) has added a plan to the product.
+One-time is always selected first.
+The page suggests the plan closest to how long a bottle lasts:
+"Every 6 weeks suits Bruno. Pause or skip anytime."
+Name your plans with the interval in them (e.g. "Deliver every 6 weeks")
+so the page can read them.
+
+
+STEP 8 — THE REST OF THE PAGE
+-----------------------------
+  • Sea to bowl      Real photos only. Any step without a photo is skipped.
+  • Proof Room       Add "Certificate" blocks for lab reports: upload the PDF in
+                     Content → Files, copy its link, paste into "Report link".
+                     Evidence lines without a Claim ID, or past their expiry
+                     date, hide themselves.
+  • Dose dial        "Half-dose line" is OFF. Turn it on only if your vet approves.
+                     The row matching the shopper's weight is highlighted
+                     ("Bruno's row").
+  • Watch for        Leave "Product" empty on this template. It uses the page's
+                     product. Add a real photo in the section.
+  • Related articles Pick your blog. It matches posts tagged like
+                     need_skin-coat and species_dog (the same tags as your blog page).
+  • Still questions  Add your WhatsApp number. "Ask us" goes to
+                     /pages/contact-pet-care-support-india
+
+
+OUT OF STOCK (automatic)
+------------------------
+When a size sells out:
+  • The price stays. The buy buttons and subscribe cards hide.
+  • The playful line becomes "Back soon. Bruno will have to wait (sorry, Bruno)."
+  • "Get an alert when it's back" collects an email. It creates a customer
+    tagged  bis_[product-handle]  (e.g. bis_salmon-oil-for-dogs).
+    To email them: Customers → filter by tag → bis_salmon-oil-for-dogs.
+
+
+HOW THE NAME TAG WORKS (for your team)
+--------------------------------------
+• The pet's name and weight stay in the shopper's own browser
+  (nothing is sent to you, nothing is stored on Shopify).
+• When they add to cart, the order gets a hidden note "_For: Bruno, 20 kg"
+  so your team can see who it's for in the order.
+• If they set a dog on the dog page, then open the cat page, the cat page
+  doesn't call their cat "Bruno".
+
+
+TRACKING (optional)
+-------------------
+Sent to Google Tag Manager (dataLayer) and Shopify customer events:
+  vf_pdp_nametag_used          Name or size tile used
+  vf_pdp_weight                Weight band chosen (Small / Medium / Large / Giant)
+  vf_pdp_subscription_chosen   Subscribe card picked
+  vf_pdp_add_to_cart           Added, with one-time / subscribe and whether the Name Tag was used
+  add_to_cart                  Standard GA4 ecommerce event
+
+
+LAUNCH CHECKLIST
+----------------
+[ ] Claim fixes done on both products (titles, descriptions, metafields)
+[ ] Price confirmed
+[ ] feeding_guide + ml_per_pump + volume_ml filled from the vet-approved table
+[ ] Name Tag tested: type "Bruno", pick a size, check the numbers match the label
+[ ] Both products use the "vf" template
+[ ] Sibling products link dog ↔ cat
+[ ] Reviews app section added and the Rating link points to it
+[ ] Vet reviewer added with consent ticked, and the review date set
+[ ] Real photos in Sea to bowl and Watch for
+[ ] Test an out-of-stock size (set stock to 0 on a test product)
+[ ] Check on your phone: tap "Personalise for your pet", set Bruno, tap Done

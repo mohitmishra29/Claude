@@ -1,0 +1,113 @@
+{%- comment -%}
+  Vettofit product page: How it works — sections/vf-how-it-works.liquid
+  One plain mechanism line, then what's inside each pump.
+  Ingredients: product metafield vf.ingredients (list of vf_ingredient: name, amount_per_pump, role, source_link).
+  Falls back to the section's blocks. Mechanism line: product metafield vf.mechanism, else the setting.
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign list = product.metafields.vf.ingredients.value
+  assign fallback = section.blocks | where: 'type', 'ingredient'
+  assign mech = product.metafields.vf.mechanism.value | default: ss.mechanism
+-%}
+
+{%- capture s -%}#vf-hw-{{ section.id }}{%- endcapture -%}
+
+<section id="vf-hw-{{ section.id }}" class="vf-hw" aria-labelledby="vf-hw-h-{{ section.id }}">
+  <div class="vf-hw__in">
+    <h2 class="vf-hw__h" id="vf-hw-h-{{ section.id }}">{{ ss.heading }}</h2>
+    {%- if mech != blank -%}<p class="vf-hw__mech">{{ mech }}</p>{%- endif -%}
+
+    {%- if list != blank or fallback.size > 0 -%}
+      <div class="vf-hw__table" role="table" aria-label="{{ ss.table_label | escape }}">
+        <div class="vf-hw__row vf-hw__row--head" role="row">
+          <span role="columnheader">{{ ss.col_name }}</span>
+          <span role="columnheader">{{ ss.col_amount }}</span>
+          <span role="columnheader">{{ ss.col_role }}</span>
+        </div>
+        {%- if list != blank -%}
+          {%- for x in list limit: 12 -%}
+            <div class="vf-hw__row" role="row">
+              <span role="cell" class="vf-hw__name">
+                {%- assign link = x.source_link.value -%}
+                {%- if link != blank -%}<a href="{{ link }}" target="_blank" rel="noopener">{{ x.name.value }}<span class="vf-vh"> (opens source in a new tab)</span></a>{%- else -%}{{ x.name.value }}{%- endif -%}
+              </span>
+              <span role="cell" class="vf-hw__amt">{{ x.amount_per_pump.value }}</span>
+              <span role="cell" class="vf-hw__role">{{ x.role.value }}</span>
+            </div>
+          {%- endfor -%}
+        {%- else -%}
+          {%- for b in fallback limit: 12 -%}
+            <div class="vf-hw__row" role="row" {{ b.shopify_attributes }}>
+              <span role="cell" class="vf-hw__name">{%- if b.settings.link != blank -%}<a href="{{ b.settings.link }}" target="_blank" rel="noopener">{{ b.settings.name }}<span class="vf-vh"> (opens source in a new tab)</span></a>{%- else -%}{{ b.settings.name }}{%- endif -%}</span>
+              <span role="cell" class="vf-hw__amt">{{ b.settings.amount }}</span>
+              <span role="cell" class="vf-hw__role">{{ b.settings.role }}</span>
+            </div>
+          {%- endfor -%}
+        {%- endif -%}
+      </div>
+    {%- elsif request.design_mode -%}
+      <p class="vf-hw__ed">Ingredients come from the product's "ingredients" metafield, or from Ingredient blocks. (Only you see this note.)</p>
+    {%- endif -%}
+    {%- if ss.footnote != blank -%}<p class="vf-hw__foot">{{ ss.footnote }}</p>{%- endif -%}
+  </div>
+</section>
+
+{% style %}
+  {{ s }} { --c-carbon: var(--vf-carbon, #111); background: {% if ss.surface == 'white' %}#FFFFFF{% elsif ss.surface == 'sand' %}#ECE6DA{% else %}var(--vf-chalk, #F7F5EF){% endif %}; color: var(--c-carbon); font-family: var(--vf-font-body, "Inter", system-ui, sans-serif); padding: {{ ss.space_top }}px 16px {{ ss.space_bottom }}px; }
+  {{ s }} :where(h2, p) { margin: 0; }
+  {{ s }} .vf-vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  {{ s }} .vf-hw__in { max-width: 760px; margin: 0 auto; display: grid; gap: 18px; }
+  {{ s }} .vf-hw__h { font-family: var(--vf-font-display, "Inter Display", "Inter", sans-serif); font-weight: 700; font-size: clamp(26px, 2vw + 18px, 38px); line-height: 1.1; letter-spacing: -0.02em; }
+  {{ s }} .vf-hw__mech { font-family: var(--vf-font-serif, "EB Garamond", Georgia, serif); font-size: clamp(20px, 1vw + 16px, 24px); line-height: 1.4; }
+  {{ s }} .vf-hw__table { display: grid; border-top: 2px solid var(--c-carbon); }
+  {{ s }} .vf-hw__row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 4px 16px; padding: 14px 0; border-bottom: 1px solid rgba(17,17,17,.14); font-size: 15px; line-height: 1.45; }
+  {{ s }} .vf-hw__row--head { display: none; }
+  {{ s }} .vf-hw__name { font-weight: 700; }
+  {{ s }} .vf-hw__name a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  {{ s }} .vf-hw__amt { text-align: right; font-variant-numeric: tabular-nums; }
+  {{ s }} .vf-hw__role { grid-column: 1 / -1; color: rgba(17,17,17,.72); }
+  {{ s }} .vf-hw__foot { font-size: 13px; color: rgba(17,17,17,.6); }
+  {{ s }} .vf-hw__ed { padding: 12px 14px; border-radius: 10px; background: #FFF4C2; font-size: 13px; }
+  @media (min-width: 750px) {
+    {{ s }} .vf-hw__row { grid-template-columns: minmax(0, 1fr) 140px minmax(0, 1.4fr); align-items: baseline; }
+    {{ s }} .vf-hw__row--head { display: grid; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 10px 0; }
+    {{ s }} .vf-hw__amt { text-align: left; }
+    {{ s }} .vf-hw__role { grid-column: auto; }
+  }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "Vettofit how it works",
+  "tag": "div",
+  "class": "vf-how-it-works-section",
+  "enabled_on": { "templates": ["product"] },
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "How it works." },
+    { "type": "textarea", "id": "mechanism", "label": "Mechanism line", "info": "Used if the product has no vf.mechanism metafield. One or two plain sentences, no claims.", "default": "Fish oil carries omega-3s, EPA and DHA. One pump stirred into food adds them to your pet's daily meal." },
+    { "type": "text", "id": "table_label", "label": "Table name (screen readers)", "default": "What's in each pump" },
+    { "type": "text", "id": "col_name", "label": "Column 1", "default": "Ingredient" },
+    { "type": "text", "id": "col_amount", "label": "Column 2", "default": "Per pump" },
+    { "type": "text", "id": "col_role", "label": "Column 3", "default": "Why it's there" },
+    { "type": "text", "id": "footnote", "label": "Footnote", "default": "Amounts are per pump, as printed on the label." },
+    { "type": "select", "id": "surface", "label": "Background", "default": "chalk", "options": [{ "value": "chalk", "label": "Chalk" }, { "value": "white", "label": "White" }, { "value": "sand", "label": "Sand" }] },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 56, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 56, "unit": "px" }
+  ],
+  "blocks": [
+    {
+      "type": "ingredient", "name": "Ingredient (backup)",
+      "settings": [
+        { "type": "paragraph", "content": "Used only if the product has no ingredients metafield. Match the label exactly." },
+        { "type": "text", "id": "name", "label": "Name", "default": "Fish oil" },
+        { "type": "text", "id": "amount", "label": "Per pump", "default": "As on label" },
+        { "type": "text", "id": "role", "label": "Why it's there", "default": "Source of omega-3 (EPA and DHA)" },
+        { "type": "url", "id": "link", "label": "Source link" }
+      ]
+    }
+  ],
+  "presets": [{ "name": "Vettofit how it works" }]
+}
+{% endschema %}

@@ -1,0 +1,65 @@
+{%- comment -%}
+  Vettofit product page: Still have questions — sections/vf-still-questions.liquid
+  One calm line with a link to the contact page ("How do I use this?" route) and WhatsApp hours.
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign wa = ss.whatsapp | remove: '+' | remove: ' ' | remove: '-' | remove: '(' | remove: ')'
+  assign wa_msg = ss.whatsapp_message | replace: '[product]', product.title
+-%}
+
+{%- capture s -%}#vf-sq-{{ section.id }}{%- endcapture -%}
+
+<section id="vf-sq-{{ section.id }}" class="vf-sq" aria-label="{{ ss.heading | escape }}">
+  <div class="vf-sq__in">
+    <span class="vf-sq__dot" aria-hidden="true"></span>
+    <p class="vf-sq__t"><strong>{{ ss.heading }}</strong> {{ ss.text }}</p>
+    <div class="vf-sq__acts">
+      {%- if ss.link_text != blank and ss.link != blank -%}<a class="vf-sq__btn" href="{{ ss.link }}">{{ ss.link_text }}</a>{%- endif -%}
+      {%- if wa != blank -%}<a class="vf-sq__btn vf-sq__btn--ghost" href="https://wa.me/{{ wa }}?text={{ wa_msg | url_encode }}" target="_blank" rel="noopener">{{ ss.whatsapp_text }}<span class="vf-vh"> (opens WhatsApp)</span></a>{%- endif -%}
+    </div>
+    {%- if ss.hours != blank -%}<p class="vf-sq__h">{{ ss.hours }}</p>{%- endif -%}
+  </div>
+</section>
+
+{% style %}
+  {{ s }} { --c-carbon: var(--vf-carbon, #111); --c-teal: var(--vf-teal, #09D1C7); background: {% if ss.surface == 'white' %}#FFFFFF{% elsif ss.surface == 'sand' %}#ECE6DA{% else %}var(--vf-chalk, #F7F5EF){% endif %}; color: var(--c-carbon); font-family: var(--vf-font-body, "Inter", system-ui, sans-serif); padding: {{ ss.space_top }}px 16px {{ ss.space_bottom }}px; }
+  {{ s }} :where(p) { margin: 0; }
+  {{ s }} .vf-vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  {{ s }} .vf-sq__in { max-width: 760px; margin: 0 auto; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 14px; align-items: center; padding: 20px; border-radius: 18px; background: #FFFFFF; border: 1px solid rgba(17,17,17,.14); }
+  {{ s }} .vf-sq__dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c-teal); box-shadow: 0 0 0 5px rgba(9,209,199,.2); }
+  {{ s }} .vf-sq__t { font-size: 16px; line-height: 1.5; }
+  {{ s }} .vf-sq__acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
+  {{ s }} .vf-sq__btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 18px; border: 1px solid var(--c-carbon); border-radius: 14px; background: var(--c-carbon); color: #FFFFFF; font-weight: 600; font-size: 15px; text-decoration: none; }
+  {{ s }} .vf-sq__btn--ghost { background: #FFFFFF; color: var(--c-carbon); }
+  {{ s }} .vf-sq__btn:focus-visible { outline: 3px solid var(--c-carbon); outline-offset: 3px; }
+  {{ s }} .vf-sq__h { grid-column: 1 / -1; font-size: 13px; color: rgba(17,17,17,.65); }
+  @media (min-width: 750px) {
+    {{ s }} .vf-sq__in { grid-template-columns: auto minmax(0, 1fr) auto; padding: 20px 24px; }
+    {{ s }} .vf-sq__acts { grid-column: auto; }
+    {{ s }} .vf-sq__h { grid-column: 2 / -1; }
+  }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "Vettofit still questions",
+  "tag": "div",
+  "class": "vf-still-questions-section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Still wondering?" },
+    { "type": "text", "id": "text", "label": "Line", "default": "A real person on our team will help you get the dose right." },
+    { "type": "text", "id": "link_text", "label": "Button", "default": "Ask us" },
+    { "type": "text", "id": "link", "label": "Button link", "info": "Your contact page, e.g. /pages/contact-pet-care-support-india", "default": "/pages/contact-pet-care-support-india" },
+    { "type": "text", "id": "whatsapp", "label": "WhatsApp number", "info": "With country code, e.g. +91 98765 43210. Leave empty to hide." },
+    { "type": "text", "id": "whatsapp_text", "label": "WhatsApp button", "default": "WhatsApp us" },
+    { "type": "text", "id": "whatsapp_message", "label": "WhatsApp starter message", "info": "[product] fills in.", "default": "Hi, I have a question about [product]." },
+    { "type": "text", "id": "hours", "label": "Hours", "default": "Mon–Sat, 10 am–7 pm IST. We reply within one working day." },
+    { "type": "select", "id": "surface", "label": "Background", "default": "chalk", "options": [{ "value": "chalk", "label": "Chalk" }, { "value": "white", "label": "White" }, { "value": "sand", "label": "Sand" }] },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 32, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 64, "unit": "px" }
+  ],
+  "presets": [{ "name": "Vettofit still questions" }]
+}
+{% endschema %}

@@ -1,0 +1,139 @@
+{%- comment -%}
+  Vettofit product page: FAQ — sections/vf-product-faq.liquid
+  Plain answers, accordions, first one open. FAQPage structured data included.
+  Source: product metafield vf.faq (list of vf_faq: question, answer). Falls back to the section's blocks.
+  Anchor: #faq
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign list = product.metafields.vf.faq.value
+  assign fallback = section.blocks | where: 'type', 'question'
+  assign use_mf = false
+  if list != blank
+    assign use_mf = true
+  endif
+-%}
+
+{%- capture s -%}#vf-pf-{{ section.id }}{%- endcapture -%}
+
+{%- if use_mf or fallback.size > 0 -%}
+<section id="vf-pf-{{ section.id }}" class="vf-pf" aria-labelledby="vf-pf-h-{{ section.id }}">
+  <span id="faq" class="vf-pf__anchor"></span>
+  <div class="vf-pf__in">
+    <h2 class="vf-pf__h" id="vf-pf-h-{{ section.id }}">{{ ss.heading }}</h2>
+    <div class="vf-pf__list">
+      {%- if use_mf -%}
+        {%- for x in list limit: 12 -%}
+          {%- liquid
+            if x.answer.type contains 'rich_text'
+              assign ans = x.answer | metafield_tag
+            else
+              assign ans = x.answer.value | escape | newline_to_br | prepend: '<p>' | append: '</p>'
+            endif
+          -%}
+          <details class="vf-pf__item"{% if forloop.first and ss.first_open %} open{% endif %}>
+            <summary class="vf-pf__q"><span>{{ x.question.value }}</span><span class="vf-pf__pm" aria-hidden="true"></span></summary>
+            <div class="vf-pf__a">{{ ans }}</div>
+          </details>
+        {%- endfor -%}
+      {%- else -%}
+        {%- for b in fallback limit: 12 -%}
+          <details class="vf-pf__item"{% if forloop.first and ss.first_open %} open{% endif %} {{ b.shopify_attributes }}>
+            <summary class="vf-pf__q"><span>{{ b.settings.question }}</span><span class="vf-pf__pm" aria-hidden="true"></span></summary>
+            <div class="vf-pf__a">{{ b.settings.answer }}</div>
+          </details>
+        {%- endfor -%}
+      {%- endif -%}
+    </div>
+  </div>
+</section>
+
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {%- if use_mf -%}
+        {%- for x in list limit: 12 -%}
+          {%- liquid
+            if x.answer.type contains 'rich_text'
+              assign ans_t = x.answer | metafield_tag | strip_html | strip_newlines | strip
+            else
+              assign ans_t = x.answer.value | strip_newlines | strip
+            endif
+          -%}
+          { "@type": "Question", "name": {{ x.question.value | json }}, "acceptedAnswer": { "@type": "Answer", "text": {{ ans_t | json }} } }{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      {%- else -%}
+        {%- for b in fallback limit: 12 -%}
+          { "@type": "Question", "name": {{ b.settings.question | json }}, "acceptedAnswer": { "@type": "Answer", "text": {{ b.settings.answer | strip_html | strip_newlines | strip | json }} } }{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      {%- endif -%}
+    ]
+  }
+</script>
+{%- elsif request.design_mode -%}
+  <p style="margin:16px;padding:12px 14px;border-radius:10px;background:#FFF4C2;font:13px/1.45 system-ui">FAQ: fill this product's "faq" metafield, or add Question blocks. (Only you see this note.)</p>
+{%- endif -%}
+
+{% style %}
+  {{ s }} { --c-carbon: var(--vf-carbon, #111); --c-teal: var(--vf-teal, #09D1C7); position: relative; background: {% if ss.surface == 'white' %}#FFFFFF{% elsif ss.surface == 'sand' %}#ECE6DA{% else %}var(--vf-chalk, #F7F5EF){% endif %}; color: var(--c-carbon); font-family: var(--vf-font-body, "Inter", system-ui, sans-serif); padding: {{ ss.space_top }}px 16px {{ ss.space_bottom }}px; }
+  {{ s }} :where(h2, p) { margin: 0; }
+  {{ s }} .vf-pf__anchor { position: absolute; top: -80px; }
+  {{ s }} .vf-pf__in { max-width: 760px; margin: 0 auto; display: grid; gap: 20px; }
+  {{ s }} .vf-pf__h { font-family: var(--vf-font-display, "Inter Display", "Inter", sans-serif); font-weight: 700; font-size: clamp(26px, 2vw + 18px, 38px); line-height: 1.1; letter-spacing: -0.02em; }
+  {{ s }} .vf-pf__list { border-top: 2px solid var(--c-carbon); }
+  {{ s }} .vf-pf__item { border-bottom: 1px solid rgba(17,17,17,.16); }
+  {{ s }} .vf-pf__q { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding: 12px 0; font-size: 17px; font-weight: 600; line-height: 1.35; cursor: pointer; list-style: none; }
+  {{ s }} .vf-pf__q::-webkit-details-marker { display: none; }
+  {{ s }} .vf-pf__q:focus-visible { outline: 3px solid var(--c-carbon); outline-offset: 2px; border-radius: 6px; }
+  {{ s }} .vf-pf__pm { position: relative; flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(17,17,17,.3); }
+  {{ s }} .vf-pf__pm::before, {{ s }} .vf-pf__pm::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 2px; margin: -1px 0 0 -6px; background: currentColor; border-radius: 1px; transition: transform .2s ease; }
+  {{ s }} .vf-pf__pm::after { transform: rotate(90deg); }
+  {{ s }} .vf-pf__item[open] .vf-pf__pm { background: var(--c-teal); border-color: var(--c-teal); }
+  {{ s }} .vf-pf__item[open] .vf-pf__pm::after { transform: rotate(0deg); }
+  {{ s }} .vf-pf__a { padding: 0 44px 18px 0; font-size: 16px; line-height: 1.6; color: rgba(17,17,17,.8); }
+  {{ s }} .vf-pf__a p + p { margin-top: 8px; }
+  {{ s }} .vf-pf__a ul { margin: 0; padding-left: 20px; }
+  {{ s }} .vf-pf__a a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 749px) { {{ s }} .vf-pf__a { padding-right: 0; } }
+  @media (prefers-reduced-motion: reduce) { {{ s }} .vf-pf__pm::before, {{ s }} .vf-pf__pm::after { transition: none; } }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "Vettofit product FAQ",
+  "tag": "div",
+  "class": "vf-product-faq-section",
+  "enabled_on": { "templates": ["product"] },
+  "settings": [
+    { "type": "paragraph", "content": "Reads the product's vf.faq metafield. Plain answers, no jokes." },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Good questions." },
+    { "type": "checkbox", "id": "first_open", "label": "Open the first question", "default": true },
+    { "type": "select", "id": "surface", "label": "Background", "default": "white", "options": [{ "value": "chalk", "label": "Chalk" }, { "value": "white", "label": "White" }, { "value": "sand", "label": "Sand" }] },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 56, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 56, "unit": "px" }
+  ],
+  "blocks": [
+    {
+      "type": "question", "name": "Question (backup)",
+      "settings": [
+        { "type": "paragraph", "content": "Used only if the product has no faq metafield." },
+        { "type": "text", "id": "question", "label": "Question", "default": "How long does a bottle last?" },
+        { "type": "richtext", "id": "answer", "label": "Answer", "default": "<p>It depends on your pet's weight. Use the Name Tag at the top of the page and we'll work it out from the feeding table.</p>" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Vettofit product FAQ",
+      "blocks": [
+        { "type": "question", "settings": { "question": "How long does a bottle last?", "answer": "<p>It depends on your pet's weight. Use the Name Tag at the top of the page and we'll work it out from the feeding table.</p>" } },
+        { "type": "question", "settings": { "question": "How do I give it?", "answer": "<p>Pump the amount from the feeding table onto food once a day and stir it in.</p>" } },
+        { "type": "question", "settings": { "question": "Can I use it with other supplements or medicines?", "answer": "<p>Please ask your vet first, especially if your pet takes medicine or has a health condition.</p>" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

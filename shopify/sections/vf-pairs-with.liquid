@@ -1,0 +1,129 @@
+{%- comment -%}
+  Vettofit product page: Pairs with — sections/vf-pairs-with.liquid
+  Up to 2 cards. Calm, not pushy.
+  Source: product metafields vf.sibling_product (the other species) and vf.complementary_product.
+  If both are empty, the products picked in the section settings are used.
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign a = product.metafields.vf.complementary_product.value
+  assign b = product.metafields.vf.sibling_product.value
+  if a == blank
+    assign a = ss.product_1
+  endif
+  if b == blank
+    assign b = ss.product_2
+  endif
+  if a != blank and a.id == product.id
+    assign a = nil
+  endif
+  if b != blank and b.id == product.id
+    assign b = nil
+  endif
+  if a != blank and b != blank and a.id == b.id
+    assign b = nil
+  endif
+  assign count = 0
+  if a != blank
+    assign count = count | plus: 1
+  endif
+  if b != blank
+    assign count = count | plus: 1
+  endif
+-%}
+
+{%- capture s -%}#vf-pw-{{ section.id }}{%- endcapture -%}
+
+{%- if count > 0 -%}
+<section id="vf-pw-{{ section.id }}" class="vf-pw" aria-labelledby="vf-pw-h-{{ section.id }}">
+  <div class="vf-pw__in">
+    <h2 class="vf-pw__h" id="vf-pw-h-{{ section.id }}">{{ ss.heading }}</h2>
+    <ul class="vf-pw__grid vf-pw__grid--{{ count }}" role="list">
+      {%- for n in (1..2) -%}
+        {%- liquid
+          if n == 1
+            assign pp = a
+            assign tag = ss.tag_1
+          else
+            assign pp = b
+            assign tag = ss.tag_2
+          endif
+        -%}
+        {%- if pp != blank -%}
+          {%- liquid
+            assign nm = pp.metafields.vf.card_title.value | default: pp.title
+            assign sp_raw = pp.metafields.vf.species.value | append: '' | downcase
+            assign t_low = pp.title | downcase
+            if n == 2 and product.metafields.vf.sibling_product.value != blank
+              if sp_raw contains 'cat' or t_low contains 'for cat'
+                assign tag = ss.tag_cat
+              elsif sp_raw contains 'dog' or t_low contains 'for dog'
+                assign tag = ss.tag_dog
+              endif
+            endif
+          -%}
+          <li class="vf-pw__card">
+            <a class="vf-pw__link" href="{{ pp.url }}">
+              <span class="vf-pw__ph">
+                {%- if pp.featured_media -%}{{ pp.featured_media.preview_image | image_url: width: 400 | image_tag: widths: '200,300,400', sizes: '120px', loading: 'lazy', alt: '', class: 'vf-pw__img' }}{%- endif -%}
+              </span>
+              <span class="vf-pw__t">
+                {%- if tag != blank -%}<span class="vf-pw__tag">{{ tag }}</span>{%- endif -%}
+                <span class="vf-pw__n">{{ nm }}</span>
+                <span class="vf-pw__p">{% if pp.price_varies %}{{ ss.from_label }} {% endif %}{{ pp.price | money_without_trailing_zeros }}</span>
+              </span>
+              <svg class="vf-pw__arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </li>
+        {%- endif -%}
+      {%- endfor -%}
+    </ul>
+  </div>
+</section>
+{%- elsif request.design_mode -%}
+  <p style="margin:16px;padding:12px 14px;border-radius:10px;background:#FFF4C2;font:13px/1.45 system-ui">Pairs with: set the product's "complementary_product" or "sibling_product" metafield, or pick products in this section. (Only you see this note.)</p>
+{%- endif -%}
+
+{% style %}
+  {{ s }} { --c-carbon: var(--vf-carbon, #111); --c-teal: var(--vf-teal, #09D1C7); background: {% if ss.surface == 'white' %}#FFFFFF{% elsif ss.surface == 'sand' %}#ECE6DA{% else %}var(--vf-chalk, #F7F5EF){% endif %}; color: var(--c-carbon); font-family: var(--vf-font-body, "Inter", system-ui, sans-serif); padding: {{ ss.space_top }}px 16px {{ ss.space_bottom }}px; }
+  {{ s }} :where(h2, ul) { margin: 0; padding: 0; }
+  {{ s }} .vf-pw__in { max-width: 760px; margin: 0 auto; display: grid; gap: 18px; }
+  {{ s }} .vf-pw__h { font-family: var(--vf-font-display, "Inter Display", "Inter", sans-serif); font-weight: 700; font-size: clamp(24px, 1.6vw + 18px, 32px); line-height: 1.1; letter-spacing: -0.02em; }
+  {{ s }} .vf-pw__grid { list-style: none; display: grid; gap: 12px; }
+  {{ s }} .vf-pw__link { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 18px; background: #FFFFFF; border: 1px solid rgba(17,17,17,.14); color: inherit; text-decoration: none; transition: border-color .15s ease; }
+  {{ s }} .vf-pw__link:hover { border-color: var(--c-carbon); }
+  {{ s }} .vf-pw__link:focus-visible { outline: 3px solid var(--c-carbon); outline-offset: 3px; }
+  {{ s }} .vf-pw__ph { flex: none; width: 88px; height: 88px; border-radius: 12px; overflow: hidden; background: var(--vf-chalk, #F7F5EF); }
+  {{ s }} .vf-pw__img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  {{ s }} .vf-pw__t { flex: 1; min-width: 0; display: grid; gap: 3px; }
+  {{ s }} .vf-pw__tag { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(17,17,17,.65); }
+  {{ s }} .vf-pw__n { font-size: 16px; font-weight: 700; line-height: 1.3; }
+  {{ s }} .vf-pw__p { font-size: 15px; }
+  {{ s }} .vf-pw__arr { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  @media (min-width: 750px) { {{ s }} .vf-pw__grid--2 { grid-template-columns: 1fr 1fr; } }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "Vettofit pairs with",
+  "tag": "div",
+  "class": "vf-pairs-with-section",
+  "enabled_on": { "templates": ["product"] },
+  "settings": [
+    { "type": "paragraph", "content": "Reads vf.complementary_product and vf.sibling_product. The pickers below are used only if those are empty." },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Pairs well with" },
+    { "type": "product", "id": "product_1", "label": "Backup product 1" },
+    { "type": "text", "id": "tag_1", "label": "Tag on card 1", "default": "Goes with this" },
+    { "type": "product", "id": "product_2", "label": "Backup product 2" },
+    { "type": "text", "id": "tag_2", "label": "Tag on card 2", "default": "Also handy" },
+    { "type": "text", "id": "tag_dog", "label": "Tag when card 2 is the dog version", "default": "For the dog in the house" },
+    { "type": "text", "id": "tag_cat", "label": "Tag when card 2 is the cat version", "default": "For the cat in the house" },
+    { "type": "text", "id": "from_label", "label": "Word before a price range", "default": "From" },
+    { "type": "select", "id": "surface", "label": "Background", "default": "chalk", "options": [{ "value": "chalk", "label": "Chalk" }, { "value": "white", "label": "White" }, { "value": "sand", "label": "Sand" }] },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 48, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 48, "unit": "px" }
+  ],
+  "presets": [{ "name": "Vettofit pairs with" }]
+}
+{% endschema %}

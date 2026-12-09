@@ -33,6 +33,25 @@
     assign has_cat = true
   endif
 
+  comment
+    On a product page with no product picked, use the page product, one species only.
+  endcomment
+  assign only_sp = ''
+  if dog_product == blank and product != blank
+    assign dog_product = product
+    assign has_cat = false
+    assign only_sp = 'dog'
+    assign sp_txt = product.metafields.vf.species.value | append: '' | downcase
+    assign t_low = product.title | downcase
+    if sp_txt contains 'cat' and sp_txt contains 'dog'
+      assign only_sp = 'dog'
+    elsif sp_txt contains 'cat'
+      assign only_sp = 'cat'
+    elsif sp_txt == blank and t_low contains 'for cat'
+      assign only_sp = 'cat'
+    endif
+  endif
+
   assign fallback_items = section.blocks | where: 'type', 'check_item'
   assign vet_fallback = ss.vet_fallback | default: 'If anything gets worse, or you are unsure, talk to your vet.'
   assign wa_number = ss.whatsapp_number | remove: '+' | remove: ' ' | remove: '-' | remove: '(' | remove: ')'
@@ -48,7 +67,7 @@
     {%- liquid
       if n == 1
         assign p = dog_product
-        assign sp = 'dog'
+        assign sp = only_sp | default: 'dog'
       else
         if has_cat == false
           break
@@ -93,7 +112,7 @@
 <vf-watch-for
   id="vf-watch-{{ section.id }}"
   class="vf-watch vf-scheme--{{ ss.color_scheme }}{% if ss.photo_side == 'right' %} vf-watch--flip{% endif %} vf-space-below--{{ ss.space_below }}"
-  data-has-cat="{{ has_cat }}"
+  data-has-cat="{{ has_cat }}"{% if only_sp != blank %} data-only="{{ only_sp }}"{% endif %}
 >
   <section class="vf-watch__inner" aria-labelledby="{{ heading_id }}">
 
@@ -353,7 +372,9 @@
       apply(species) {
         if (species !== 'dog' && species !== 'cat') return;
         var hasCat = this.dataset.hasCat === 'true';
-        var want = hasCat ? species : 'dog';
+        var only = this.dataset.only;
+        if (only) species = only;
+        var want = only || (hasCat ? species : 'dog');
         this.lists.forEach(function (l) { l.hidden = l.dataset.species !== want; });
         /* Tag the reminder with the species so the right email goes out */
         if (this.tags) {
@@ -461,7 +482,7 @@
       "type": "product",
       "id": "product",
       "label": "Product",
-      "info": "Pick the dog product. The checklist and vet line come from its approved data. For cats, add a \"Cat version\" block."
+      "info": "Pick the dog product. The checklist and vet line come from its approved data. For cats, add a \"Cat version\" block. On a product page, leave this empty to use that page's product."
     },
     {
       "type": "text",

@@ -1,0 +1,160 @@
+{
+  "sections": {
+    "main": {
+      "type": "vf-product-main",
+      "settings": {},
+      "blocks": {
+        "labels": {
+          "type": "labels",
+          "settings": {}
+        },
+        "name": {
+          "type": "name",
+          "settings": {}
+        },
+        "rating": {
+          "type": "rating",
+          "settings": {}
+        },
+        "chips": {
+          "type": "chips",
+          "settings": {}
+        },
+        "use_line": {
+          "type": "use_line",
+          "settings": {}
+        },
+        "name_tag": {
+          "type": "name_tag",
+          "settings": {}
+        },
+        "sizes": {
+          "type": "sizes",
+          "settings": {}
+        },
+        "purchase": {
+          "type": "purchase",
+          "settings": {}
+        },
+        "buy": {
+          "type": "buy",
+          "settings": {}
+        },
+        "delivery": {
+          "type": "delivery",
+          "settings": {}
+        },
+        "reassure": {
+          "type": "reassure",
+          "settings": {}
+        },
+        "safety": {
+          "type": "safety",
+          "settings": {}
+        }
+      },
+      "block_order": [
+        "labels",
+        "name",
+        "rating",
+        "chips",
+        "use_line",
+        "name_tag",
+        "sizes",
+        "purchase",
+        "buy",
+        "delivery",
+        "reassure",
+        "safety"
+      ]
+    },
+    "quick_fit": {
+      "type": "vf-quick-fit",
+      "settings": {}
+    },
+    "benefits": {
+      "type": "vf-benefits",
+      "settings": {}
+    },
+    "how": {
+      "type": "vf-how-it-works",
+      "settings": {}
+    },
+    "sea": {
+      "type": "vf-sea-to-bowl",
+      "settings": {}
+    },
+    "proof": {
+      "type": "vf-proof-room",
+      "settings": {}
+    },
+    "dose": {
+      "type": "vf-dose-dial",
+      "settings": {}
+    },
+    "watch": {
+      "type": "vf-watch-for",
+      "settings": {
+        "heading": "Notice the small things."
+      }
+    },
+    "faq": {
+      "type": "vf-product-faq",
+      "settings": {},
+      "blocks": {
+        "q1": {
+          "type": "question",
+          "settings": {
+            "question": "How long does a bottle last?",
+            "answer": "<p>It depends on your pet's weight. Use the Name Tag at the top of the page and we'll work it out from the feeding table.</p>"
+          }
+        },
+        "q2": {
+          "type": "question",
+          "settings": {
+            "question": "How do I give it?",
+            "answer": "<p>Pump the amount from the feeding table onto food once a day and stir it in.</p>"
+          }
+        },
+        "q3": {
+          "type": "question",
+          "settings": {
+            "question": "Can I use it with other supplements or medicines?",
+            "answer": "<p>Please ask your vet first, especially if your pet takes medicine or has a health condition.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "q1",
+        "q2",
+        "q3"
+      ]
+    },
+    "pairs": {
+      "type": "vf-pairs-with",
+      "settings": {}
+    },
+    "articles": {
+      "type": "vf-related-articles",
+      "settings": {}
+    },
+    "still": {
+      "type": "vf-still-questions",
+      "settings": {}
+    }
+  },
+  "order": [
+    "main",
+    "quick_fit",
+    "benefits",
+    "how",
+    "sea",
+    "proof",
+    "dose",
+    "watch",
+    "faq",
+    "pairs",
+    "articles",
+    "still"
+  ]
+}

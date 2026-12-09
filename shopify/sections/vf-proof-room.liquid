@@ -1,0 +1,182 @@
+{%- comment -%}
+  Vettofit product page: Proof Room — sections/vf-proof-room.liquid
+  Night Plum panel. "What earns your trust." No jokes here.
+  Vet reviewer: product metafield vf.vet_reviewer (vf_expert: name, credential, photo, consent_confirmed).
+                Shows only when consent_confirmed is true. Review date: vf.reviewed_on (date).
+  Evidence: vf.evidence (list of vf_evidence: claim_id, approved_wording, expiry_date, source_title,
+            source_link, evidence_type). Only entries with a Claim ID that haven't expired are shown.
+  Certificates: section blocks (lab report, batch test, licence) with an optional file link.
+  Anchor: #vf-proof (the "See the evidence" link in the buy box jumps here).
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign vet = product.metafields.vf.vet_reviewer.value
+  assign vet_ok = false
+  if vet != blank and vet.consent_confirmed.value == true and vet.name.value != blank
+    assign vet_ok = true
+  endif
+  assign reviewed = product.metafields.vf.reviewed_on.value
+  assign today_num = 'now' | date: '%Y%m%d' | plus: 0
+  assign evidence = product.metafields.vf.evidence.value
+  assign certs = section.blocks | where: 'type', 'certificate'
+  assign ev_count = 0
+-%}
+
+{%- capture s -%}#vf-proof{%- endcapture -%}
+
+{%- capture ev_html -%}
+  {%- for ev in evidence limit: 8 -%}
+    {%- liquid
+      assign ok = true
+      if ev.claim_id.value == blank
+        assign ok = false
+      endif
+      if ev.expiry_date.value != blank
+        assign exp_num = ev.expiry_date.value | date: '%Y%m%d' | plus: 0
+        if exp_num < today_num
+          assign ok = false
+        endif
+      endif
+    -%}
+    {%- if ok -%}
+      {%- assign ev_count = ev_count | plus: 1 -%}
+      <li class="vf-pr__ev">
+        {%- if ev.evidence_type.value != blank -%}<span class="vf-pr__type">{{ ev.evidence_type.value }}</span>{%- endif -%}
+        <p class="vf-pr__claim">{{ ev.approved_wording | metafield_text }}</p>
+        {%- assign src = ev.source_link.value -%}
+        {%- if ev.source_title.value != blank or src != blank -%}
+          <p class="vf-pr__src">
+            {%- if src != blank -%}<a href="{{ src }}" target="_blank" rel="noopener">{{ ev.source_title.value | default: ss.source_fallback }}<span class="vf-vh"> (opens in a new tab)</span></a>
+            {%- else -%}{{ ev.source_title.value }}{%- endif -%}
+          </p>
+        {%- endif -%}
+      </li>
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+
+<section id="vf-proof" class="vf-pr" aria-labelledby="vf-pr-h-{{ section.id }}" tabindex="-1">
+  <div class="vf-pr__in">
+    <div class="vf-pr__head">
+      <h2 class="vf-pr__h" id="vf-pr-h-{{ section.id }}">{{ ss.heading }}</h2>
+      {%- if ss.intro != blank -%}<p class="vf-pr__intro">{{ ss.intro }}</p>{%- endif -%}
+    </div>
+
+    <div class="vf-pr__grid">
+      {%- if vet_ok -%}
+        <figure class="vf-pr__vet">
+          {%- assign vph = vet.photo.value -%}
+          {%- if vph != blank -%}{{ vph | image_url: width: 240 | image_tag: loading: 'lazy', alt: vet.name.value, class: 'vf-pr__vimg', width: 96, height: 96 }}{%- endif -%}
+          <figcaption>
+            <span class="vf-pr__lab">{{ ss.vet_label }}</span>
+            <strong class="vf-pr__vname">{{ vet.name.value }}</strong>
+            {%- if vet.credential.value != blank -%}<span class="vf-pr__vcred">{{ vet.credential.value }}</span>{%- endif -%}
+            {%- if reviewed != blank -%}<span class="vf-pr__vdate">{{ ss.reviewed_label }} <time datetime="{{ reviewed | date: '%Y-%m-%d' }}">{{ reviewed | date: '%-d %B %Y' }}</time></span>{%- endif -%}
+          </figcaption>
+        </figure>
+      {%- elsif request.design_mode -%}
+        <p class="vf-pr__ed">The vet card shows when "vet_reviewer" is set and that person's "consent_confirmed" is ticked. (Only you see this note.)</p>
+      {%- endif -%}
+
+      {%- if ev_count > 0 -%}
+        <div class="vf-pr__block">
+          <h3 class="vf-pr__sub">{{ ss.evidence_heading }}</h3>
+          <ul class="vf-pr__evs" role="list">{{ ev_html }}</ul>
+        </div>
+      {%- elsif request.design_mode -%}
+        <p class="vf-pr__ed">Evidence comes from the product's "evidence" list. Each entry needs a Claim ID and must not be expired. (Only you see this note.)</p>
+      {%- endif -%}
+
+      {%- if certs.size > 0 -%}
+        <div class="vf-pr__block">
+          <h3 class="vf-pr__sub">{{ ss.certs_heading }}</h3>
+          <ul class="vf-pr__certs" role="list">
+            {%- for b in certs -%}
+              <li class="vf-pr__cert" {{ b.shopify_attributes }}>
+                <span class="vf-pr__cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h5"/></svg></span>
+                <span class="vf-pr__ct">
+                  <strong>{{ b.settings.title }}</strong>
+                  {%- if b.settings.detail != blank -%}<span>{{ b.settings.detail }}</span>{%- endif -%}
+                </span>
+                {%- if b.settings.file != blank -%}<a class="vf-pr__view" href="{{ b.settings.file }}" target="_blank" rel="noopener">{{ ss.view_label }}<span class="vf-vh"> {{ b.settings.title }} (opens in a new tab)</span></a>{%- endif -%}
+              </li>
+            {%- endfor -%}
+          </ul>
+        </div>
+      {%- endif -%}
+    </div>
+    {%- if ss.footnote != blank -%}<p class="vf-pr__foot">{{ ss.footnote }}</p>{%- endif -%}
+  </div>
+</section>
+
+{% style %}
+  {{ s }} { --c-plum: var(--vf-plum, #2B1B3A); --c-teal: var(--vf-teal, #09D1C7); --c-coral: var(--vf-coral, #FF8A74); background: var(--c-plum); color: #FFFFFF; font-family: var(--vf-font-body, "Inter", system-ui, sans-serif); padding: {{ ss.space_top }}px 16px {{ ss.space_bottom }}px; outline: none; scroll-margin-top: 80px; }
+  {{ s }} :where(h2, h3, p, ul, figure) { margin: 0; padding: 0; }
+  {{ s }} .vf-vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  {{ s }} .vf-pr__in { max-width: 1040px; margin: 0 auto; display: grid; gap: 28px; }
+  {{ s }} .vf-pr__head { display: grid; gap: 10px; max-width: 760px; }
+  {{ s }} .vf-pr__h { font-family: var(--vf-font-display, "Inter Display", "Inter", sans-serif); font-weight: 700; font-size: clamp(28px, 2.4vw + 18px, 44px); line-height: 1.05; letter-spacing: -0.02em; color: #FFFFFF; }
+  {{ s }} .vf-pr__intro { font-size: 17px; line-height: 1.55; color: rgba(255,255,255,.8); }
+  {{ s }} .vf-pr__grid { display: grid; gap: 20px; }
+  {{ s }} .vf-pr__vet { display: flex; align-items: center; gap: 16px; padding: 18px; border-radius: 18px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); }
+  {{ s }} .vf-pr__vimg { flex: none; width: 80px; height: 80px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px var(--c-teal); }
+  {{ s }} .vf-pr__vet figcaption { display: grid; gap: 3px; }
+  {{ s }} .vf-pr__lab, {{ s }} .vf-pr__type { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--c-teal); }
+  {{ s }} .vf-pr__vname { font-size: 19px; }
+  {{ s }} .vf-pr__vcred, {{ s }} .vf-pr__vdate { font-size: 14px; color: rgba(255,255,255,.78); }
+  {{ s }} .vf-pr__block { display: grid; gap: 12px; }
+  {{ s }} .vf-pr__sub { font-size: 17px; font-weight: 700; color: #FFFFFF; }
+  {{ s }} .vf-pr__evs, {{ s }} .vf-pr__certs { list-style: none; display: grid; gap: 10px; }
+  {{ s }} .vf-pr__ev { display: grid; gap: 6px; padding: 16px 18px; border-radius: 16px; background: rgba(255,255,255,.07); border-left: 3px solid var(--c-teal); }
+  {{ s }} .vf-pr__claim { font-family: var(--vf-font-serif, "EB Garamond", Georgia, serif); font-size: 20px; line-height: 1.4; }
+  {{ s }} .vf-pr__src { font-size: 14px; color: rgba(255,255,255,.78); }
+  {{ s }} a { color: #FFFFFF; text-decoration: underline; text-underline-offset: 3px; }
+  {{ s }} a:focus-visible { outline: 3px solid var(--c-teal); outline-offset: 3px; border-radius: 4px; }
+  {{ s }} .vf-pr__cert { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.07); }
+  {{ s }} .vf-pr__cic svg { width: 26px; height: 26px; fill: none; stroke: var(--c-coral); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  {{ s }} .vf-pr__ct { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 14px; color: rgba(255,255,255,.78); }
+  {{ s }} .vf-pr__ct strong { color: #FFFFFF; font-size: 15px; }
+  {{ s }} .vf-pr__view { flex: none; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: 14px; }
+  {{ s }} .vf-pr__foot { font-size: 13px; color: rgba(255,255,255,.65); max-width: 760px; }
+  {{ s }} .vf-pr__ed { padding: 12px 14px; border-radius: 10px; background: #FFF4C2; color: #111; font-size: 13px; }
+  @media (min-width: 990px) {
+    {{ s }} .vf-pr__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 32px; align-items: start; }
+    {{ s }} .vf-pr__vet { grid-column: 1 / -1; max-width: 520px; }
+  }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "Vettofit proof room",
+  "tag": "div",
+  "class": "vf-proof-room-section",
+  "enabled_on": { "templates": ["product"] },
+  "limit": 1,
+  "settings": [
+    { "type": "paragraph", "content": "Vet card: vf.vet_reviewer + vf.reviewed_on. Evidence: vf.evidence (needs Claim ID, not expired). Certificates: add blocks." },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "What earns your trust." },
+    { "type": "textarea", "id": "intro", "label": "Intro", "default": "The wording on this page is checked against the evidence below. If we can't back a line, it doesn't go on the page." },
+    { "type": "text", "id": "vet_label", "label": "Vet label", "default": "Page reviewed by" },
+    { "type": "text", "id": "reviewed_label", "label": "Review date label", "default": "Reviewed on" },
+    { "type": "text", "id": "evidence_heading", "label": "Evidence heading", "default": "What the research says" },
+    { "type": "text", "id": "source_fallback", "label": "Source link text if untitled", "default": "Read the source" },
+    { "type": "text", "id": "certs_heading", "label": "Certificates heading", "default": "Tests and certificates" },
+    { "type": "text", "id": "view_label", "label": "View link", "default": "View" },
+    { "type": "text", "id": "footnote", "label": "Footnote", "default": "A supplement supports a balanced diet. It isn't a medicine and doesn't replace your vet." },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 112, "step": 8, "default": 72, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 112, "step": 8, "default": 72, "unit": "px" }
+  ],
+  "blocks": [
+    {
+      "type": "certificate", "name": "Certificate",
+      "settings": [
+        { "type": "text", "id": "title", "label": "Title", "default": "Heavy metals test" },
+        { "type": "text", "id": "detail", "label": "Detail", "info": "Lab, batch and date. Only what's on the report.", "default": "Third-party lab · Batch and date as on report" },
+        { "type": "url", "id": "file", "label": "Report link", "info": "Upload the PDF in Content > Files and paste its link." }
+      ]
+    }
+  ],
+  "presets": [{ "name": "Vettofit proof room" }]
+}
+{% endschema %}

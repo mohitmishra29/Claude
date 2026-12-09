@@ -1,0 +1,1311 @@
+{%- comment -%}
+  Vettofit product page, main section — sections/vf-product-main.liquid
+  "The Name Tag": tell us your pet's name and weight once, and the page answers for them.
+  "Bruno's dose: 2 pumps a day · Lasts about 40 days · About ₹15 a day."
+
+  Left: gallery (sticky on desktop; full-width swipe with dots and "1 / 6" on mobile).
+  Right: reorderable buy box blocks — labels, name + playful line, rating, fact chips, use line,
+  Name Tag, sizes, purchase cards, buy buttons, delivery line, reassurances, "Ask a vet first if…".
+  Sticky buy bar appears once the main button scrolls away.
+
+  Every number comes from product data. Nothing is invented:
+  - Dose: metafield vf.feeding_guide (rows with min_kg, max_kg, pumps_per_day)
+  - Bottle life: vf.volume_ml (variant or product) ÷ (vf.ml_per_pump × pumps)
+  - Cost per day: price ÷ days. If a value is missing, that number hides itself.
+  Also uses: vf.species, vf.need_primary, vf.sibling_product, vf.playful_line, vf.fact_chips,
+  vf.card_use_line (vf_evidence), vf.safety_notes, vf.card_title, reviews.rating, reviews.rating_count.
+  The pet's name and weight stay in the shopper's browser (key "vf_pet_tag"). "Forget" clears them.
+  Out of stock: no buy buttons. "Get an alert when it's back" (customer tagged bis_[handle]).
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign p = product
+  assign current = p.selected_or_first_available_variant
+  assign form_id = 'vf-pm-form-' | append: section.id
+  assign bis_id = 'vf-pm-bis-' | append: section.id
+
+  assign sp_raw = p.metafields.vf.species.value | append: '' | downcase
+  if sp_raw == blank
+    assign t_low = p.title | downcase
+    if t_low contains 'for cat'
+      assign sp_raw = 'cat'
+    elsif t_low contains 'for dog'
+      assign sp_raw = 'dog'
+    endif
+  endif
+  assign sp = 'any'
+  if sp_raw contains 'dog' and sp_raw contains 'cat'
+    assign sp = 'any'
+  elsif sp_raw contains 'cat'
+    assign sp = 'cat'
+  elsif sp_raw contains 'dog'
+    assign sp = 'dog'
+  endif
+
+  assign short_name = p.metafields.vf.card_title.value
+  if short_name == blank
+    assign short_name = p.title | split: '|' | first | strip
+    assign vend = p.vendor | downcase | append: ' '
+    assign head = short_name | downcase | slice: 0, vend.size
+    if head == vend and short_name.size > vend.size
+      assign short_name = short_name | slice: vend.size, 300 | strip
+    endif
+  endif
+
+  assign need = ''
+  assign need_mf = p.metafields.vf.need_primary
+  if need_mf != blank
+    if need_mf.type contains 'metaobject'
+      assign need = need_mf.value.title.value | default: need_mf.value.name.value
+    elsif need_mf.type contains 'list.'
+      assign need = need_mf.value | first
+    else
+      assign need = need_mf.value
+    endif
+  endif
+
+  assign sibling = p.metafields.vf.sibling_product.value
+
+  assign playful = p.metafields.vf.playful_line.value
+
+  assign ml_pp = p.metafields.vf.ml_per_pump.value | default: 0 | times: 1.0
+  assign guide_rows = p.metafields.vf.feeding_guide.value
+  assign has_guide = false
+  if guide_rows != blank and ml_pp > 0
+    assign has_guide = true
+  endif
+
+  assign rating = p.metafields.reviews.rating.value.rating | default: 0 | times: 1.0
+  assign rating_count = p.metafields.reviews.rating_count.value | default: 0 | plus: 0
+
+  assign has_plans = false
+  if p.selling_plan_groups.size > 0
+    assign has_plans = true
+  endif
+
+  assign safety_html = ''
+  assign sn = p.metafields.vf.safety_notes
+  if sn != blank
+    if sn.type contains 'rich_text'
+      assign safety_html = sn | metafield_tag
+    else
+      assign safety_html = sn.value | escape | newline_to_br | prepend: '<p>' | append: '</p>'
+    endif
+  endif
+
+  assign use_line = ''
+  assign cul = p.metafields.vf.card_use_line
+  if cul != blank
+    if cul.type contains 'metaobject'
+      assign ev = cul.value
+      assign ev_ok = true
+      if ev.claim_id.value == blank
+        assign ev_ok = false
+      endif
+      if ev.expiry_date.value != blank
+        assign exp_num = ev.expiry_date.value | date: '%Y%m%d' | plus: 0
+        assign today_num = 'now' | date: '%Y%m%d' | plus: 0
+        if exp_num < today_num
+          assign ev_ok = false
+        endif
+      endif
+      if ev_ok
+        assign use_line = ev.approved_wording | metafield_text
+      endif
+    else
+      assign use_line = cul.value
+    endif
+  endif
+
+  assign media_count = p.media.size
+  assign cur_vol = current.metafields.vf.volume_ml.value | default: p.metafields.vf.volume_ml.value | default: 0 | times: 1.0
+-%}
+
+{%- capture s -%}#vf-pm-{{ section.id }}{%- endcapture -%}
+
+<vf-product-main id="vf-pm-{{ section.id }}" class="vf-pm vf-pm--{{ ss.surface }}" data-section="{{ section.id }}" data-species="{{ sp }}" data-handle="{{ p.handle }}"{% if request.design_mode %} data-design{% endif %}>
+  <script type="application/json" data-cfg>
+    {
+      "money": {{ shop.money_format | json }},
+      "species": {{ sp | json }},
+      "productId": {{ p.id }},
+      "productTitle": {{ short_name | json }},
+      "currency": {{ cart.currency.iso_code | default: shop.currency | json }},
+      "mlPerPump": {{ ml_pp }},
+      "guide": [
+        {%- for r in guide_rows -%}
+          {%- assign mn = r.min_kg.value | default: 0 | times: 1.0 -%}
+          {%- assign mx = r.max_kg.value | default: 0 | times: 1.0 -%}
+          {%- assign pu = r.pumps_per_day.value | default: r.pumps.value | default: 0 | times: 1.0 -%}
+          [{{ mn }}, {{ mx }}, {{ pu }}]{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      ],
+      "variants": [
+        {%- for v in p.variants -%}
+          {%- assign vol = v.metafields.vf.volume_ml.value | default: p.metafields.vf.volume_ml.value | default: 0 | times: 1.0 -%}
+          { "id": {{ v.id }}, "title": {{ v.title | json }}, "available": {{ v.available }}, "price": {{ v.price }}, "compare": {{ v.compare_at_price | default: 0 }}, "vol": {{ vol }}, "media": {{ v.featured_media.id | default: 0 }},
+            "plans": [{%- for a in v.selling_plan_allocations -%}[{{ a.selling_plan.id }}, {{ a.price }}]{% unless forloop.last %},{% endunless %}{%- endfor -%}] }{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      ],
+      "plans": [
+        {%- for g in p.selling_plan_groups -%}
+          {%- for pl in g.selling_plans -%}
+            { "id": {{ pl.id }}, "name": {{ pl.name | json }}, "option": {{ pl.options.first.value | json }} }{% unless forloop.last %},{% endunless %}
+          {%- endfor -%}{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      ],
+      "media": [{%- for m in p.media -%}{{ m.id }}{% unless forloop.last %},{% endunless %}{%- endfor -%}],
+      "minSave": {{ ss.savings_from | default: 5 }},
+      "weightDog": {{ ss.weight_dog | default: 20 }},
+      "weightCat": {{ ss.weight_cat | default: 4 }},
+      "t": {
+        "doseNamed": {{ ss.t_dose_named | json }},
+        "doseAnon": {{ ss.t_dose_anon | json }},
+        "days": {{ ss.t_days | json }},
+        "cost": {{ ss.t_cost | json }},
+        "range": {{ ss.t_range | json }},
+        "summaryNamed": {{ ss.t_summary_named | json }},
+        "summaryAnon": {{ ss.t_summary_anon | json }},
+        "suggestNamed": {{ ss.t_suggest_named | json }},
+        "suggestAnon": {{ ss.t_suggest_anon | json }},
+        "addedNamed": {{ ss.t_added_named | json }},
+        "addedAnon": {{ ss.t_added_anon | json }},
+        "oosNamed": {{ ss.t_oos_named | json }},
+        "oosAnon": {{ ss.t_oos_anon | json }},
+        "forget": {{ ss.t_forget | json }},
+        "button": {{ ss.t_button | json }},
+        "soldOut": {{ ss.t_sold_out | json }},
+        "error": {{ ss.t_error | json }},
+        "save": {{ ss.t_save | json }},
+        "per100": {{ ss.t_per100 | json }},
+        "oneTime": {{ ss.t_one_time | json }},
+        "subscribe": {{ ss.t_subscribe | json }}
+      }
+    }
+  </script>
+
+  <div class="vf-pm__grid">
+    {%- comment -%} ---------- Gallery ---------- {%- endcomment -%}
+    <div class="vf-pm__gallery" data-gallery>
+      <div class="vf-pm__track" data-track tabindex="0" role="region" aria-roledescription="carousel" aria-label="{{ ss.gallery_label | escape }}">
+        {%- for m in p.media -%}
+          {%- assign alt = m.alt | default: p.title -%}
+          <div class="vf-pm__slide" data-slide data-media-id="{{ m.id }}" role="group" aria-roledescription="slide" aria-label="{{ forloop.index }} / {{ media_count }}">
+            {%- case m.media_type -%}
+              {%- when 'image' -%}
+                {%- if forloop.first -%}
+                  {{ m | image_url: width: 1600 | image_tag: widths: '400,600,800,1000,1200,1600', sizes: '(min-width: 990px) 56vw, 100vw', alt: alt, loading: 'eager', fetchpriority: 'high', class: 'vf-pm__img' }}
+                {%- else -%}
+                  {{ m | image_url: width: 1600 | image_tag: widths: '400,600,800,1000,1200,1600', sizes: '(min-width: 990px) 56vw, 100vw', alt: alt, loading: 'lazy', class: 'vf-pm__img' }}
+                {%- endif -%}
+              {%- when 'video' -%}
+                {{ m | video_tag: autoplay: false, loop: true, muted: true, controls: false, playsinline: true, preload: 'none', image_size: '1200x', class: 'vf-pm__img', aria-label: alt }}
+              {%- else -%}
+                {{ m | media_tag: image_size: '1200x' }}
+            {%- endcase -%}
+          </div>
+        {%- else -%}
+          <div class="vf-pm__slide vf-pm__slide--empty">{{ 'product-1' | placeholder_svg_tag: 'vf-pm__img' }}</div>
+        {%- endfor -%}
+      </div>
+      {%- if media_count > 1 -%}
+        <p class="vf-pm__count" aria-hidden="true"><span data-count>1</span> / {{ media_count }}</p>
+        <div class="vf-pm__dots" aria-hidden="true">
+          {%- for m in p.media -%}<span class="vf-pm__dot{% if forloop.first %} is-on{% endif %}"></span>{%- endfor -%}
+        </div>
+        <div class="vf-pm__thumbs">
+          {%- for m in p.media -%}
+            <button type="button" class="vf-pm__thumb" data-thumb="{{ forloop.index0 }}" aria-label="{{ ss.thumb_label | replace: '[n]', forloop.index | escape }}"{% if forloop.first %} aria-current="true"{% endif %}>
+              {{ m.preview_image | image_url: width: 200 | image_tag: alt: '', loading: 'lazy', class: 'vf-pm__timg' }}
+              {%- if m.media_type == 'video' -%}<svg class="vf-pm__playic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(17,17,17,.6)"/><path d="M10 8v8l6-4z" fill="#fff"/></svg>{%- endif -%}
+            </button>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+    </div>
+
+    {%- comment -%} ---------- Buy box ---------- {%- endcomment -%}
+    <div class="vf-pm__box">
+      {%- for block in section.blocks -%}
+        {%- assign bs = block.settings -%}
+        {%- case block.type -%}
+
+          {%- when 'labels' -%}
+            <div class="vf-pm__labels" {{ block.shopify_attributes }}>
+              {%- if need != blank -%}<span class="vf-pm__need"><span class="vf-pm__ndot" aria-hidden="true"></span>{{ need }}</span>{%- endif -%}
+              {%- if sp == 'dog' -%}<span class="vf-pm__chip">{{ bs.chip_dog }}</span>
+              {%- elsif sp == 'cat' -%}<span class="vf-pm__chip">{{ bs.chip_cat }}</span>{%- endif -%}
+              {%- if bs.show_sibling and sibling != blank and sibling.id != p.id -%}
+                <a class="vf-pm__sib" href="{{ sibling.url }}">{% if sp == 'cat' %}{{ bs.sibling_text_cat }}{% else %}{{ bs.sibling_text_dog }}{% endif %} <span aria-hidden="true">→</span></a>
+              {%- endif -%}
+            </div>
+
+          {%- when 'name' -%}
+            <div class="vf-pm__namewrap" {{ block.shopify_attributes }}>
+              <h1 class="vf-pm__name">{{ short_name }}</h1>
+              {%- assign pline = playful | default: bs.fallback_line -%}
+              <p class="vf-pm__play" data-playful data-default="{{ pline | escape }}"{% if pline == blank %} hidden{% endif %}>{{ pline }}</p>
+            </div>
+
+          {%- when 'rating' -%}
+            {%- assign min_r = bs.min_reviews | default: 5 -%}
+            {%- if rating_count >= min_r and rating > 0 -%}
+              {%- assign pct = rating | times: 20 | round -%}
+              <a class="vf-pm__rating" href="{{ bs.reviews_anchor | default: '#reviews' }}" {{ block.shopify_attributes }}>
+                <span class="vf-pm__stars" aria-hidden="true"><span style="width: {{ pct }}%"></span></span>
+                <span><strong>{{ rating | round: 1 }}</strong> ({{ rating_count }})</span>
+                <span class="vf-vh">{{ bs.rating_label | replace: '[rating]', rating | replace: '[count]', rating_count }}</span>
+              </a>
+            {%- elsif request.design_mode -%}
+              <p class="vf-pm__ed" {{ block.shopify_attributes }}>The rating shows once this product has {{ min_r }} or more reviews in your reviews app. (Only you see this note.)</p>
+            {%- endif -%}
+
+          {%- when 'chips' -%}
+            {%- assign chips = p.metafields.vf.fact_chips.value -%}
+            {%- if chips != blank -%}
+              <ul class="vf-pm__facts" role="list" {{ block.shopify_attributes }}>
+                {%- for c in chips limit: bs.max_chips -%}<li>{{ c }}</li>{%- endfor -%}
+              </ul>
+            {%- elsif request.design_mode -%}
+              <p class="vf-pm__ed" {{ block.shopify_attributes }}>Fact chips come from the product's "fact_chips" metafield (facts only, like "200 ml pump bottle"). (Only you see this note.)</p>
+            {%- endif -%}
+
+          {%- when 'use_line' -%}
+            {%- if use_line != blank -%}
+              <p class="vf-pm__use" {{ block.shopify_attributes }}>{{ use_line }} {% if bs.link_text != blank %}<a href="{{ bs.proof_anchor | default: '#vf-proof' }}">{{ bs.link_text }}</a>{% endif %}</p>
+            {%- elsif request.design_mode -%}
+              <p class="vf-pm__ed" {{ block.shopify_attributes }}>The use line comes from the product's "card_use_line" evidence entry (needs a Claim ID and must not be expired). (Only you see this note.)</p>
+            {%- endif -%}
+
+          {%- when 'name_tag' -%}
+            {%- if has_guide -%}
+              <div class="vf-pm__tagblock" {{ block.shopify_attributes }}>
+                <button type="button" class="vf-pm__tagrow" data-tag-open aria-haspopup="dialog" aria-controls="vf-pm-tag-{{ section.id }}">
+                  <span class="vf-pm__tagrow-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.6" fill="currentColor"/></svg></span>
+                  <span class="vf-pm__tagrow-t" data-tag-summary data-default="{{ bs.row_label | escape }}">{{ bs.row_label }}</span>
+                  <svg class="vf-pm__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <div class="vf-pm__tag" id="vf-pm-tag-{{ section.id }}" data-tag role="group" aria-labelledby="vf-pm-tagh-{{ section.id }}">
+                  <div class="vf-pm__tag-head">
+                    <p class="vf-pm__tag-h" id="vf-pm-tagh-{{ section.id }}" tabindex="-1">{{ bs.prompt }}</p>
+                    <button type="button" class="vf-pm__x" data-tag-close aria-label="{{ bs.close_label | escape }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+                  </div>
+                  {%- if bs.show_name -%}
+                    <label class="vf-vh" for="vf-pm-pet-{{ section.id }}">{{ bs.name_placeholder }}</label>
+                    <input class="vf-pm__petname" id="vf-pm-pet-{{ section.id }}" type="text" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="{{ bs.name_placeholder | escape }}" data-pet-name>
+                  {%- endif -%}
+                  {%- if sp == 'dog' -%}
+                    <div class="vf-pm__sizes" role="radiogroup" aria-label="{{ bs.size_label | escape }}">
+                      {%- liquid
+                        assign b1 = bs.small_max | default: 10
+                        assign b2 = bs.medium_max | default: 25
+                        assign b3 = bs.large_max | default: 40
+                      -%}
+                      {%- for i in (1..4) -%}
+                        {%- liquid
+                          case i
+                            when 1
+                              assign t_name = bs.small_name
+                              assign t_range = '<' | append: b1 | append: ' kg'
+                              assign t_mid = b1 | times: 0.6 | round
+                              assign t_min = 0
+                              assign t_max = b1
+                            when 2
+                              assign t_name = bs.medium_name
+                              assign t_range = b1 | append: '–' | append: b2 | append: ' kg'
+                              assign t_mid = b1 | plus: b2 | divided_by: 2
+                              assign t_min = b1
+                              assign t_max = b2
+                            when 3
+                              assign t_name = bs.large_name
+                              assign t_range = b2 | append: '–' | append: b3 | append: ' kg'
+                              assign t_mid = b2 | plus: b3 | divided_by: 2
+                              assign t_min = b2
+                              assign t_max = b3
+                            when 4
+                              assign t_name = bs.giant_name
+                              assign t_range = b3 | append: '+ kg'
+                              assign t_mid = b3 | plus: 5
+                              assign t_min = b3
+                              assign t_max = 999
+                          endcase
+                        -%}
+                        <button type="button" class="vf-pm__size" role="radio" aria-checked="false" data-band="{{ i }}" data-min="{{ t_min }}" data-max="{{ t_max }}" data-mid="{{ t_mid }}">
+                          <svg viewBox="0 0 48 32" aria-hidden="true" class="vf-pm__dog vf-pm__dog--{{ i }}"><path d="M8 22c0-5 4-8 10-8h12c2 0 3-2 4-4l2-3 2 1v4l3 2-1 3h-3c-1 3-2 5-2 8v5h-3v-5H20v5h-3v-5c-3 0-5-1-6-3l-3 2-1-2 2-2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                          <span class="vf-pm__size-n">{{ t_name }}</span>
+                          <span class="vf-pm__size-r">{{ t_range | escape }}</span>
+                        </button>
+                      {%- endfor -%}
+                    </div>
+                  {%- endif -%}
+                  <div class="vf-pm__weight">
+                    <span class="vf-pm__weight-l" id="vf-pm-wl-{{ section.id }}">{{ bs.weight_label }}</span>
+                    <div class="vf-pm__step" role="group" aria-labelledby="vf-pm-wl-{{ section.id }}">
+                      <button type="button" data-w="-1" aria-label="{{ bs.less_label | escape }}">−</button>
+                      <input type="text" inputmode="decimal" value="{% if sp == 'cat' %}{{ ss.weight_cat }}{% else %}{{ ss.weight_dog }}{% endif %}" data-weight aria-label="{{ bs.weight_label | escape }}">
+                      <span class="vf-pm__kg" aria-hidden="true">kg</span>
+                      <button type="button" data-w="1" aria-label="{{ bs.more_label | escape }}">+</button>
+                    </div>
+                  </div>
+                  <div class="vf-pm__result" data-result aria-live="polite">
+                    <svg class="vf-pm__bottle" viewBox="0 0 24 40" aria-hidden="true" data-meter-wrap><path d="M9 2h6v5l3 3v26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V10l3-3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><clipPath id="vf-pm-clip-{{ section.id }}"><path d="M9 2h6v5l3 3v26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V10l3-3Z"/></clipPath><rect x="0" y="40" width="24" height="0" clip-path="url(#vf-pm-clip-{{ section.id }})" class="vf-pm__fill" data-meter/></svg>
+                    <p class="vf-pm__result-t" data-result-text></p>
+                  </div>
+                  <div class="vf-pm__tag-foot">
+                    <button type="button" class="vf-pm__forget" data-forget hidden></button>
+                    <button type="button" class="vf-pm__btn vf-pm__done" data-tag-close>{{ bs.done_label }}</button>
+                  </div>
+                </div>
+                <div class="vf-pm__scrim" data-tag-scrim hidden></div>
+              </div>
+            {%- elsif request.design_mode -%}
+              <p class="vf-pm__ed" {{ block.shopify_attributes }}>The Name Tag needs this product's "feeding_guide" and "ml_per_pump" metafields. It stays hidden until both are filled. (Only you see this note.)</p>
+            {%- endif -%}
+
+          {%- when 'sizes' -%}
+            {%- unless p.has_only_default_variant -%}
+              <fieldset class="vf-pm__variants" {{ block.shopify_attributes }}>
+                <legend class="vf-pm__lab">{{ bs.label }}</legend>
+                <div class="vf-pm__vrow">
+                  {%- for v in p.variants -%}
+                    {%- assign vol = v.metafields.vf.volume_ml.value | default: p.metafields.vf.volume_ml.value | default: 0 | times: 1.0 -%}
+                    <button type="button" class="vf-pm__v" data-variant="{{ v.id }}" aria-pressed="{% if v.id == current.id %}true{% else %}false{% endif %}">
+                      <span class="vf-pm__v-t">{{ v.title }}</span>
+                      {%- if bs.show_per100 and vol > 0 -%}
+                        {%- assign per100 = v.price | times: 100 | divided_by: vol | round | money_without_trailing_zeros -%}
+                        <span class="vf-pm__v-s">{{ ss.t_per100 | replace: '[price]', per100 }}</span>
+                      {%- endif -%}
+                      {%- unless v.available -%}<span class="vf-pm__v-s">{{ ss.t_sold_out }}</span>{%- endunless -%}
+                    </button>
+                  {%- endfor -%}
+                </div>
+              </fieldset>
+            {%- endunless -%}
+
+          {%- when 'purchase' -%}
+            {%- assign cmp = current.compare_at_price | default: 0 -%}
+            <div class="vf-pm__purchase" data-purchase {{ block.shopify_attributes }}>
+              <p class="vf-pm__price" data-price-row{% if has_plans and bs.show_subscribe %} hidden{% endif %}>
+                <span class="vf-pm__price-now" data-price>{{ current.price | money_without_trailing_zeros }}</span>
+                <s class="vf-pm__price-was" data-compare{% if cmp <= current.price %} hidden{% endif %}>{{ cmp | money_without_trailing_zeros }}</s>
+              </p>
+              {%- if has_plans and bs.show_subscribe -%}
+                <div class="vf-pm__cards" role="radiogroup" aria-label="{{ bs.group_label | escape }}" data-cards{% unless current.available %} hidden{% endunless %}>
+                  {%- unless p.requires_selling_plan -%}
+                    <label class="vf-pm__card">
+                      <input type="radio" name="vf-pm-buy-{{ section.id }}" value="once" checked data-mode>
+                      <span class="vf-pm__card-in">
+                        <span class="vf-pm__card-t">{{ ss.t_one_time }}</span>
+                        <span class="vf-pm__card-p" data-once-price>{{ current.price | money_without_trailing_zeros }}</span>
+                      </span>
+                    </label>
+                  {%- endunless -%}
+                  <label class="vf-pm__card">
+                    <input type="radio" name="vf-pm-buy-{{ section.id }}" value="sub"{% if p.requires_selling_plan %} checked{% endif %} data-mode>
+                    <span class="vf-pm__card-in">
+                      <span class="vf-pm__card-t">{{ ss.t_subscribe }}</span>
+                      <span class="vf-pm__card-p" data-sub-price></span>
+                      <span class="vf-pm__save" data-sub-save hidden></span>
+                    </span>
+                  </label>
+                </div>
+                <div class="vf-pm__plan" data-plan-wrap hidden>
+                  <label class="vf-pm__lab" for="vf-pm-plan-{{ section.id }}">{{ bs.plan_label }}</label>
+                  <select id="vf-pm-plan-{{ section.id }}" data-plan-select>
+                    {%- for g in p.selling_plan_groups -%}{%- for pl in g.selling_plans -%}<option value="{{ pl.id }}">{{ pl.name }}</option>{%- endfor -%}{%- endfor -%}
+                  </select>
+                  <p class="vf-pm__suggest" data-suggest hidden></p>
+                  {%- if bs.terms != blank -%}<p class="vf-pm__terms">{{ bs.terms }}</p>{%- endif -%}
+                </div>
+              {%- endif -%}
+            </div>
+
+          {%- when 'buy' -%}
+            <div class="vf-pm__buy" {{ block.shopify_attributes }}>
+              {%- form 'product', p, id: form_id, class: 'vf-pm__form', novalidate: 'novalidate', data-type: 'add-to-cart-form' -%}
+                <input type="hidden" name="id" value="{{ current.id }}" data-variant-input>
+                <input type="hidden" name="selling_plan" value="" data-plan-input disabled>
+                <input type="hidden" name="properties[_For]" value="" data-for-input disabled>
+                <div class="vf-pm__buyrow" data-buy-row{% unless current.available %} hidden{% endunless %}>
+                  <div class="vf-pm__qty" role="group" aria-label="{{ bs.qty_label | escape }}">
+                    <button type="button" data-q="-1" aria-label="{{ bs.less_label | escape }}">−</button>
+                    <input type="text" name="quantity" value="1" inputmode="numeric" aria-label="{{ bs.qty_label | escape }}" data-qty>
+                    <button type="button" data-q="1" aria-label="{{ bs.more_label | escape }}">+</button>
+                  </div>
+                  {%- assign price_txt = current.price | money_without_trailing_zeros -%}
+                  <button type="submit" name="add" class="vf-pm__btn vf-pm__add" data-add>
+                    <span data-add-text>{{ ss.t_button | replace: '[price]', price_txt }}</span>
+                  </button>
+                </div>
+                {%- if bs.show_express -%}
+                  <div class="vf-pm__express" data-express{% unless current.available %} hidden{% endunless %}>{{ form | payment_button }}</div>
+                {%- endif -%}
+                <p class="vf-pm__status" role="status" aria-live="polite" data-status></p>
+              {%- endform -%}
+
+              <div class="vf-pm__oos" data-oos{% if current.available %} hidden{% endif %}>
+                {%- form 'customer', id: bis_id, class: 'vf-pm__bis' -%}
+                  {%- if form.posted_successfully? -%}
+                    <p class="vf-pm__bis-ok" tabindex="-1" data-bis-ok>{{ bs.bis_done }}</p>
+                  {%- else -%}
+                    <button type="button" class="vf-pm__btn vf-pm__btn--ghost vf-pm__alert" data-bis-open aria-expanded="false" aria-controls="{{ bis_id }}-f">{{ bs.bis_button }}</button>
+                    <div class="vf-pm__bis-f" id="{{ bis_id }}-f" data-bis-fields hidden>
+                      <input type="hidden" name="contact[tags]" value="bis_{{ p.handle }}, newsletter_back-in-stock">
+                      <label class="vf-pm__lab" for="{{ bis_id }}-email">{{ bs.bis_label }}</label>
+                      <div class="vf-pm__bis-row">
+                        <input id="{{ bis_id }}-email" type="email" name="contact[email]" autocomplete="email" inputmode="email" required placeholder="you@example.com">
+                        <button type="submit" class="vf-pm__btn">{{ bs.bis_send }}</button>
+                      </div>
+                      {%- if form.errors -%}<p class="vf-pm__err">{{ bs.bis_error }}</p>{%- endif -%}
+                      {%- if bs.bis_note != blank -%}<p class="vf-pm__terms">{{ bs.bis_note }}</p>{%- endif -%}
+                    </div>
+                  {%- endif -%}
+                {%- endform -%}
+              </div>
+            </div>
+
+          {%- when 'delivery' -%}
+            <p class="vf-pm__delivery" {{ block.shopify_attributes }}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="7" cy="17.5" r="1.8" fill="#fff" stroke="currentColor" stroke-width="1.6"/><circle cx="17" cy="17.5" r="1.8" fill="#fff" stroke="currentColor" stroke-width="1.6"/></svg>
+              <span>{{ bs.text }}{% if bs.show_cod and bs.cod_text != blank %} · {{ bs.cod_text }}{% endif %}</span>
+            </p>
+
+          {%- when 'reassure' -%}
+            <ul class="vf-pm__reassure" role="list" {{ block.shopify_attributes }}>
+              {%- for i in (1..3) -%}
+                {%- liquid
+                  assign k_t = 'text_' | append: i
+                  assign k_i = 'icon_' | append: i
+                  assign r_t = bs[k_t]
+                  assign r_i = bs[k_i]
+                -%}
+                {%- if r_t != blank -%}
+                  <li>
+                    <span class="vf-pm__ric" aria-hidden="true">
+                      {%- case r_i -%}
+                        {%- when 'truck' -%}<svg viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>
+                        {%- when 'flask' -%}<svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9"/></svg>
+                        {%- when 'return' -%}<svg viewBox="0 0 24 24"><path d="M9 10 4 15l5 5M4 15h11a5 5 0 0 0 0-10H9"/></svg>
+                        {%- when 'shield' -%}<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
+                        {%- when 'cash' -%}<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
+                        {%- when 'leaf' -%}<svg viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 14-14 0 9-6 14-14 14ZM5 19l7-7"/></svg>
+                        {%- else -%}<svg viewBox="0 0 24 24"><polyline points="5 12.5 10 17 19 7"/></svg>
+                      {%- endcase -%}
+                    </span>
+                    <span>{{ r_t }}</span>
+                  </li>
+                {%- endif -%}
+              {%- endfor -%}
+            </ul>
+
+          {%- when 'safety' -%}
+            {%- if safety_html != blank -%}
+              <div class="vf-pm__safety" {{ block.shopify_attributes }}>
+                <button type="button" class="vf-pm__safety-link" data-safety-open aria-haspopup="dialog">{{ bs.link_text }}</button>
+                <dialog class="vf-pm__dialog" data-safety aria-labelledby="vf-pm-sh-{{ section.id }}">
+                  <div class="vf-pm__dialog-in">
+                    <div class="vf-pm__tag-head">
+                      <h2 class="vf-pm__tag-h" id="vf-pm-sh-{{ section.id }}">{{ bs.heading }}</h2>
+                      <button type="button" class="vf-pm__x" data-safety-close aria-label="{{ bs.close_label | escape }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+                    </div>
+                    <div class="vf-pm__rte">{{ safety_html }}</div>
+                  </div>
+                </dialog>
+              </div>
+            {%- elsif request.design_mode -%}
+              <p class="vf-pm__ed" {{ block.shopify_attributes }}>"Ask a vet first if…" shows once the product's "safety_notes" metafield is filled. (Only you see this note.)</p>
+            {%- endif -%}
+
+          {%- when 'text' -%}
+            {%- if bs.text != blank -%}<div class="vf-pm__rte vf-pm__small" {{ block.shopify_attributes }}>{{ bs.text }}</div>{%- endif -%}
+
+          {%- when '@app' -%}
+            <div class="vf-pm__app">{% render block %}</div>
+        {%- endcase -%}
+      {%- endfor -%}
+    </div>
+  </div>
+
+  {%- comment -%} ---------- Sticky buy bar ---------- {%- endcomment -%}
+  {%- if ss.show_sticky -%}
+    <div class="vf-pm__sticky" data-sticky aria-hidden="true" inert>
+      <div class="vf-pm__sticky-in">
+        {%- if p.featured_media -%}{{ p.featured_media.preview_image | image_url: width: 120 | image_tag: alt: '', loading: 'lazy', class: 'vf-pm__sticky-img' }}{%- endif -%}
+        <div class="vf-pm__sticky-t">
+          <span class="vf-pm__sticky-n">{{ short_name }}</span>
+          <span class="vf-pm__sticky-o" data-sticky-opt></span>
+        </div>
+        <button type="button" class="vf-pm__btn vf-pm__sticky-b" data-sticky-add>
+          {%- assign price_txt = current.price | money_without_trailing_zeros -%}
+          <span data-sticky-text>{% if current.available %}{{ ss.t_button | replace: '[price]', price_txt }}{% else %}{{ ss.t_sold_out }}{% endif %}</span>
+        </button>
+      </div>
+    </div>
+  {%- endif -%}
+
+  <p class="vf-pm__toast" role="status" aria-live="polite" data-toast hidden></p>
+
+  {%- comment -%} ---------- Structured data ---------- {%- endcomment -%}
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "name": {{ p.title | json }},
+      "url": {{ request.origin | append: p.url | json }},
+      "description": {{ p.description | strip_html | strip_newlines | strip | truncate: 500 | json }},
+      {%- if p.featured_media -%}"image": [{%- for m in p.media limit: 6 -%}{%- if m.preview_image -%}{{ m.preview_image | image_url: width: 1200 | prepend: 'https:' | json }}{%- unless forloop.last -%},{%- endunless -%}{%- endif -%}{%- endfor -%}],{%- endif -%}
+      "brand": { "@type": "Brand", "name": {{ p.vendor | json }} },
+      "sku": {{ current.sku | default: current.id | json }},
+      {%- if current.barcode != blank -%}"gtin": {{ current.barcode | json }},{%- endif -%}
+      {%- if rating_count > 0 and rating > 0 -%}"aggregateRating": { "@type": "AggregateRating", "ratingValue": {{ rating }}, "reviewCount": {{ rating_count }} },{%- endif -%}
+      "offers": [
+        {%- for v in p.variants -%}
+          { "@type": "Offer", "name": {{ v.title | json }}, "sku": {{ v.sku | default: v.id | json }}, "price": {{ v.price | divided_by: 100.0 | json }}, "priceCurrency": {{ cart.currency.iso_code | default: shop.currency | json }}, "availability": "https://schema.org/{% if v.available %}InStock{% else %}OutOfStock{% endif %}", "itemCondition": "https://schema.org/NewCondition", "url": {{ request.origin | append: v.url | json }} }{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      ]
+    }
+  </script>
+  {%- assign bc = p.collections.first -%}
+  {%- if bc -%}
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":{{ request.origin | json }}},{"@type":"ListItem","position":2,"name":{{ bc.title | json }},"item":{{ request.origin | append: bc.url | json }}},{"@type":"ListItem","position":3,"name":{{ p.title | json }},"item":{{ request.origin | append: p.url | json }}}]}
+    </script>
+  {%- endif -%}
+</vf-product-main>
+
+{% style %}
+  {{ s }} {
+    --c-chalk: var(--vf-chalk, #F7F5EF);
+    --c-carbon: var(--vf-carbon, #111111);
+    --c-teal: var(--vf-teal, #09D1C7);
+    --c-coral: var(--vf-coral, #FF8A74);
+    --c-sand: #ECE6DA;
+    --c-line: rgba(17,17,17,.14);
+    --c-muted: rgba(17,17,17,.68);
+    --c-font: var(--vf-font-body, "Inter", var(--font-body-family, system-ui, -apple-system, "Segoe UI", sans-serif));
+    --c-display: var(--vf-font-display, "Inter Display", "Inter", var(--font-heading-family, system-ui, sans-serif));
+    --c-serif: var(--vf-font-serif, "EB Garamond", Georgia, serif);
+    display: block;
+    background: var(--c-chalk);
+    color: var(--c-carbon);
+    font-family: var(--c-font);
+    padding: {{ ss.space_top }}px 0 {{ ss.space_bottom }}px;
+  }
+  {{ s }}.vf-pm--white { background: #FFFFFF; }
+  {{ s }} :where(h1, h2, p, ul, fieldset, legend) { margin: 0; padding: 0; }
+  {{ s }} :where(fieldset) { border: 0; min-width: 0; }
+  {{ s }} [hidden] { display: none !important; }
+  {{ s }} .vf-vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  {{ s }} .vf-pm__grid { max-width: 1440px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+
+  {{ s }} .vf-pm__gallery { position: relative; min-width: 0; }
+  {{ s }} .vf-pm__track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; background: #FFFFFF; aspect-ratio: 4 / 5; outline: none; }
+  {{ s }} .vf-pm__track::-webkit-scrollbar { display: none; }
+  {{ s }} .vf-pm__track:focus-visible { outline: 3px solid var(--c-carbon); outline-offset: -3px; }
+  {{ s }} .vf-pm__slide { flex: 0 0 100%; scroll-snap-align: start; position: relative; display: grid; place-items: center; overflow: hidden; }
+  {{ s }} .vf-pm__img { width: 100%; height: 100%; object-fit: {{ ss.image_fit }}; display: block; }
+  {{ s }} .vf-pm__count { position: absolute; top: 12px; right: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.9); font-size: 13px; font-weight: 600; }
+  {{ s }} .vf-pm__dots { display: flex; justify-content: center; gap: 6px; padding: 10px 0 0; }
+  {{ s }} .vf-pm__dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(17,17,17,.25); transition: width .2s ease; }
+  {{ s }} .vf-pm__dot.is-on { width: 18px; border-radius: 3px; background: var(--c-carbon); }
+  {{ s }} .vf-pm__thumbs { display: none; }
+
+  {{ s }} .vf-pm__box { display: grid; gap: 16px; align-content: start; padding: 0 16px; min-width: 0; }
+  {{ s }} .vf-pm__labels { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 12px; }
+  {{ s }} .vf-pm__need { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  {{ s }} .vf-pm__ndot { width: 8px; height: 8px; border-radius: 50%; background: var(--c-coral); }
+  {{ s }} .vf-pm__chip { padding: 3px 10px; border: 1px solid var(--c-line); border-radius: 999px; background: #FFFFFF; font-size: 13px; font-weight: 600; }
+  {{ s }} .vf-pm__sib { font-size: 14px; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+  {{ s }} .vf-pm__namewrap { display: grid; gap: 6px; }
+  {{ s }} .vf-pm__name { font-family: var(--c-display); font-weight: 700; font-size: clamp(30px, 1.8vw + 22px, 48px); line-height: 1.05; letter-spacing: -0.025em; }
+  {{ s }} .vf-pm__play { font-size: 18px; line-height: 1.4; color: var(--c-muted); }
+  {{ s }} .vf-pm__rating { display: inline-flex; align-items: center; gap: 8px; justify-self: start; min-height: 32px; color: inherit; text-decoration: none; font-size: 15px; }
+  {{ s }} .vf-pm__rating:hover span:not(.vf-pm__stars) { text-decoration: underline; }
+  {{ s }} .vf-pm__stars { position: relative; display: inline-block; width: 88px; height: 16px; background: linear-gradient(90deg, rgba(17,17,17,.2) 0 100%); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 16'%3E%3Cg%3E%3Cpath id='s' d='M8 0l2.4 5 5.6.6-4.2 3.8 1.2 5.6L8 12.2 3 15l1.2-5.6L0 5.6 5.6 5z'/%3E%3Cuse href='%23s' x='18'/%3E%3Cuse href='%23s' x='36'/%3E%3Cuse href='%23s' x='54'/%3E%3Cuse href='%23s' x='72'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 88px 16px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 16'%3E%3Cg%3E%3Cpath id='s' d='M8 0l2.4 5 5.6.6-4.2 3.8 1.2 5.6L8 12.2 3 15l1.2-5.6L0 5.6 5.6 5z'/%3E%3Cuse href='%23s' x='18'/%3E%3Cuse href='%23s' x='36'/%3E%3Cuse href='%23s' x='54'/%3E%3Cuse href='%23s' x='72'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 88px 16px no-repeat; }
+  {{ s }} .vf-pm__stars span { position: absolute; inset: 0 auto 0 0; background: var(--c-carbon); }
+  {{ s }} .vf-pm__facts { list-style: none; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+  {{ s }} .vf-pm__facts::-webkit-scrollbar { display: none; }
+  {{ s }} .vf-pm__facts li { flex: none; padding: 6px 12px; border-radius: 999px; background: #FFFFFF; border: 1px solid var(--c-line); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  {{ s }} .vf-pm__use { font-size: 16px; line-height: 1.5; }
+  {{ s }} .vf-pm__use a, {{ s }} .vf-pm__rte a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+  {{ s }} .vf-pm__tagrow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px; border: 1px solid var(--c-carbon); border-radius: 14px; background: #FFFFFF; color: var(--c-carbon); font: 600 16px/1.3 var(--c-font); text-align: left; cursor: pointer; }
+  {{ s }} .vf-pm__tagrow-ic { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(9,209,199,.18); }
+  {{ s }} .vf-pm__tagrow-ic svg { width: 18px; height: 18px; }
+  {{ s }} .vf-pm__tagrow-t { flex: 1; min-width: 0; }
+  {{ s }} .vf-pm__chev { flex: none; width: 20px; height: 20px; }
+  {{ s }} .vf-pm__tagrow:focus-visible { outline: 3px solid var(--c-carbon); outline-offset: 3px; }
+  {{ s }} .vf-pm__tag { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--c-line); border-radius: 18px; background: #FFFFFF; }
+  {{ s }} .vf-pm__tag-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  {{ s }} .vf-pm__tag-h { font-family: var(--c-display); font-weight: 700; font-size: 19px; line-height: 1.25; letter-spacing: -0.01em; outline: none; }
+  {{ s }} .vf-pm__x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -10px -10px 0 0; border: 0; border-radius: 12px; background: transparent; color: var(--c-carbon); cursor: pointer; }
+  {{ s }} .vf-pm__x svg { width: 22px; height: 22px; }
+  {{ s }} .vf-pm__petname, {{ s }} .vf-pm__plan select, {{ s }} .vf-pm__bis-row input { width: 100%; box-sizing: border-box; min-height: 48px; padding: 10px 14px; border: 1px solid rgba(17,17,17,.3); border-radius: 12px; background: #FFFFFF; color: var(--c-carbon); font: 16px/1.3 var(--c-font); }
+  {{ s }} .vf-pm__petname:focus, {{ s }} .vf-pm__plan select:focus, {{ s }} .vf-pm__bis-row input:focus, {{ s }} .vf-pm__step input:focus, {{ s }} .vf-pm__qty input:focus { outline: 2px solid var(--c-teal); outline-offset: 1px; }
+  {{ s }} .vf-pm__sizes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  {{ s }} .vf-pm__size { display: grid; justify-items: center; gap: 2px; min-height: 84px; padding: 10px 6px; border: 1px solid var(--c-line); border-radius: 14px; background: #FFFFFF; color: var(--c-carbon); font: inherit; cursor: pointer; }
+  {{ s }} .vf-pm__size svg { height: 26px; width: auto; color: var(--c-carbon); }
+  {{ s }} .vf-pm__dog--1 { transform: scale(.7); } {{ s }} .vf-pm__dog--2 { transform: scale(.85); } {{ s }} .vf-pm__dog--4 { transform: scale(1.12); }
+  {{ s }} .vf-pm__size-n { font-weight: 700; font-size: 14px; }
+  {{ s }} .vf-pm__size-r { font-size: 12px; color: var(--c-muted); }
+  {{ s }} .vf-pm__size[aria-checked="true"] { border-color: var(--c-teal); box-shadow: 0 0 0 1px var(--c-teal); }
+  {{ s }} .vf-pm__size:focus-visible, {{ s }} .vf-pm__v:focus-visible, {{ s }} .vf-pm__btn:focus-visible { outline: 3px solid var(--c-carbon); outline-offset: 3px; }
+  {{ s }} .vf-pm__weight { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  {{ s }} .vf-pm__weight-l, {{ s }} .vf-pm__lab { font-size: 14px; font-weight: 600; }
+  {{ s }} .vf-pm__step, {{ s }} .vf-pm__qty { display: inline-flex; align-items: center; border: 1px solid rgba(17,17,17,.3); border-radius: 12px; background: #FFFFFF; overflow: hidden; }
+  {{ s }} .vf-pm__step button, {{ s }} .vf-pm__qty button { width: 44px; height: 46px; border: 0; background: transparent; color: var(--c-carbon); font-size: 20px; cursor: pointer; }
+  {{ s }} .vf-pm__step button:hover, {{ s }} .vf-pm__qty button:hover { background: var(--c-chalk); }
+  {{ s }} .vf-pm__step input { width: 48px; border: 0; text-align: right; font: 700 16px/1 var(--c-font); background: transparent; color: var(--c-carbon); }
+  {{ s }} .vf-pm__kg { padding: 0 6px 0 4px; font-weight: 600; font-size: 14px; }
+  {{ s }} .vf-pm__result { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; background: rgba(9,209,199,.16); border: 1px solid rgba(9,209,199,.55); }
+  {{ s }} .vf-pm__result.is-range { grid-template-columns: minmax(0, 1fr); }
+  {{ s }} .vf-pm__result.is-range .vf-pm__bottle { display: none; }
+  {{ s }} .vf-pm__bottle { width: 24px; height: 40px; color: var(--c-carbon); }
+  {{ s }} .vf-pm__fill { fill: var(--c-coral); transition: y .4s ease, height .4s ease; }
+  {{ s }} .vf-pm__result-t { font-size: 15px; line-height: 1.45; font-weight: 600; }
+  {{ s }} .vf-pm__result-t b { font-weight: 800; }
+  {{ s }} .vf-pm__tag-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  {{ s }} .vf-pm__btn.vf-pm__done { display: none; }
+  {{ s }} .vf-pm__forget { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--c-muted); font: 500 14px/1 var(--c-font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+  {{ s }} .vf-pm__vrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  {{ s }} .vf-pm__v { display: grid; gap: 2px; min-height: 52px; min-width: 96px; padding: 8px 14px; border: 1px solid var(--c-line); border-radius: 12px; background: #FFFFFF; color: var(--c-carbon); font: inherit; text-align: left; cursor: pointer; }
+  {{ s }} .vf-pm__v[aria-pressed="true"] { border-color: var(--c-carbon); box-shadow: 0 0 0 1px var(--c-carbon); }
+  {{ s }} .vf-pm__v-t { font-weight: 700; font-size: 15px; }
+  {{ s }} .vf-pm__v-s { font-size: 12px; color: var(--c-muted); }
+
+  {{ s }} .vf-pm__purchase { display: grid; gap: 10px; }
+  {{ s }} .vf-pm__price { display: flex; align-items: baseline; gap: 10px; }
+  {{ s }} .vf-pm__price-now { font-family: var(--c-display); font-weight: 700; font-size: 26px; }
+  {{ s }} .vf-pm__price-was { color: var(--c-muted); font-size: 16px; }
+  {{ s }} .vf-pm__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  {{ s }} .vf-pm__card { position: relative; display: grid; cursor: pointer; }
+  {{ s }} .vf-pm__card input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  {{ s }} .vf-pm__card-in { display: grid; gap: 2px; align-content: start; min-height: 64px; padding: 12px 14px 12px 40px; border: 1px solid var(--c-line); border-radius: 14px; background: #FFFFFF; position: relative; }
+  {{ s }} .vf-pm__card-in::before { content: ""; position: absolute; left: 14px; top: 15px; width: 16px; height: 16px; border: 2px solid rgba(17,17,17,.45); border-radius: 50%; box-sizing: border-box; }
+  {{ s }} .vf-pm__card input:checked + .vf-pm__card-in { border-color: var(--c-carbon); box-shadow: 0 0 0 1px var(--c-carbon); }
+  {{ s }} .vf-pm__card input:checked + .vf-pm__card-in::before { border: 5px solid var(--c-carbon); }
+  {{ s }} .vf-pm__card input:focus-visible + .vf-pm__card-in { outline: 3px solid var(--c-carbon); outline-offset: 3px; }
+  {{ s }} .vf-pm__card-t { font-weight: 700; font-size: 15px; }
+  {{ s }} .vf-pm__card-p { font-size: 15px; }
+  {{ s }} .vf-pm__save { justify-self: start; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--c-chalk); }
+  {{ s }} .vf-pm__plan { display: grid; gap: 6px; }
+  {{ s }} .vf-pm__suggest { font-size: 14px; font-weight: 600; }
+  {{ s }} .vf-pm__suggest::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--c-teal); vertical-align: 1px; }
+  {{ s }} .vf-pm__terms { font-size: 13px; color: var(--c-muted); }
+
+  {{ s }} .vf-pm__buy { display: grid; gap: 10px; }
+  {{ s }} .vf-pm__form { display: grid; gap: 10px; }
+  {{ s }} .vf-pm__buyrow { display: flex; gap: 10px; }
+  {{ s }} .vf-pm__qty input { width: 40px; border: 0; text-align: center; font: 700 16px/1 var(--c-font); background: transparent; color: var(--c-carbon); }
+  {{ s }} .vf-pm__btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 22px; border: 1px solid var(--c-carbon); border-radius: 14px; background: var(--c-carbon); color: #FFFFFF; font: 600 16px/1.2 var(--c-font); text-decoration: none; cursor: pointer; }
+  {{ s }} .vf-pm__btn--ghost { background: #FFFFFF; color: var(--c-carbon); }
+  {{ s }} .vf-pm__add { flex: 1; min-width: 0; }
+  {{ s }} .vf-pm__add[aria-busy="true"] { opacity: .7; cursor: progress; }
+  {{ s }} .vf-pm__add.is-added { background: var(--c-teal); border-color: var(--c-teal); color: var(--c-carbon); }
+  {{ s }} .vf-pm__express .shopify-payment-button__button { width: 100%; }
+  {{ s }} .vf-pm__express .shopify-payment-button__button--unbranded { min-height: 48px; border-radius: 14px; background: #FFFFFF; color: var(--c-carbon); border: 1px solid var(--c-carbon); font: 600 15px/1 var(--c-font); }
+  {{ s }} .vf-pm__express .shopify-payment-button__more-options { color: var(--c-muted); font-size: 13px; }
+  {{ s }} .vf-pm__status { font-size: 14px; font-weight: 600; min-height: 0; }
+  {{ s }} .vf-pm__status:empty { display: none; }
+  {{ s }} .vf-pm__status.is-error, {{ s }} .vf-pm__err { color: #A1260D; }
+  {{ s }} .vf-pm__status a { color: inherit; }
+  {{ s }} .vf-pm__oos, {{ s }} .vf-pm__bis, {{ s }} .vf-pm__bis-f { display: grid; gap: 8px; }
+  {{ s }} .vf-pm__alert { width: 100%; }
+  {{ s }} .vf-pm__bis-row { display: flex; gap: 8px; }
+  {{ s }} .vf-pm__bis-row .vf-pm__btn { flex: none; }
+  {{ s }} .vf-pm__bis-ok { padding: 12px 14px; border-radius: 12px; background: rgba(9,209,199,.16); font-weight: 600; outline: none; }
+
+  {{ s }} .vf-pm__delivery { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.45; }
+  {{ s }} .vf-pm__delivery svg { flex: none; width: 22px; height: 22px; }
+  {{ s }} .vf-pm__reassure { list-style: none; display: grid; gap: 8px; padding: 14px 0 0; border-top: 1px solid var(--c-line); }
+  {{ s }} .vf-pm__reassure li { display: flex; align-items: center; gap: 10px; font-size: 14px; line-height: 1.35; }
+  {{ s }} .vf-pm__ric { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #FFFFFF; border: 1px solid var(--c-line); }
+  {{ s }} .vf-pm__ric svg { width: 18px; height: 18px; fill: none; stroke: var(--c-carbon); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  {{ s }} .vf-pm__safety-link { justify-self: start; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--c-carbon); font: 600 15px/1.3 var(--c-font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  {{ s }} .vf-pm__dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0; border: 0; border-radius: 18px; color: var(--c-carbon); font-family: var(--c-font); }
+  {{ s }} .vf-pm__dialog::backdrop { background: rgba(17,17,17,.5); }
+  {{ s }} .vf-pm__dialog-in { display: grid; gap: 12px; padding: 22px; }
+  {{ s }} .vf-pm__rte { font-size: 15px; line-height: 1.6; }
+  {{ s }} .vf-pm__rte ul { margin: 0; padding-left: 20px; }
+  {{ s }} .vf-pm__rte p + p { margin-top: 8px; }
+  {{ s }} .vf-pm__small { font-size: 14px; color: var(--c-muted); }
+  {{ s }} .vf-pm__ed { padding: 12px 14px; border-radius: 10px; background: #FFF4C2; font-size: 13px; line-height: 1.45; }
+
+  {{ s }} .vf-pm__sticky { position: fixed; z-index: 90; left: 0; right: 0; bottom: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #FFFFFF; border-top: 1px solid var(--c-line); box-shadow: 0 -8px 24px rgba(17,17,17,.08); transform: translateY(110%); transition: transform .25s ease; }
+  {{ s }} .vf-pm__sticky.is-on { transform: none; }
+  {{ s }} .vf-pm__sticky-in { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  {{ s }} .vf-pm__sticky-img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: var(--c-chalk); }
+  {{ s }} .vf-pm__sticky-t { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
+  {{ s }} .vf-pm__sticky-n { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  {{ s }} .vf-pm__sticky-o { font-size: 13px; color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  {{ s }} .vf-pm__sticky-b { flex: none; min-height: 48px; padding: 0 16px; }
+  {{ s }} .vf-pm__toast { position: fixed; z-index: 95; left: 50%; bottom: 88px; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 14px; background: var(--c-carbon); color: #FFFFFF; font-weight: 600; font-size: 15px; box-shadow: 0 10px 30px rgba(17,17,17,.25); }
+
+  @media (max-width: 989px) {
+    {{ s }} .vf-pm__tag { position: fixed; z-index: 1001; left: 0; right: 0; bottom: 0; max-height: calc(100dvh - 40px); overflow-y: auto; border: 0; border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -12px 40px rgba(17,17,17,.2); transform: translateY(105%); visibility: hidden; transition: transform .28s cubic-bezier(.2,.7,.2,1), visibility 0s linear .28s; }
+    {{ s }} .vf-pm__tagblock.is-open .vf-pm__tag { transform: none; visibility: visible; transition: transform .28s cubic-bezier(.2,.7,.2,1); }
+    {{ s }} .vf-pm__scrim { position: fixed; inset: 0; z-index: 1000; background: rgba(17,17,17,.45); }
+    {{ s }} .vf-pm__btn.vf-pm__done { display: inline-flex; margin-left: auto; }
+  }
+  @media (min-width: 990px) {
+    {{ s }} .vf-pm__grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; padding: 0 clamp(24px, 3vw, 48px); align-items: start; }
+    {{ s }} .vf-pm__gallery { position: sticky; top: 24px; }
+    {{ s }} .vf-pm__track { aspect-ratio: 1 / 1; border-radius: 20px; }
+    {{ s }} .vf-pm__count, {{ s }} .vf-pm__dots { display: none; }
+    {{ s }} .vf-pm__thumbs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    {{ s }} .vf-pm__thumb { position: relative; aspect-ratio: 1 / 1; padding: 0; border: 1px solid var(--c-line); border-radius: 12px; overflow: hidden; background: #FFFFFF; cursor: pointer; }
+    {{ s }} .vf-pm__thumb[aria-current="true"] { border: 2px solid var(--c-carbon); }
+    {{ s }} .vf-pm__thumb:focus-visible { outline: 3px solid var(--c-carbon); outline-offset: 2px; }
+    {{ s }} .vf-pm__timg { width: 100%; height: 100%; object-fit: cover; display: block; }
+    {{ s }} .vf-pm__playic { position: absolute; inset: 0; margin: auto; width: 26px; height: 26px; }
+    {{ s }} .vf-pm__box { padding: 8px 0 0; }
+    {{ s }} .vf-pm__tagrow, {{ s }} .vf-pm__scrim, {{ s }} .vf-pm__x, {{ s }} .vf-pm__done { display: none !important; }
+    {{ s }} .vf-pm__dialog .vf-pm__x { display: grid !important; }
+    {{ s }} .vf-pm__sizes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    {{ s }} .vf-pm__facts { flex-wrap: wrap; margin: 0; padding: 0; overflow: visible; }
+    {{ s }} .vf-pm__sticky-in { max-width: 1440px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    {{ s }} .vf-pm__sticky, {{ s }} .vf-pm__tag, {{ s }} .vf-pm__fill, {{ s }} .vf-pm__dot { transition: none !important; }
+  }
+  .vf-pm-drop { position: fixed; z-index: 2000; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 0 50% 50% 50%; background: var(--vf-coral, #FF8A74); pointer-events: none; }
+{% endstyle %}
+
+<script>
+  (function () {
+    if (customElements.get('vf-product-main')) return;
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var KEY = 'vf_pet_tag';
+    function read() { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } }
+    function write(o) {
+      try { localStorage.setItem(KEY, JSON.stringify(o)); if (o.species === 'dog' || o.species === 'cat') localStorage.setItem('vf_pet', o.species); } catch (e) {}
+      document.dispatchEvent(new CustomEvent('vf:pet-tag', { detail: o }));
+    }
+    function track(name, data) {
+      data = data || {};
+      try { (window.dataLayer = window.dataLayer || []).push(Object.assign({ event: name }, data)); } catch (e) {}
+      try { if (window.Shopify && Shopify.analytics && Shopify.analytics.publish) Shopify.analytics.publish(name, data); } catch (e) {}
+    }
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+    class VfProductMain extends HTMLElement {
+      connectedCallback() {
+        if (this._ready) return; this._ready = true;
+        try { this.cfg = JSON.parse(this.querySelector('[data-cfg]').textContent); } catch (e) { this.cfg = { variants: [], guide: [], plans: [], t: {} }; }
+        this.t = this.cfg.t || {};
+        this.variant = this.findVariant(Number((this.querySelector('[data-variant-input]') || {}).value)) || this.cfg.variants[0];
+        this.mode = 'once';
+        var saved = read();
+        this.pet = {
+          name: saved.species && saved.species !== this.cfg.species && this.cfg.species !== 'any' ? '' : (saved.name || ''),
+          weight: saved.species === this.cfg.species && saved.weight ? Number(saved.weight) : (this.cfg.species === 'cat' ? this.cfg.weightCat : this.cfg.weightDog),
+          set: !!(saved.species === this.cfg.species && saved.weight)
+        };
+        this.bindGallery();
+        this.bindBox();
+        this.bindSticky();
+        var nameIn = this.querySelector('[data-pet-name]'); if (nameIn) nameIn.value = this.pet.name;
+        var wIn = this.querySelector('[data-weight]'); if (wIn) wIn.value = this.fmtNum(this.pet.weight);
+        var mInit = this.querySelector('[data-mode]:checked'); if (mInit) this.mode = mInit.value;
+        this.render();
+        var ok = this.querySelector('[data-bis-ok]'); if (ok) { var self = this; requestAnimationFrame(function () { ok.scrollIntoView({ block: 'center' }); ok.focus({ preventScroll: true }); }); }
+      }
+
+      /* ---------- helpers ---------- */
+      findVariant(id) { return (this.cfg.variants || []).filter(function (v) { return v.id === id; })[0]; }
+      money(cents, round) {
+        var fmt = this.cfg.money || '₹{{amount}}';
+        var v = round ? Math.round(cents / 100) * 100 : cents;
+        function num(n, dec, ts, ds) { var s = (n / 100).toFixed(dec).split('.'); s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ts); return s[1] ? s[0] + ds + s[1] : s[0]; }
+        var out = fmt.replace(/\{\{\s*(\w+)\s*\}\}/, function (m, k) {
+          switch (k) {
+            case 'amount_no_decimals': return num(v, 0, ',', '.');
+            case 'amount_with_comma_separator': return num(v, 2, '.', ',');
+            case 'amount_no_decimals_with_comma_separator': return num(v, 0, '.', ',');
+            case 'amount_with_apostrophe_separator': return num(v, 2, "'", '.');
+            default: return num(v, 2, ',', '.');
+          }
+        });
+        return out.replace(/([.,])00(?!\d)/, '');
+      }
+      fmtNum(n) { return (Math.round(n * 10) / 10).toString(); }
+      word() { return this.cfg.species === 'cat' ? 'cat' : this.cfg.species === 'dog' ? 'dog' : 'pet'; }
+      petName() { var n = (this.pet.name || '').trim(); if (!n) return ''; if (n.length > 14) return 'your ' + this.word(); return n; }
+      poss(n) { return /s$/i.test(n) ? n + "'" : n + "'s"; }
+      fill(tpl, map) { return String(tpl || '').replace(/\[([a-z' ]+)\]/gi, function (m, k) { return map.hasOwnProperty(k) ? map[k] : m; }); }
+      pumps(n) { var whole = Math.floor(n), half = Math.abs(n - whole - 0.5) < 0.01; var txt = half ? (whole ? whole : '') + '½' : String(Math.round(n * 100) / 100); return txt + (n <= 1 ? ' pump' : ' pumps'); }
+      dose(w) {
+        var g = this.cfg.guide || [];
+        for (var i = 0; i < g.length; i++) { if (w >= g[i][0] && w <= g[i][1] && g[i][2] > 0) return g[i][2]; }
+        return 0;
+      }
+      unitPrice() {
+        var v = this.variant; if (!v) return 0;
+        if (this.mode === 'sub') { var pid = this.planId(); var a = (v.plans || []).filter(function (x) { return x[0] === pid; })[0]; if (a) return a[1]; }
+        return v.price;
+      }
+      planId() { var sel = this.querySelector('[data-plan-select]'); return sel ? Number(sel.value) : 0; }
+      calc() {
+        var w = this.pet.weight, pu = this.dose(w), v = this.variant || {}, ml = this.cfg.mlPerPump;
+        var out = { pumps: pu, days: 0, perDay: 0 };
+        if (pu > 0 && ml > 0 && v.vol > 0) { out.days = Math.floor(v.vol / (ml * pu)); if (out.days > 0) out.perDay = this.unitPrice() / out.days; }
+        return out;
+      }
+      planDays(pl) {
+        var s = String((pl.option || '') + ' ' + (pl.name || '')).toLowerCase(), m = s.match(/(\d+)\s*(day|week|month)/);
+        if (!m) { if (/month/.test(s)) return 30; if (/week/.test(s)) return 7; return 0; }
+        var n = Number(m[1]); return m[2] === 'day' ? n : m[2] === 'week' ? n * 7 : n * 30;
+      }
+      cadence(pl) {
+        var d = this.planDays(pl); if (!d) return pl.name;
+        if (d % 30 === 0 && d >= 30) { var mo = d / 30; return mo === 1 ? 'Every month' : 'Every ' + mo + ' months'; }
+        var wk = Math.round(d / 7); return wk === 1 ? 'Every week' : 'Every ' + wk + ' weeks';
+      }
+
+      /* ---------- render everything from state ---------- */
+      render() {
+        var v = this.variant || {}, t = this.t, name = this.petName(), c = this.calc(), w = this.pet.weight;
+        var map = { name: name, "name's": name ? this.poss(name) : '', pet: this.word(), weight: this.fmtNum(w), pumps: c.pumps ? this.pumps(c.pumps) : '', days: c.days, price: c.perDay ? this.money(c.perDay, c.perDay >= 1000) : '' };
+
+        /* result panel */
+        var res = this.querySelector('[data-result]');
+        if (res) {
+          var txt = res.querySelector('[data-result-text]'), parts = [];
+          if (!c.pumps) { res.classList.add('is-range'); txt.textContent = t.range; }
+          else {
+            res.classList.remove('is-range');
+            parts.push('<b>' + esc(this.fill(name ? t.doseNamed : t.doseAnon, map)) + '</b>');
+            if (c.days) parts.push(esc(this.fill(t.days, map)));
+            if (c.perDay) parts.push(esc(this.fill(t.cost, map)));
+            txt.innerHTML = parts.join(' · ');
+          }
+          var meter = res.querySelector('[data-meter]');
+          if (meter) { var f = c.days ? Math.max(0.08, Math.min(1, c.days / 90)) : 0; meter.setAttribute('height', String(40 * f)); meter.setAttribute('y', String(40 - 40 * f)); }
+          res.querySelector('[data-meter-wrap]').style.display = c.days ? '' : 'none';
+        }
+        /* size tiles */
+        this.querySelectorAll('[data-band]').forEach(function (b) { var on = w >= Number(b.dataset.min) && (w < Number(b.dataset.max) || (Number(b.dataset.max) === 999)); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
+        var anyOn = this.querySelector('[data-band][aria-checked="true"]'); if (!anyOn) { var f0 = this.querySelector('[data-band]'); if (f0) f0.tabIndex = 0; }
+        /* mobile summary row */
+        var sum = this.querySelector('[data-tag-summary]');
+        if (sum) sum.textContent = this.pet.set && c.pumps ? this.fill(name ? t.summaryNamed : t.summaryAnon, map) : sum.dataset.default;
+        /* forget */
+        var fg = this.querySelector('[data-forget]');
+        if (fg) { fg.hidden = !name; fg.textContent = this.fill(t.forget, map); }
+
+        /* variant buttons */
+        this.querySelectorAll('[data-variant]').forEach(function (b) { b.setAttribute('aria-pressed', Number(b.dataset.variant) === v.id ? 'true' : 'false'); });
+        var vi = this.querySelector('[data-variant-input]'); if (vi) vi.value = v.id;
+
+        /* prices */
+        var pr = this.querySelector('[data-price]'); if (pr) pr.textContent = this.money(v.price);
+        var cp = this.querySelector('[data-compare]');
+        if (cp) { var save = v.compare > v.price ? (v.compare - v.price) / v.compare * 100 : 0; cp.hidden = save < this.cfg.minSave; cp.textContent = this.money(v.compare); }
+        var op = this.querySelector('[data-once-price]'); if (op) op.textContent = this.money(v.price);
+        var subP = this.querySelector('[data-sub-price]'), subS = this.querySelector('[data-sub-save]');
+        if (subP) {
+          var pid = this.planId(), al = (v.plans || []).filter(function (x) { return x[0] === pid; })[0];
+          subP.textContent = al ? this.money(al[1]) : '';
+          var pct = al && v.price > al[1] ? Math.round((v.price - al[1]) / v.price * 100) : 0;
+          subS.hidden = !pct; subS.textContent = this.fill(t.save, { percent: pct + '%' });
+        }
+        /* mode */
+        var planWrap = this.querySelector('[data-plan-wrap]'), planIn = this.querySelector('[data-plan-input]');
+        if (planWrap) planWrap.hidden = this.mode !== 'sub' || !v.available;
+        if (planIn) { planIn.disabled = this.mode !== 'sub'; planIn.value = this.mode === 'sub' ? this.planId() : ''; }
+        /* subscription suggestion */
+        var sug = this.querySelector('[data-suggest]');
+        if (sug) {
+          var best = null, plans = this.cfg.plans || [], self = this;
+          if (c.days) plans.forEach(function (pl) { var d = self.planDays(pl); if (!d) return; if (!best || Math.abs(d - c.days) < Math.abs(self.planDays(best) - c.days)) best = pl; });
+          if (best) { sug.hidden = false; sug.textContent = this.fill(name ? t.suggestNamed : t.suggestAnon, Object.assign({}, map, { cadence: this.cadence(best) })); this._bestPlan = best.id; }
+          else sug.hidden = true;
+        }
+        /* stock */
+        var avail = !!v.available;
+        ['[data-buy-row]', '[data-express]', '[data-cards]'].forEach(function (sel) { var el = this.querySelector(sel); if (el) el.hidden = !avail; }, this);
+        var oos = this.querySelector('[data-oos]'); if (oos) oos.hidden = avail;
+        var priceRow = this.querySelector('[data-price-row]'); if (priceRow && this.querySelector('[data-cards]')) priceRow.hidden = avail;
+        var play = this.querySelector('[data-playful]');
+        if (play) {
+          if (!avail) { play.hidden = false; play.textContent = this.fill(name ? t.oosNamed : t.oosAnon, map); }
+          else { play.textContent = play.dataset.default; play.hidden = !play.dataset.default; }
+        }
+        /* button */
+        var qty = this.qty(), total = this.unitPrice() * qty;
+        var bt = this.querySelector('[data-add-text]'); if (bt) bt.textContent = this.fill(t.button, { price: this.money(total) });
+        var st = this.querySelector('[data-sticky-text]'); if (st) st.textContent = avail ? this.fill(t.button, { price: this.money(total) }) : t.soldOut;
+        var sb = this.querySelector('[data-sticky-add]'); if (sb) sb.disabled = !avail;
+        var so = this.querySelector('[data-sticky-opt]');
+        if (so) { var bits = []; if (this.cfg.variants.length > 1) bits.push(v.title); if (this.querySelector('[data-cards]')) bits.push(this.mode === 'sub' ? t.subscribe : t.oneTime); if (name && c.pumps) bits.push(this.fill(t.summaryNamed, map)); so.textContent = bits.join(' · '); }
+        var forIn = this.querySelector('[data-for-input]');
+        if (forIn) { forIn.disabled = !(name && this.pet.set); forIn.value = name ? name + ', ' + this.fmtNum(w) + ' kg' : ''; }
+      }
+      qty() { var q = this.querySelector('[data-qty]'); var n = q ? parseInt(q.value, 10) : 1; return n > 0 ? Math.min(n, 99) : 1; }
+
+      setWeight(w, band) {
+        w = Math.max(0.5, Math.min(120, Math.round(w * 10) / 10));
+        this.pet.weight = w; this.pet.set = true;
+        var wi = this.querySelector('[data-weight]'); if (wi) wi.value = this.fmtNum(w);
+        this.save(); this.render();
+        clearTimeout(this._wt); var self = this;
+        this._wt = setTimeout(function () { track('vf_pdp_weight', { band: band || self.band(w), weight: w, product: self.cfg.productTitle }); }, 600);
+      }
+      band(w) { var b = this.querySelector('[data-band][aria-checked="true"]'); return b ? b.querySelector('.vf-pm__size-n').textContent : (this.cfg.species === 'cat' ? 'cat' : 'custom'); }
+      save() { write({ name: (this.pet.name || '').trim(), weight: this.pet.weight, species: this.cfg.species }); }
+
+      /* ---------- gallery ---------- */
+      bindGallery() {
+        var self = this, track = this.querySelector('[data-track]'); if (!track) return;
+        this.track = track;
+        var slides = track.querySelectorAll('[data-slide]');
+        var setActive = function (i) {
+          self.idx = i;
+          var c = self.querySelector('[data-count]'); if (c) c.textContent = i + 1;
+          self.querySelectorAll('.vf-pm__dot').forEach(function (d, k) { d.classList.toggle('is-on', k === i); });
+          self.querySelectorAll('[data-thumb]').forEach(function (b, k) { if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+          slides.forEach(function (s, k) { var vid = s.querySelector('video'); if (!vid) return; if (k === i && !reduce.matches) { vid.muted = true; var p = vid.play(); if (p && p.catch) p.catch(function () {}); } else vid.pause(); });
+        };
+        track.addEventListener('scroll', function () { clearTimeout(self._gs); self._gs = setTimeout(function () { var i = Math.round(track.scrollLeft / track.clientWidth); if (i !== self.idx) setActive(i); }, 60); }, { passive: true });
+        this.querySelectorAll('[data-thumb]').forEach(function (b) { b.addEventListener('click', function () { self.go(Number(b.dataset.thumb)); }); });
+        track.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') { e.preventDefault(); self.go((self.idx || 0) + 1); } if (e.key === 'ArrowLeft') { e.preventDefault(); self.go((self.idx || 0) - 1); } });
+        this.idx = 0;
+      }
+      go(i) {
+        if (!this.track) return; var n = this.track.querySelectorAll('[data-slide]').length; i = Math.max(0, Math.min(n - 1, i));
+        this.track.scrollTo({ left: i * this.track.clientWidth, behavior: reduce.matches ? 'auto' : 'smooth' });
+      }
+
+      /* ---------- buy box ---------- */
+      bindBox() {
+        var self = this;
+        this.addEventListener('click', function (e) {
+          var b;
+          if ((b = e.target.closest('[data-band]'))) { self.setWeight(Number(b.dataset.mid), b.querySelector('.vf-pm__size-n').textContent); track('vf_pdp_nametag_used', { part: 'size' }); return; }
+          if ((b = e.target.closest('[data-w]'))) { var step = self.cfg.species === 'cat' ? 0.5 : 1; self.setWeight(self.pet.weight + Number(b.dataset.w) * step); return; }
+          if ((b = e.target.closest('[data-variant]'))) { var v = self.findVariant(Number(b.dataset.variant)); if (v) { self.variant = v; self.render(); self.toMedia(v); self.url(v); } return; }
+          if ((b = e.target.closest('[data-q]'))) { var q = self.querySelector('[data-qty]'); q.value = Math.max(1, Math.min(99, self.qty() + Number(b.dataset.q))); self.render(); return; }
+          if (e.target.closest('[data-forget]')) { self.pet.name = ''; var ni = self.querySelector('[data-pet-name]'); if (ni) ni.value = ''; try { localStorage.removeItem(KEY); } catch (er) {} self.pet.set = false; document.dispatchEvent(new CustomEvent('vf:pet-tag', { detail: {} })); self.render(); var tg = self.querySelector('[data-pet-name]'); if (tg) tg.focus(); return; }
+          if (e.target.closest('[data-tag-open]')) { self.openTag(); return; }
+          if (e.target.closest('[data-tag-close]') || e.target.closest('[data-tag-scrim]')) { self.closeTag(); return; }
+          if (e.target.closest('[data-safety-open]')) { var d = self.querySelector('[data-safety]'); if (d && d.showModal) d.showModal(); else if (d) d.setAttribute('open', ''); return; }
+          if (e.target.closest('[data-safety-close]')) { var d2 = self.querySelector('[data-safety]'); if (d2) d2.close ? d2.close() : d2.removeAttribute('open'); return; }
+          if ((b = e.target.closest('[data-bis-open]'))) { var f = self.querySelector('[data-bis-fields]'); f.hidden = false; b.setAttribute('aria-expanded', 'true'); b.hidden = true; f.querySelector('input[type="email"]').focus(); return; }
+          if (e.target.closest('[data-sticky-add]')) { var form = self.querySelector('[data-add]'); if (form) self.add(self.querySelector('[data-sticky-add]')); return; }
+        });
+        var dlg = this.querySelector('[data-safety]'); if (dlg) dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+        this.addEventListener('keydown', function (e) {
+          var b = e.target.closest('[data-band]');
+          if (b && /Arrow(Left|Right|Up|Down)/.test(e.key)) {
+            e.preventDefault(); var all = Array.prototype.slice.call(self.querySelectorAll('[data-band]')), i = all.indexOf(b) + (/Right|Down/.test(e.key) ? 1 : -1);
+            var nb = all[(i + all.length) % all.length]; nb.click(); nb.focus();
+          }
+          if (e.key === 'Escape' && self.querySelector('.vf-pm__tagblock.is-open')) self.closeTag();
+          if (e.key === 'Tab' && self.querySelector('.vf-pm__tagblock.is-open')) {
+            var tag = self.querySelector('[data-tag]'), f = Array.prototype.filter.call(tag.querySelectorAll('button, input'), function (el) { return el.offsetParent !== null && !el.disabled; });
+            if (f.length) { var a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
+          }
+        });
+        var ni = this.querySelector('[data-pet-name]');
+        if (ni) ni.addEventListener('input', function () { self.pet.name = ni.value.replace(/[<>]/g, '').slice(0, 24); self.pet.set = true; self.save(); self.render(); clearTimeout(self._nt); self._nt = setTimeout(function () { if (self.pet.name) track('vf_pdp_nametag_used', { part: 'name' }); }, 1200); });
+        var wi = this.querySelector('[data-weight]');
+        if (wi) wi.addEventListener('change', function () { var n = parseFloat(String(wi.value).replace(',', '.')); if (n > 0) self.setWeight(n); else wi.value = self.fmtNum(self.pet.weight); });
+        var qi = this.querySelector('[data-qty]'); if (qi) qi.addEventListener('change', function () { qi.value = self.qty(); self.render(); });
+        this.querySelectorAll('[data-mode]').forEach(function (r) { r.addEventListener('change', function () {
+          self.mode = r.value;
+          if (r.value === 'sub') { var sel = self.querySelector('[data-plan-select]'); if (sel && self._bestPlan && !self._planTouched) sel.value = self._bestPlan; track('vf_pdp_subscription_chosen', { product: self.cfg.productTitle }); }
+          self.render();
+        }); });
+        var ps = this.querySelector('[data-plan-select]'); if (ps) ps.addEventListener('change', function () { self._planTouched = true; self.render(); });
+        var form = this.querySelector('form[data-type="add-to-cart-form"]');
+        if (form) form.addEventListener('submit', function (e) { e.preventDefault(); self.add(self.querySelector('[data-add]')); });
+      }
+      openTag() {
+        var b = this.querySelector('.vf-pm__tagblock'); if (!b) return;
+        b.classList.add('is-open'); var sc = b.querySelector('[data-tag-scrim]'); if (sc) sc.hidden = false;
+        this._ov = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
+        var h = b.querySelector('.vf-pm__tag-h'); setTimeout(function () { var n = b.querySelector('[data-pet-name]'); (n || h).focus(); }, 60);
+      }
+      closeTag() {
+        var b = this.querySelector('.vf-pm__tagblock.is-open'); if (!b) return;
+        b.classList.remove('is-open'); var sc = b.querySelector('[data-tag-scrim]'); if (sc) sc.hidden = true;
+        document.documentElement.style.overflow = this._ov || '';
+        var r = b.querySelector('[data-tag-open]'); if (r) r.focus();
+      }
+      toMedia(v) { if (!v.media) return; var i = (this.cfg.media || []).indexOf(v.media); if (i > -1) this.go(i); }
+      url(v) { try { var u = new URL(window.location.href); u.searchParams.set('variant', v.id); history.replaceState(history.state, '', u.toString()); } catch (e) {} }
+
+      /* ---------- sticky bar ---------- */
+      bindSticky() {
+        var bar = this.querySelector('[data-sticky]'), anchor = this.querySelector('.vf-pm__buy') || this.querySelector('.vf-pm__box');
+        if (!bar || !anchor || !('IntersectionObserver' in window)) return;
+        var self = this;
+        var io = new IntersectionObserver(function (es) {
+          es.forEach(function (en) {
+            var below = en.boundingClientRect.top < 0 && !en.isIntersecting;
+            bar.classList.toggle('is-on', below);
+            if (below) { bar.removeAttribute('inert'); bar.setAttribute('aria-hidden', 'false'); } else { bar.setAttribute('inert', ''); bar.setAttribute('aria-hidden', 'true'); }
+          });
+        }, { threshold: 0 });
+        io.observe(anchor);
+      }
+
+      /* ---------- add to cart ---------- */
+      add(btn) {
+        var self = this, v = this.variant; if (!v || !v.available || !btn || btn.getAttribute('aria-busy') === 'true') return;
+        var item = { id: v.id, quantity: this.qty() };
+        if (this.mode === 'sub' && this.planId()) item.selling_plan = this.planId();
+        var name = this.petName();
+        if (name && this.pet.set) item.properties = { _For: name + ', ' + this.fmtNum(this.pet.weight) + ' kg' };
+        var status = this.querySelector('[data-status]');
+        btn.setAttribute('aria-busy', 'true'); if (status) { status.textContent = ''; status.classList.remove('is-error'); }
+        fetch(((window.Shopify && Shopify.routes && Shopify.routes.root) || '/') + 'cart/add.js', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          body: JSON.stringify({ items: [item], sections: 'cart-drawer,cart-icon-bubble', sections_url: window.location.pathname })
+        })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, json: j }; }); })
+          .then(function (r) {
+            btn.removeAttribute('aria-busy');
+            if (!r.ok) throw new Error((r.json && (r.json.description || r.json.message)) || 'cart');
+            var msg = self.fill(name ? self.t.addedNamed : self.t.addedAnon, { name: name, "name's": name ? self.poss(name) : '' });
+            var main = self.querySelector('[data-add]'); if (main) { main.classList.add('is-added'); setTimeout(function () { main.classList.remove('is-added'); }, 1600); }
+            self.toast(msg);
+            self.drop(btn);
+            track('vf_pdp_add_to_cart', { product: self.cfg.productTitle, variant: v.title, mode: self.mode, name_tag: !!(self.pet.set), weight: self.pet.set ? self.pet.weight : null });
+            try { (window.dataLayer = window.dataLayer || []).push({ event: 'add_to_cart', ecommerce: { currency: self.cfg.currency, value: self.unitPrice() * item.quantity / 100, items: [{ item_id: String(self.cfg.productId), item_name: self.cfg.productTitle, item_variant: v.title, price: self.unitPrice() / 100, quantity: item.quantity }] } }); } catch (e) {}
+            document.dispatchEvent(new CustomEvent('vf:cart:changed'));
+            document.dispatchEvent(new CustomEvent('cart:refresh'));
+            setTimeout(function () {
+              if (!self.openDrawer(r.json, btn) && status) { status.textContent = msg + ' '; var a = document.createElement('a'); a.href = ((window.Shopify && Shopify.routes && Shopify.routes.root) || '/') + 'cart'; a.textContent = 'View cart'; status.appendChild(a); }
+            }, 700);
+          })
+          .catch(function (err) {
+            btn.removeAttribute('aria-busy');
+            if (status) { status.textContent = (err && err.message && err.message !== 'cart') ? err.message : self.t.error; status.classList.add('is-error'); }
+          });
+      }
+      toast(msg) {
+        var t = this.querySelector('[data-toast]'); if (!t) return;
+        t.textContent = msg; t.hidden = false; clearTimeout(this._tt); this._tt = setTimeout(function () { t.hidden = true; }, 2600);
+      }
+      drop(from) {
+        if (reduce.matches || !from || !Element.prototype.animate) return;
+        var to = document.querySelector('[data-cart-link], #cart-icon-bubble, .header__icon--cart, a[href$="/cart"]'); if (!to) return;
+        var a = from.getBoundingClientRect(), b = to.getBoundingClientRect(); if (!b.width) return;
+        var d = document.createElement('span'); d.className = 'vf-pm-drop'; d.style.left = (a.left + a.width / 2) + 'px'; d.style.top = (a.top + a.height / 2) + 'px'; document.body.appendChild(d);
+        var dx = (b.left + b.width / 2) - (a.left + a.width / 2), dy = (b.top + b.height / 2) - (a.top + a.height / 2);
+        var an = d.animate([{ transform: 'translate(0,0) rotate(-45deg) scale(1)', opacity: 1 }, { transform: 'translate(' + dx * 0.5 + 'px,' + (dy * 0.5 - 60) + 'px) rotate(-45deg)', opacity: 1, offset: 0.55 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(-45deg) scale(.4)', opacity: 0.2 }], { duration: 420, easing: 'cubic-bezier(.55,0,.8,.4)' });
+        an.onfinish = function () { d.remove(); };
+      }
+      openDrawer(json, trigger) {
+        var evt = new CustomEvent('vf:cart:open', { cancelable: true, bubbles: true, detail: { trigger: trigger, response: json } });
+        document.dispatchEvent(evt); if (evt.defaultPrevented) return true;
+        var dawn = document.querySelector('cart-drawer');
+        if (dawn && typeof dawn.renderContents === 'function' && json && json.sections && json.sections['cart-drawer']) {
+          try { dawn.classList.remove('is-empty'); dawn.renderContents(Object.assign({ id: json.items && json.items[0] ? json.items[0].key : '' }, json)); return true; } catch (e) {}
+        }
+        var notif = document.querySelector('cart-notification');
+        if (notif && typeof notif.renderContents === 'function' && json && json.sections) { try { notif.renderContents(Object.assign({ key: json.items && json.items[0] ? json.items[0].key : '' }, json)); return true; } catch (e) {} }
+        return false;
+      }
+    }
+    customElements.define('vf-product-main', VfProductMain);
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Vettofit product main",
+  "tag": "section",
+  "class": "vf-product-main-section",
+  "enabled_on": { "templates": ["product"] },
+  "settings": [
+    { "type": "select", "id": "surface", "label": "Background", "default": "chalk", "options": [{ "value": "chalk", "label": "Chalk" }, { "value": "white", "label": "White" }] },
+    { "type": "select", "id": "image_fit", "label": "Gallery images", "default": "contain", "options": [{ "value": "contain", "label": "Show the whole image (packshots)" }, { "value": "cover", "label": "Fill and crop (lifestyle photos)" }] },
+    { "type": "text", "id": "gallery_label", "label": "Gallery name (screen readers)", "default": "Product photos" },
+    { "type": "text", "id": "thumb_label", "label": "Thumbnail name (screen readers)", "info": "[n] becomes the photo number.", "default": "Show photo [n]" },
+    { "type": "checkbox", "id": "show_sticky", "label": "Show sticky buy bar", "info": "Appears once the main button scrolls away.", "default": true },
+    { "type": "range", "id": "savings_from", "label": "Show the compare-at price from", "min": 0, "max": 30, "step": 1, "unit": "%", "default": 5 },
+
+    { "type": "header", "content": "Name Tag defaults" },
+    { "type": "range", "id": "weight_dog", "label": "Starting weight, dogs", "min": 2, "max": 60, "step": 1, "unit": "kg", "default": 20 },
+    { "type": "range", "id": "weight_cat", "label": "Starting weight, cats", "min": 1, "max": 10, "step": 1, "unit": "kg", "default": 4 },
+
+    { "type": "header", "content": "Name Tag words" },
+    { "type": "paragraph", "content": "[name], [name's], [pet], [weight], [pumps], [days], [price] and [cadence] fill in. Dose numbers always come from the product's feeding guide." },
+    { "type": "text", "id": "t_dose_named", "label": "Result with a name", "default": "[name's] dose: [pumps] a day" },
+    { "type": "text", "id": "t_dose_anon", "label": "Result without a name", "default": "For a [weight] kg [pet]: [pumps] a day" },
+    { "type": "text", "id": "t_days", "label": "Bottle life", "default": "Lasts about [days] days" },
+    { "type": "text", "id": "t_cost", "label": "Cost per day", "default": "About [price] a day" },
+    { "type": "text", "id": "t_range", "label": "Weight outside the feeding guide", "default": "Please check with your vet for this weight." },
+    { "type": "text", "id": "t_summary_named", "label": "Mobile row, with a name", "default": "For [name], [weight] kg · [pumps] a day" },
+    { "type": "text", "id": "t_summary_anon", "label": "Mobile row, without a name", "default": "For a [weight] kg [pet] · [pumps] a day" },
+    { "type": "text", "id": "t_suggest_named", "label": "Subscription suggestion, with a name", "default": "[cadence] suits [name]. Pause or skip anytime." },
+    { "type": "text", "id": "t_suggest_anon", "label": "Subscription suggestion, without a name", "default": "[cadence] matches how long a bottle lasts. Pause or skip anytime." },
+    { "type": "text", "id": "t_added_named", "label": "Added to cart, with a name", "default": "[name's] bottle is in the cart." },
+    { "type": "text", "id": "t_added_anon", "label": "Added to cart, without a name", "default": "In the cart." },
+    { "type": "text", "id": "t_oos_named", "label": "Out of stock, with a name", "default": "Back soon. [name] will have to wait (sorry, [name])." },
+    { "type": "text", "id": "t_oos_anon", "label": "Out of stock, without a name", "default": "Back soon." },
+    { "type": "text", "id": "t_forget", "label": "Forget link", "default": "Forget [name]" },
+
+    { "type": "header", "content": "Buying words" },
+    { "type": "text", "id": "t_button", "label": "Button", "info": "[price] fills in.", "default": "Add to cart · [price]" },
+    { "type": "text", "id": "t_sold_out", "label": "Sold out", "default": "Sold out" },
+    { "type": "text", "id": "t_one_time", "label": "One-time card", "default": "One-time" },
+    { "type": "text", "id": "t_subscribe", "label": "Subscribe card", "default": "Subscribe and save" },
+    { "type": "text", "id": "t_save", "label": "Saving tag", "info": "[percent] fills in.", "default": "Save [percent]" },
+    { "type": "text", "id": "t_per100", "label": "Price per 100 ml", "info": "[price] fills in.", "default": "[price] per 100 ml" },
+    { "type": "text", "id": "t_error", "label": "Add to cart error", "default": "That didn't go through. Your cart is safe. Try again." },
+
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 64, "step": 8, "default": 16, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 48, "unit": "px" }
+  ],
+  "blocks": [
+    { "type": "@app" },
+    {
+      "type": "labels", "name": "Labels", "limit": 1,
+      "settings": [
+        { "type": "paragraph", "content": "Need label from vf.need_primary, species from vf.species, sibling from vf.sibling_product." },
+        { "type": "text", "id": "chip_dog", "label": "Species chip, dogs", "default": "For dogs" },
+        { "type": "text", "id": "chip_cat", "label": "Species chip, cats", "default": "For cats" },
+        { "type": "checkbox", "id": "show_sibling", "label": "Show the link to the other species", "default": true },
+        { "type": "text", "id": "sibling_text_dog", "label": "Link on the dog product", "default": "Have a cat? See the cat version" },
+        { "type": "text", "id": "sibling_text_cat", "label": "Link on the cat product", "default": "Have a dog? See the dog version" }
+      ]
+    },
+    {
+      "type": "name", "name": "Name + playful line", "limit": 1,
+      "settings": [
+        { "type": "paragraph", "content": "Name: vf.card_title, else the product title before \"|\". Playful line: vf.playful_line. No health claims in the playful line." },
+        { "type": "text", "id": "fallback_line", "label": "Playful line if the product has none" }
+      ]
+    },
+    {
+      "type": "rating", "name": "Rating", "limit": 1,
+      "settings": [
+        { "type": "range", "id": "min_reviews", "label": "Show from this many reviews", "min": 1, "max": 20, "step": 1, "default": 5 },
+        { "type": "text", "id": "reviews_anchor", "label": "Link to reviews", "info": "The reviews section's anchor, like #reviews or #judgeme_product_reviews.", "default": "#reviews" },
+        { "type": "text", "id": "rating_label", "label": "Rating (screen readers)", "default": "Rated [rating] out of 5 from [count] reviews" }
+      ]
+    },
+    {
+      "type": "chips", "name": "Fact chips", "limit": 1,
+      "settings": [
+        { "type": "paragraph", "content": "From vf.fact_chips. Facts only, no claims." },
+        { "type": "range", "id": "max_chips", "label": "Most chips", "min": 2, "max": 4, "step": 1, "default": 4 }
+      ]
+    },
+    {
+      "type": "use_line", "name": "Use line + evidence link", "limit": 1,
+      "settings": [
+        { "type": "paragraph", "content": "Approved wording from the product's vf.card_use_line evidence entry." },
+        { "type": "text", "id": "link_text", "label": "Evidence link", "default": "See the evidence" },
+        { "type": "text", "id": "proof_anchor", "label": "Link to", "default": "#vf-proof" }
+      ]
+    },
+    {
+      "type": "name_tag", "name": "Name Tag", "limit": 1,
+      "settings": [
+        { "type": "text", "id": "prompt", "label": "Prompt", "default": "Who's it for? Tell us their name and weight." },
+        { "type": "checkbox", "id": "show_name", "label": "Show the pet name box", "default": true },
+        { "type": "text", "id": "name_placeholder", "label": "Name placeholder", "default": "Your pet's name (optional)" },
+        { "type": "text", "id": "row_label", "label": "Mobile row", "default": "Personalise for your pet" },
+        { "type": "text", "id": "size_label", "label": "Size tiles (screen readers)", "default": "Your dog's size" },
+        { "type": "text", "id": "small_name", "label": "Tile 1", "default": "Small" },
+        { "type": "text", "id": "medium_name", "label": "Tile 2", "default": "Medium" },
+        { "type": "text", "id": "large_name", "label": "Tile 3", "default": "Large" },
+        { "type": "text", "id": "giant_name", "label": "Tile 4", "default": "Giant" },
+        { "type": "range", "id": "small_max", "label": "Small up to", "min": 5, "max": 15, "step": 1, "unit": "kg", "default": 10 },
+        { "type": "range", "id": "medium_max", "label": "Medium up to", "min": 15, "max": 30, "step": 1, "unit": "kg", "default": 25 },
+        { "type": "range", "id": "large_max", "label": "Large up to", "min": 30, "max": 50, "step": 1, "unit": "kg", "default": 40 },
+        { "type": "text", "id": "weight_label", "label": "Weight label", "default": "Exact weight" },
+        { "type": "text", "id": "less_label", "label": "Minus button (screen readers)", "default": "Less" },
+        { "type": "text", "id": "more_label", "label": "Plus button (screen readers)", "default": "More" },
+        { "type": "text", "id": "done_label", "label": "Mobile done button", "default": "Done" },
+        { "type": "text", "id": "close_label", "label": "Close (screen readers)", "default": "Close" }
+      ]
+    },
+    {
+      "type": "sizes", "name": "Size picker", "limit": 1,
+      "settings": [
+        { "type": "text", "id": "label", "label": "Label", "default": "Size" },
+        { "type": "checkbox", "id": "show_per100", "label": "Show price per 100 ml", "default": true }
+      ]
+    },
+    {
+      "type": "purchase", "name": "Purchase options", "limit": 1,
+      "settings": [
+        { "type": "paragraph", "content": "Subscribe shows only when your subscriptions app adds plans to this product. One-time is always selected first." },
+        { "type": "checkbox", "id": "show_subscribe", "label": "Show subscribe", "default": true },
+        { "type": "text", "id": "group_label", "label": "Cards (screen readers)", "default": "How would you like to buy" },
+        { "type": "text", "id": "plan_label", "label": "Delivery label", "default": "Deliver" },
+        { "type": "text", "id": "terms", "label": "Subscription terms", "default": "Pause, skip or cancel from your account." }
+      ]
+    },
+    {
+      "type": "buy", "name": "Buy buttons", "limit": 1,
+      "settings": [
+        { "type": "checkbox", "id": "show_express", "label": "Show express checkout", "default": true },
+        { "type": "text", "id": "qty_label", "label": "Quantity (screen readers)", "default": "Quantity" },
+        { "type": "text", "id": "less_label", "label": "Minus button (screen readers)", "default": "Less" },
+        { "type": "text", "id": "more_label", "label": "Plus button (screen readers)", "default": "More" },
+        { "type": "header", "content": "Out of stock" },
+        { "type": "text", "id": "bis_button", "label": "Alert button", "default": "Get an alert when it's back" },
+        { "type": "text", "id": "bis_label", "label": "Email label", "default": "Your email" },
+        { "type": "text", "id": "bis_send", "label": "Send button", "default": "Notify me" },
+        { "type": "text", "id": "bis_done", "label": "After signing up", "default": "You're on the list. We'll email you when it's back." },
+        { "type": "text", "id": "bis_error", "label": "Error", "default": "Check your email and try again." },
+        { "type": "text", "id": "bis_note", "label": "Small print", "default": "One email when it's back. Nothing else unless you ask." }
+      ]
+    },
+    {
+      "type": "delivery", "name": "Delivery line", "limit": 1,
+      "settings": [
+        { "type": "text", "id": "text", "label": "Text", "info": "Show a same-day cut-off only if it's real.", "default": "Ships in 1–2 business days · Free prepaid shipping" },
+        { "type": "checkbox", "id": "show_cod", "label": "Show COD / UPI note", "default": true },
+        { "type": "text", "id": "cod_text", "label": "COD / UPI note", "default": "COD and UPI available" }
+      ]
+    },
+    {
+      "type": "reassure", "name": "Reassurances", "limit": 1,
+      "settings": [
+        { "type": "select", "id": "icon_1", "label": "Icon 1", "default": "truck", "options": [{ "value": "truck", "label": "Delivery" }, { "value": "flask", "label": "Tested" }, { "value": "return", "label": "Returns" }, { "value": "shield", "label": "Shield" }, { "value": "cash", "label": "Payment" }, { "value": "leaf", "label": "Leaf" }, { "value": "check", "label": "Tick" }] },
+        { "type": "text", "id": "text_1", "label": "Text 1", "default": "Free prepaid shipping" },
+        { "type": "select", "id": "icon_2", "label": "Icon 2", "default": "flask", "options": [{ "value": "truck", "label": "Delivery" }, { "value": "flask", "label": "Tested" }, { "value": "return", "label": "Returns" }, { "value": "shield", "label": "Shield" }, { "value": "cash", "label": "Payment" }, { "value": "leaf", "label": "Leaf" }, { "value": "check", "label": "Tick" }] },
+        { "type": "text", "id": "text_2", "label": "Text 2", "info": "Only what's true, like \"Third-party tested for heavy metals\".", "default": "Third-party tested" },
+        { "type": "select", "id": "icon_3", "label": "Icon 3", "default": "return", "options": [{ "value": "truck", "label": "Delivery" }, { "value": "flask", "label": "Tested" }, { "value": "return", "label": "Returns" }, { "value": "shield", "label": "Shield" }, { "value": "cash", "label": "Payment" }, { "value": "leaf", "label": "Leaf" }, { "value": "check", "label": "Tick" }] },
+        { "type": "text", "id": "text_3", "label": "Text 3", "default": "Easy returns on sealed bottles" }
+      ]
+    },
+    {
+      "type": "safety", "name": "Ask a vet first", "limit": 1,
+      "settings": [
+        { "type": "paragraph", "content": "Opens the product's vf.safety_notes. No jokes here." },
+        { "type": "text", "id": "link_text", "label": "Link", "default": "Ask a vet first if…" },
+        { "type": "text", "id": "heading", "label": "Heading in the pop-up", "default": "Ask a vet first if" },
+        { "type": "text", "id": "close_label", "label": "Close (screen readers)", "default": "Close" }
+      ]
+    },
+    {
+      "type": "text", "name": "Small text",
+      "settings": [
+        { "type": "richtext", "id": "text", "label": "Text" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Vettofit product main",
+      "blocks": [
+        { "type": "labels" }, { "type": "name" }, { "type": "rating" }, { "type": "chips" }, { "type": "use_line" },
+        { "type": "name_tag" }, { "type": "sizes" }, { "type": "purchase" }, { "type": "buy" },
+        { "type": "delivery" }, { "type": "reassure" }, { "type": "safety" }
+      ]
+    }
+  ]
+}
+{% endschema %}

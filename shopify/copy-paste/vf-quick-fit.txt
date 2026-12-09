@@ -1,0 +1,109 @@
+{%- comment -%}
+  Vettofit product page: Quick fit — sections/vf-quick-fit.liquid
+  Two calm lists side by side: "Made for" and "Ask a vet first if".
+  Made for: product metafield vf.made_for (list of single line text). Falls back to the blocks.
+  Ask a vet first: product metafield vf.safety_notes (rich text or multi-line text). No jokes here.
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign p = product
+  assign made = p.metafields.vf.made_for.value
+  assign fallback = section.blocks | where: 'type', 'item'
+  assign sn = p.metafields.vf.safety_notes
+  assign safety_html = ''
+  if sn != blank
+    if sn.type contains 'rich_text'
+      assign safety_html = sn | metafield_tag
+    elsif sn.type contains 'list.'
+      capture safety_html
+        echo '<ul>'
+        for x in sn.value
+          echo '<li>' | append: x | append: '</li>'
+        endfor
+        echo '</ul>'
+      endcapture
+    else
+      assign safety_html = sn.value | escape | newline_to_br | prepend: '<p>' | append: '</p>'
+    endif
+  endif
+  assign has_made = false
+  if made != blank or fallback.size > 0
+    assign has_made = true
+  endif
+-%}
+
+{%- capture s -%}#vf-qf-{{ section.id }}{%- endcapture -%}
+
+{%- if has_made or safety_html != blank -%}
+<section id="vf-qf-{{ section.id }}" class="vf-qf" aria-labelledby="vf-qf-h-{{ section.id }}">
+  <div class="vf-qf__in">
+    <h2 class="vf-qf__h" id="vf-qf-h-{{ section.id }}">{{ ss.heading }}</h2>
+    <div class="vf-qf__grid">
+      {%- if has_made -%}
+        <div class="vf-qf__col">
+          <h3 class="vf-qf__sub">{{ ss.made_heading }}</h3>
+          <ul class="vf-qf__list" role="list">
+            {%- if made != blank -%}
+              {%- for m in made limit: 6 -%}<li><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="5 12.5 10 17 19 7"/></svg><span>{{ m }}</span></li>{%- endfor -%}
+            {%- else -%}
+              {%- for b in fallback limit: 6 -%}<li {{ b.shopify_attributes }}><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="5 12.5 10 17 19 7"/></svg><span>{{ b.settings.text }}</span></li>{%- endfor -%}
+            {%- endif -%}
+          </ul>
+        </div>
+      {%- endif -%}
+      {%- if safety_html != blank -%}
+        <div class="vf-qf__col vf-qf__col--vet">
+          <h3 class="vf-qf__sub">{{ ss.vet_heading }}</h3>
+          <div class="vf-qf__rte">{{ safety_html }}</div>
+        </div>
+      {%- elsif request.design_mode -%}
+        <p class="vf-qf__ed">"{{ ss.vet_heading }}" shows once the product's "safety_notes" metafield is filled. (Only you see this note.)</p>
+      {%- endif -%}
+    </div>
+  </div>
+</section>
+{%- elsif request.design_mode -%}
+  <p style="margin:16px;padding:12px 14px;border-radius:10px;background:#FFF4C2;font:13px/1.45 system-ui">Quick fit: add "made_for" or "safety_notes" to this product, or add "Made for" blocks. (Only you see this note.)</p>
+{%- endif -%}
+
+{% style %}
+  {{ s }} { --c-carbon: var(--vf-carbon, #111); --c-coral: var(--vf-coral, #FF8A74); --c-teal: var(--vf-teal, #09D1C7); background: {% if ss.surface == 'white' %}#FFFFFF{% elsif ss.surface == 'sand' %}#ECE6DA{% else %}var(--vf-chalk, #F7F5EF){% endif %}; color: var(--c-carbon); font-family: var(--vf-font-body, "Inter", system-ui, sans-serif); padding: {{ ss.space_top }}px 16px {{ ss.space_bottom }}px; }
+  {{ s }} :where(h2, h3, p, ul) { margin: 0; padding: 0; }
+  {{ s }} .vf-qf__in { max-width: 1040px; margin: 0 auto; display: grid; gap: 20px; }
+  {{ s }} .vf-qf__h { font-family: var(--vf-font-display, "Inter Display", "Inter", sans-serif); font-weight: 700; font-size: clamp(26px, 2vw + 18px, 38px); line-height: 1.1; letter-spacing: -0.02em; }
+  {{ s }} .vf-qf__grid { display: grid; gap: 16px; }
+  {{ s }} .vf-qf__col { display: grid; gap: 12px; align-content: start; padding: 20px; border-radius: 18px; background: #FFFFFF; border: 1px solid rgba(17,17,17,.12); }
+  {{ s }} .vf-qf__col--vet { border-color: var(--c-carbon); }
+  {{ s }} .vf-qf__sub { font-size: 17px; font-weight: 700; }
+  {{ s }} .vf-qf__list { list-style: none; display: grid; gap: 10px; }
+  {{ s }} .vf-qf__list li { display: flex; gap: 10px; font-size: 16px; line-height: 1.45; }
+  {{ s }} .vf-qf__list svg { flex: none; width: 20px; height: 20px; margin-top: 2px; fill: none; stroke: var(--c-carbon); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; background: rgba(9,209,199,.2); border-radius: 50%; padding: 2px; box-sizing: border-box; }
+  {{ s }} .vf-qf__rte { font-size: 16px; line-height: 1.6; }
+  {{ s }} .vf-qf__rte ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+  {{ s }} .vf-qf__rte p + p { margin-top: 8px; }
+  {{ s }} .vf-qf__ed { padding: 12px 14px; border-radius: 10px; background: #FFF4C2; font-size: 13px; }
+  @media (min-width: 750px) { {{ s }} .vf-qf__grid { grid-template-columns: 1fr 1fr; } }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "Vettofit quick fit",
+  "tag": "div",
+  "class": "vf-quick-fit-section",
+  "enabled_on": { "templates": ["product"] },
+  "settings": [
+    { "type": "paragraph", "content": "Made for: product metafield vf.made_for. Ask a vet first: vf.safety_notes." },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Is it a good fit?" },
+    { "type": "text", "id": "made_heading", "label": "Made for heading", "default": "Made for" },
+    { "type": "text", "id": "vet_heading", "label": "Vet heading", "default": "Ask a vet first if" },
+    { "type": "select", "id": "surface", "label": "Background", "default": "chalk", "options": [{ "value": "chalk", "label": "Chalk" }, { "value": "white", "label": "White" }, { "value": "sand", "label": "Sand" }] },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 40, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 40, "unit": "px" }
+  ],
+  "blocks": [
+    { "type": "item", "name": "Made for (backup)", "settings": [ { "type": "text", "id": "text", "label": "Text", "info": "Used only if the product has no made_for metafield.", "default": "Adult dogs who need extra omega-3 in their diet" } ] }
+  ],
+  "presets": [{ "name": "Vettofit quick fit" }]
+}
+{% endschema %}

@@ -1,0 +1,180 @@
+{%- comment -%}
+  Vettofit product page: Dose dial — sections/vf-dose-dial.liquid
+  "Pump, stir, serve. That's it."
+  Full feeding table in pumps, from product metafield vf.feeding_guide (min_kg, max_kg, pumps_per_day).
+  The row that matches the weight saved in the Name Tag is highlighted ("Bruno's row").
+  Three icon steps, one storage line, and an optional half-dose line (off by default; only if vet-approved).
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign rows = product.metafields.vf.feeding_guide.value
+  assign sp_raw = product.metafields.vf.species.value | append: '' | downcase
+  assign sp = 'dog'
+  if sp_raw contains 'cat' and sp_raw contains 'dog'
+    assign sp = 'any'
+  elsif sp_raw contains 'cat'
+    assign sp = 'cat'
+  elsif sp_raw == blank
+    assign t_low = product.title | downcase
+    if t_low contains 'for cat'
+      assign sp = 'cat'
+    endif
+  endif
+-%}
+
+{%- capture s -%}#vf-dd-{{ section.id }}{%- endcapture -%}
+
+<vf-dose-dial id="vf-dd-{{ section.id }}" class="vf-dd" data-species="{{ sp }}" data-row-named="{{ ss.row_named | escape }}">
+  <section class="vf-dd__in" aria-labelledby="vf-dd-h-{{ section.id }}">
+    <div class="vf-dd__head">
+      <h2 class="vf-dd__h" id="vf-dd-h-{{ section.id }}">{{ ss.heading }}</h2>
+      {%- if ss.intro != blank -%}<p class="vf-dd__intro">{{ ss.intro }}</p>{%- endif -%}
+    </div>
+
+    <ol class="vf-dd__steps" role="list">
+      {%- for i in (1..3) -%}
+        {%- liquid
+          assign k = 'step_' | append: i
+          assign txt = ss[k]
+        -%}
+        {%- if txt != blank -%}
+          <li class="vf-dd__step">
+            <span class="vf-dd__ic" aria-hidden="true">
+              {%- case i -%}
+                {%- when 1 -%}<svg viewBox="0 0 40 40"><path d="M16 4h8v6h-8zM20 10v4M13 14h14l2 4v16a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2V18z"/><path d="M28 6h5"/></svg>
+                {%- when 2 -%}<svg viewBox="0 0 40 40"><path d="M6 22h28c0 7-6 12-14 12S6 29 6 22z"/><path d="M22 22l8-16"/><path d="M14 27c2 1 6 1 8 0"/></svg>
+                {%- else -%}<svg viewBox="0 0 40 40"><path d="M5 26h30c0 5-5 8-15 8S5 31 5 26z"/><path d="M14 20c0-3 2-4 2-7M20 20c0-3 2-4 2-7M26 20c0-3 2-4 2-7"/></svg>
+              {%- endcase -%}
+            </span>
+            <span class="vf-dd__sn" aria-hidden="true">{{ i }}</span>
+            <span class="vf-dd__st">{{ txt }}</span>
+          </li>
+        {%- endif -%}
+      {%- endfor -%}
+    </ol>
+
+    {%- if rows != blank -%}
+      <div class="vf-dd__tablewrap">
+        <table class="vf-dd__table">
+          <caption class="vf-dd__cap">{{ ss.table_caption }}</caption>
+          <thead><tr><th scope="col">{{ ss.col_weight }}</th><th scope="col">{{ ss.col_pumps }}</th></tr></thead>
+          <tbody>
+            {%- for r in rows -%}
+              {%- liquid
+                assign mn = r.min_kg.value | default: 0 | times: 1.0
+                assign mx = r.max_kg.value | default: 0 | times: 1.0
+                assign pu = r.pumps_per_day.value | default: r.pumps.value | default: 0
+                assign mn_t = mn | round: 1 | append: '' | remove: '.0'
+                assign mx_t = mx | round: 1 | append: '' | remove: '.0'
+              -%}
+              <tr data-min="{{ mn }}" data-max="{{ mx }}">
+                <th scope="row">{% if forloop.last and mx >= 90 %}{{ mn_t }} kg and over{% else %}{{ mn_t }}–{{ mx_t }} kg{% endif %}<span class="vf-dd__you" data-you hidden></span></th>
+                <td>{{ pu }} {% if pu == 1 or pu == '1' %}{{ ss.pump_one }}{% else %}{{ ss.pump_many }}{% endif %}</td>
+              </tr>
+            {%- endfor -%}
+          </tbody>
+        </table>
+      </div>
+      {%- if ss.out_of_range != blank -%}<p class="vf-dd__note">{{ ss.out_of_range }}</p>{%- endif -%}
+    {%- elsif request.design_mode -%}
+      <p class="vf-dd__ed">The feeding table comes from this product's "feeding_guide" metafield. Use your vet-approved pump table. (Only you see this note.)</p>
+    {%- endif -%}
+
+    {%- if ss.show_half and ss.half_line != blank -%}<p class="vf-dd__half">{{ ss.half_line }}</p>{%- endif -%}
+    {%- if ss.storage != blank -%}
+      <p class="vf-dd__store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7l14 10M19 7 5 17"/></svg><span>{{ ss.storage }}</span></p>
+    {%- endif -%}
+  </section>
+</vf-dose-dial>
+
+{% style %}
+  {{ s }} { --c-carbon: var(--vf-carbon, #111); --c-teal: var(--vf-teal, #09D1C7); --c-coral: var(--vf-coral, #FF8A74); display: block; background: {% if ss.surface == 'white' %}#FFFFFF{% elsif ss.surface == 'sand' %}#ECE6DA{% else %}var(--vf-chalk, #F7F5EF){% endif %}; color: var(--c-carbon); font-family: var(--vf-font-body, "Inter", system-ui, sans-serif); padding: {{ ss.space_top }}px 16px {{ ss.space_bottom }}px; }
+  {{ s }} :where(h2, p, ol, table) { margin: 0; padding: 0; }
+  {{ s }} [hidden] { display: none !important; }
+  {{ s }} .vf-dd__in { max-width: 760px; margin: 0 auto; display: grid; gap: 24px; }
+  {{ s }} .vf-dd__head { display: grid; gap: 8px; }
+  {{ s }} .vf-dd__h { font-family: var(--vf-font-display, "Inter Display", "Inter", sans-serif); font-weight: 700; font-size: clamp(26px, 2vw + 18px, 38px); line-height: 1.1; letter-spacing: -0.02em; }
+  {{ s }} .vf-dd__intro { font-size: 17px; line-height: 1.5; color: rgba(17,17,17,.72); }
+  {{ s }} .vf-dd__steps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  {{ s }} .vf-dd__step { position: relative; display: grid; justify-items: center; gap: 8px; padding: 16px 8px; border-radius: 16px; background: #FFFFFF; border: 1px solid rgba(17,17,17,.12); text-align: center; }
+  {{ s }} .vf-dd__ic svg { width: 44px; height: 44px; fill: none; stroke: var(--c-carbon); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  {{ s }} .vf-dd__sn { position: absolute; top: 8px; left: 8px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--c-coral); font-size: 12px; font-weight: 700; }
+  {{ s }} .vf-dd__st { font-size: 14px; font-weight: 600; line-height: 1.35; }
+  {{ s }} .vf-dd__tablewrap { border-radius: 16px; overflow: hidden; border: 1px solid rgba(17,17,17,.14); background: #FFFFFF; }
+  {{ s }} .vf-dd__table { width: 100%; border-collapse: collapse; font-size: 16px; }
+  {{ s }} .vf-dd__cap { caption-side: top; text-align: left; padding: 14px 16px 6px; font-weight: 700; font-size: 15px; }
+  {{ s }} .vf-dd__table th, {{ s }} .vf-dd__table td { padding: 12px 16px; text-align: left; border-top: 1px solid rgba(17,17,17,.1); font-variant-numeric: tabular-nums; }
+  {{ s }} .vf-dd__table thead th { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(17,17,17,.65); border-top: 0; }
+  {{ s }} .vf-dd__table tbody th { font-weight: 600; }
+  {{ s }} .vf-dd__table td { font-weight: 700; }
+  {{ s }} .vf-dd__table tr.is-you { background: rgba(9,209,199,.16); }
+  {{ s }} .vf-dd__table tr.is-you th { box-shadow: inset 4px 0 0 var(--c-teal); }
+  {{ s }} .vf-dd__you { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--c-carbon); color: #FFFFFF; font-size: 12px; font-weight: 700; vertical-align: 1px; }
+  {{ s }} .vf-dd__note, {{ s }} .vf-dd__half { font-size: 14px; line-height: 1.5; color: rgba(17,17,17,.72); }
+  {{ s }} .vf-dd__store { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
+  {{ s }} .vf-dd__store svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--c-teal); stroke-width: 2; stroke-linecap: round; }
+  {{ s }} .vf-dd__ed { padding: 12px 14px; border-radius: 10px; background: #FFF4C2; font-size: 13px; }
+  @media (max-width: 400px) { {{ s }} .vf-dd__st { font-size: 13px; } {{ s }} .vf-dd__ic svg { width: 36px; height: 36px; } }
+{% endstyle %}
+
+<script>
+  (function () {
+    if (customElements.get('vf-dose-dial')) return;
+    class VfDoseDial extends HTMLElement {
+      connectedCallback() {
+        var self = this;
+        this.mark();
+        this._h = function () { self.mark(); };
+        document.addEventListener('vf:pet-tag', this._h);
+        window.addEventListener('storage', this._h);
+      }
+      disconnectedCallback() { document.removeEventListener('vf:pet-tag', this._h); window.removeEventListener('storage', this._h); }
+      mark() {
+        var tag = {}; try { tag = JSON.parse(localStorage.getItem('vf_pet_tag') || 'null') || {}; } catch (e) {}
+        var sp = this.dataset.species, w = Number(tag.weight), ok = w > 0 && (sp === 'any' || tag.species === sp);
+        var name = (tag.name || '').trim(); if (name.length > 14) name = '';
+        var label = name ? this.dataset.rowNamed.replace(/\[name's\]/g, /s$/i.test(name) ? name + "'" : name + "'s").replace(/\[name\]/g, name) : '';
+        var hit = false;
+        this.querySelectorAll('tbody tr').forEach(function (tr) {
+          var on = ok && !hit && w >= Number(tr.dataset.min) && w <= Number(tr.dataset.max);
+          if (on) hit = true;
+          tr.classList.toggle('is-you', on);
+          var y = tr.querySelector('[data-you]'); if (y) { y.hidden = !(on && label); y.textContent = label; }
+        });
+      }
+    }
+    customElements.define('vf-dose-dial', VfDoseDial);
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Vettofit dose dial",
+  "tag": "div",
+  "class": "vf-dose-dial-section",
+  "enabled_on": { "templates": ["product"] },
+  "settings": [
+    { "type": "paragraph", "content": "The table reads the product's vf.feeding_guide. The row matching the shopper's Name Tag weight is highlighted." },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Pump, stir, serve. That's it." },
+    { "type": "text", "id": "intro", "label": "Intro line", "default": "Once a day, with a meal." },
+    { "type": "text", "id": "step_1", "label": "Step 1", "default": "Pump onto food" },
+    { "type": "text", "id": "step_2", "label": "Step 2", "default": "Stir it in" },
+    { "type": "text", "id": "step_3", "label": "Step 3", "default": "Serve" },
+    { "type": "text", "id": "table_caption", "label": "Table caption", "default": "How much a day" },
+    { "type": "text", "id": "col_weight", "label": "Weight column", "default": "Weight" },
+    { "type": "text", "id": "col_pumps", "label": "Pumps column", "default": "Pumps a day" },
+    { "type": "text", "id": "pump_one", "label": "Word for 1 pump", "default": "pump" },
+    { "type": "text", "id": "pump_many", "label": "Word for 2+ pumps", "default": "pumps" },
+    { "type": "text", "id": "row_named", "label": "Tag on the highlighted row", "info": "[name] or [name's] fills in from the Name Tag. Hidden if no name.", "default": "[name's] row" },
+    { "type": "text", "id": "out_of_range", "label": "Below the table", "default": "Outside these weights, or if your pet has a health condition, check with your vet first." },
+    { "type": "checkbox", "id": "show_half", "label": "Show half-dose line", "info": "Only turn on if your vet has approved starting with a half dose.", "default": false },
+    { "type": "text", "id": "half_line", "label": "Half-dose line", "default": "New to fish oil? Start with half the amount for the first week." },
+    { "type": "text", "id": "storage", "label": "Storage line", "default": "Store in a cool, dry place. Close the pump after use." },
+    { "type": "select", "id": "surface", "label": "Background", "default": "chalk", "options": [{ "value": "chalk", "label": "Chalk" }, { "value": "white", "label": "White" }, { "value": "sand", "label": "Sand" }] },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 56, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 56, "unit": "px" }
+  ],
+  "presets": [{ "name": "Vettofit dose dial" }]
+}
+{% endschema %}

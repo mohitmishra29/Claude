@@ -17,7 +17,7 @@
   - "Name on this page" changes only the visible name. Search data keeps the real name.
 
   Health facts come from product data, never typed into the section:
-  vf.benefits, vf.feeding_guide, vf.ml_per_pump, vf.volume_ml, vf.species, reviews.rating.
+  vettofit.benefits, vettofit.feeding_guide, vettofit.ml_per_pump, vettofit.volume_ml, vettofit.species, reviews.rating.
 {%- endcomment -%}
 
 {%- liquid
@@ -77,7 +77,7 @@
         {%- liquid
           assign variant = product.selected_or_first_available_variant
 
-          assign species_raw = product.metafields.vf.species.value | downcase
+          assign species_raw = product.metafields.vettofit.species.value | default: product.metafields.vf.species.value | downcase
           assign show_for = block.settings.show_for
           if show_for == 'auto'
             if species_raw contains 'dog'
@@ -120,14 +120,15 @@
           endcomment
           assign pumps = 0
           assign w = weight | times: 1.0
-          for r in product.metafields.vf.feeding_guide.value
+          assign fg_rows = product.metafields.vettofit.feeding_guide.value | default: product.metafields.vf.feeding_guide.value
+          for r in fg_rows
             assign mn = r.min_kg.value | times: 1.0
             assign mx = r.max_kg.value | times: 1.0
             if w >= mn and w <= mx and pumps == 0
               assign pumps = r.pumps_per_day.value | default: r.pumps.value | default: 0 | times: 1.0
             endif
           endfor
-          assign ml_pp = product.metafields.vf.ml_per_pump.value | default: 0 | times: 1.0
+          assign ml_pp = product.metafields.vettofit.ml_per_pump.value | default: product.metafields.vf.ml_per_pump.value | default: 0 | times: 1.0
           assign daily_ml = ml_pp | times: pumps
           assign pumps_int = pumps | round
 
@@ -150,13 +151,13 @@
           endif
           assign video = block.settings.video
           if video == blank
-            assign video = product.metafields.vf.ritual_video.value
+            assign video = product.metafields.vettofit.ritual_video.value | default: product.metafields.vf.ritual_video.value
           endif
           if video != blank
             assign media_fit = 'cover'
           endif
 
-          assign vol0 = variant.metafields.vf.volume_ml.value | default: product.metafields.vf.volume_ml.value | default: 0 | times: 1.0
+          assign vol0 = variant.metafields.vettofit.volume_ml.value | default: variant.metafields.vf.volume_ml.value | default: product.metafields.vettofit.volume_ml.value | default: product.metafields.vf.volume_ml.value | default: 0 | times: 1.0
           assign days0 = 0
           if vol0 > 0 and daily_ml > 0
             assign days0 = vol0 | divided_by: daily_ml | floor
@@ -193,7 +194,7 @@
           {"variants":[
             {%- for v in product.variants -%}
               {%- liquid
-                assign vol = v.metafields.vf.volume_ml.value | default: product.metafields.vf.volume_ml.value | default: 0 | times: 1.0
+                assign vol = v.metafields.vettofit.volume_ml.value | default: v.metafields.vf.volume_ml.value | default: product.metafields.vettofit.volume_ml.value | default: product.metafields.vf.volume_ml.value | default: 0 | times: 1.0
                 assign days = 0
                 if vol > 0 and daily_ml > 0
                   assign days = vol | divided_by: daily_ml | floor
@@ -358,8 +359,8 @@
                 </p>
               {%- endif -%}
 
-              {%- comment -%} Benefits from the product's vf.benefits metafield {%- endcomment -%}
-              {%- assign benefits = product.metafields.vf.benefits.value -%}
+              {%- comment -%} Benefits from the product's vettofit.benefits metafield {%- endcomment -%}
+              {%- assign benefits = product.metafields.vettofit.benefits.value | default: product.metafields.vf.benefits.value -%}
               {%- assign benefits_limit = block.settings.benefits_count | default: 3 | plus: 0 -%}
               {%- if benefits != blank -%}
                 <ul class="vf-benefits" role="list" aria-label="Benefits">
@@ -390,7 +391,7 @@
                   {%- endfor -%}
                 </ul>
               {%- elsif request.design_mode -%}
-                <p class="vf-rows__note">Benefits come from this product's "benefits" metafield (vf.benefits). (Only you see this note.)</p>
+                <p class="vf-rows__note">Benefits come from this product's "benefits" metafield (vettofit.benefits). (Only you see this note.)</p>
               {%- endif -%}
 
               {%- comment -%} ---------- Buy box ---------- {%- endcomment -%}

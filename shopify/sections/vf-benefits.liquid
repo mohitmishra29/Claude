@@ -1,14 +1,14 @@
 {%- comment -%}
   Vettofit product page: Benefits — sections/vf-benefits.liquid
   3 to 5 columns of what the product is for. Coral monoline icons. Calm words, approved lines only.
-  Source: product metafield vf.benefits (list of vf_benefit: title, support_line, icon).
+  Source: product metafield vettofit.benefits (list of vf_benefit: title, support_line, icon).
   Icon keyword in the entry picks the drawing: coat, skin, heart, joint, gut, calm, dental, immun.
   Falls back to the section's blocks if the product has no benefits.
 {%- endcomment -%}
 
 {%- liquid
   assign ss = section.settings
-  assign list = product.metafields.vf.benefits.value
+  assign list = product.metafields.vettofit.benefits.value | default: product.metafields.vf.benefits.value
   assign fallback = section.blocks | where: 'type', 'benefit'
   assign use_mf = false
   if list != blank
@@ -118,7 +118,7 @@
   "class": "vf-benefits-section",
   "enabled_on": { "templates": ["product"] },
   "settings": [
-    { "type": "paragraph", "content": "Reads the product's vf.benefits metafield. Use approved, calm wording only (supports, helps maintain). No \"boosts\" or cure claims." },
+    { "type": "paragraph", "content": "Reads the product's vettofit.benefits metafield. Use approved, calm wording only (supports, helps maintain). No \"boosts\" or cure claims." },
     { "type": "text", "id": "heading", "label": "Heading", "default": "What it's for." },
     { "type": "text", "id": "intro", "label": "Intro line" },
     { "type": "range", "id": "max_items", "label": "Most benefits", "min": 3, "max": 5, "step": 1, "default": 4 },

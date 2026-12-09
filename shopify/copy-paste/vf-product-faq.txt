@@ -1,13 +1,13 @@
 {%- comment -%}
   Vettofit product page: FAQ — sections/vf-product-faq.liquid
   Plain answers, accordions, first one open. FAQPage structured data included.
-  Source: product metafield vf.faq (list of vf_faq: question, answer). Falls back to the section's blocks.
+  Source: product metafield vettofit.faq (list of vf_faq: question, answer). Falls back to the section's blocks.
   Anchor: #faq
 {%- endcomment -%}
 
 {%- liquid
   assign ss = section.settings
-  assign list = product.metafields.vf.faq.value
+  assign list = product.metafields.vettofit.faq.value | default: product.metafields.vf.faq.value
   assign fallback = section.blocks | where: 'type', 'question'
   assign use_mf = false
   if list != blank
@@ -108,7 +108,7 @@
   "class": "vf-product-faq-section",
   "enabled_on": { "templates": ["product"] },
   "settings": [
-    { "type": "paragraph", "content": "Reads the product's vf.faq metafield. Plain answers, no jokes." },
+    { "type": "paragraph", "content": "Reads the product's vettofit.faq metafield. Plain answers, no jokes." },
     { "type": "text", "id": "heading", "label": "Heading", "default": "Good questions." },
     { "type": "checkbox", "id": "first_open", "label": "Open the first question", "default": true },
     { "type": "select", "id": "surface", "label": "Background", "default": "white", "options": [{ "value": "chalk", "label": "Chalk" }, { "value": "white", "label": "White" }, { "value": "sand", "label": "Sand" }] },

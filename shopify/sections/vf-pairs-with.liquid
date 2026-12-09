@@ -1,14 +1,14 @@
 {%- comment -%}
   Vettofit product page: Pairs with — sections/vf-pairs-with.liquid
   Up to 2 cards. Calm, not pushy.
-  Source: product metafields vf.sibling_product (the other species) and vf.complementary_product.
+  Source: product metafields vettofit.sibling_product (the other species) and vettofit.complementary_product.
   If both are empty, the products picked in the section settings are used.
 {%- endcomment -%}
 
 {%- liquid
   assign ss = section.settings
-  assign a = product.metafields.vf.complementary_product.value
-  assign b = product.metafields.vf.sibling_product.value
+  assign a = product.metafields.vettofit.complementary_product.value | default: product.metafields.vf.complementary_product.value
+  assign b = product.metafields.vettofit.sibling_product.value | default: product.metafields.vf.sibling_product.value
   if a == blank
     assign a = ss.product_1
   endif
@@ -52,10 +52,10 @@
         -%}
         {%- if pp != blank -%}
           {%- liquid
-            assign nm = pp.metafields.vf.card_title.value | default: pp.title
-            assign sp_raw = pp.metafields.vf.species.value | append: '' | downcase
+            assign nm = pp.metafields.vettofit.card_title.value | default: pp.metafields.vf.card_title.value | default: pp.title
+            assign sp_raw = pp.metafields.vettofit.species.value | default: pp.metafields.vf.species.value | append: '' | downcase
             assign t_low = pp.title | downcase
-            if n == 2 and product.metafields.vf.sibling_product.value != blank
+            if n == 2 and b != blank
               if sp_raw contains 'cat' or t_low contains 'for cat'
                 assign tag = ss.tag_cat
               elsif sp_raw contains 'dog' or t_low contains 'for dog'
@@ -111,7 +111,7 @@
   "class": "vf-pairs-with-section",
   "enabled_on": { "templates": ["product"] },
   "settings": [
-    { "type": "paragraph", "content": "Reads vf.complementary_product and vf.sibling_product. The pickers below are used only if those are empty." },
+    { "type": "paragraph", "content": "Reads vettofit.complementary_product and vettofit.sibling_product. The pickers below are used only if those are empty." },
     { "type": "text", "id": "heading", "label": "Heading", "default": "Pairs well with" },
     { "type": "product", "id": "product_1", "label": "Backup product 1" },
     { "type": "text", "id": "tag_1", "label": "Tag on card 1", "default": "Goes with this" },

@@ -132,36 +132,40 @@ A) METAOBJECTS FIRST (Settings → Custom data → Metaobjects → Add definitio
      consent_confirmed  True or false   The vet card shows ONLY when ticked.
 
 B) PRODUCT METAFIELDS (Settings → Custom data → Products → Add definition)
-   Namespace and key = exactly as written (vf.xxx).
+   Namespace and key = exactly as written (vettofit.xxx).
+   Shopify needs a namespace of at least 3 letters, so new ones use
+   "vettofit." Any metafield you ALREADY have as "vf.xxx" keeps working:
+   the sections read vettofit.xxx first, then fall back to vf.xxx.
+   "(you have this)" below means you may already have it under vf.
 
-   vf.species               Single line text    dog  or  cat
-   vf.card_title            Single line text    Short name, e.g. Salmon Oil
-   vf.need_primary          (you have this)     e.g. Skin & coat
-   vf.playful_line          Single line text    NEW  max 70 characters.
+   vettofit.species               Single line text    dog  or  cat
+   vettofit.card_title            Single line text    Short name, e.g. Salmon Oil
+   vettofit.need_primary          (you have this)     e.g. Skin & coat
+   vettofit.playful_line          Single line text    NEW  max 70 characters.
                                                 e.g. One pump a day. Dinner just got an upgrade.
                                                 No health claims here.
-   vf.fact_chips            List of single line text   NEW  2–4 FACTS only:
+   vettofit.fact_chips            List of single line text   NEW  2–4 FACTS only:
                                                 200 ml pump bottle / Wild Alaskan salmon
-   vf.card_use_line         Metaobject (vf_evidence)    The approved use line
-   vf.feeding_guide         List of metaobjects (vf_feeding_row)
-   vf.ml_per_pump           Decimal             e.g. 1.0
-   vf.volume_ml             Integer             e.g. 200 (variant metafield
-                                                vf.volume_ml wins if you have sizes)
-   vf.sibling_product       Product             The cat version on the dog product,
+   vettofit.card_use_line         Metaobject (vf_evidence)    The approved use line
+   vettofit.feeding_guide         List of metaobjects (vf_feeding_row)
+   vettofit.ml_per_pump           Decimal             e.g. 1.0
+   vettofit.volume_ml             Integer             e.g. 200 (variant metafield
+                                                vettofit.volume_ml wins if you have sizes)
+   vettofit.sibling_product       Product             The cat version on the dog product,
                                                 and the dog version on the cat product
-   vf.complementary_product Product             NEW  optional, for "Pairs with"
-   vf.made_for              List of single line text   NEW  e.g. Dogs with dry, flaky coats
-   vf.safety_notes          Rich text           "Ask a vet first if…" list
-   vf.benefits              List of metaobjects (vf_benefit)
-   vf.mechanism             Multi-line text     NEW  optional, "How it works" line
-   vf.ingredients           List of metaobjects (vf_ingredient)  NEW
-   vf.sourcing_steps        List of metaobjects (vf_sourcing_step)  NEW
-   vf.vet_reviewer          Metaobject (vf_expert)  NEW
-   vf.reviewed_on           Date                NEW  when the vet checked the page
-   vf.evidence              List of metaobjects (vf_evidence)
-   vf.faq                   List of metaobjects (vf_faq)  NEW
-   vf.watch_for             Rich text           (you have this)
-   vf.result_window         Integer (weeks)     (you have this)
+   vettofit.complementary_product Product             NEW  optional, for "Pairs with"
+   vettofit.made_for              List of single line text   NEW  e.g. Dogs with dry, flaky coats
+   vettofit.safety_notes          Rich text           "Ask a vet first if…" list
+   vettofit.benefits              List of metaobjects (vf_benefit)
+   vettofit.mechanism             Multi-line text     NEW  optional, "How it works" line
+   vettofit.ingredients           List of metaobjects (vf_ingredient)  NEW
+   vettofit.sourcing_steps        List of metaobjects (vf_sourcing_step)  NEW
+   vettofit.vet_reviewer          Metaobject (vf_expert)  NEW
+   vettofit.reviewed_on           Date                NEW  when the vet checked the page
+   vettofit.evidence              List of metaobjects (vf_evidence)
+   vettofit.faq                   List of metaobjects (vf_faq)  NEW
+   vettofit.watch_for             Rich text           (you have this)
+   vettofit.result_window         Integer (weeks)     (you have this)
 
    Every section has a backup: if a metafield is empty, the section either
    uses its own blocks or hides itself. Nothing breaks while you fill them in.

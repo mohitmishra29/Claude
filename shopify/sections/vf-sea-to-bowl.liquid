@@ -1,13 +1,13 @@
 {%- comment -%}
   Vettofit product page: Sea to bowl — sections/vf-sea-to-bowl.liquid
   The sourcing story in real photos. Swipe row on mobile, a row of cards on desktop.
-  Steps: product metafield vf.sourcing_steps (list of vf_sourcing_step: title, line, photo).
+  Steps: product metafield vettofit.sourcing_steps (list of vf_sourcing_step: title, line, photo).
   Falls back to the section's blocks. A step without a photo is skipped (real photos only).
 {%- endcomment -%}
 
 {%- liquid
   assign ss = section.settings
-  assign list = product.metafields.vf.sourcing_steps.value
+  assign list = product.metafields.vettofit.sourcing_steps.value | default: product.metafields.vf.sourcing_steps.value
   assign fallback = section.blocks | where: 'type', 'step'
   assign shown = 0
 -%}
@@ -96,7 +96,7 @@
   "class": "vf-sea-to-bowl-section",
   "enabled_on": { "templates": ["product"] },
   "settings": [
-    { "type": "paragraph", "content": "Reads the product's vf.sourcing_steps metafield. Real photos only: a step without a photo is skipped." },
+    { "type": "paragraph", "content": "Reads the product's vettofit.sourcing_steps metafield. Real photos only: a step without a photo is skipped." },
     { "type": "text", "id": "heading", "label": "Heading", "default": "From sea to bowl." },
     { "type": "text", "id": "intro", "label": "Intro line", "default": "Where it comes from, and what happens before it reaches dinner." },
     { "type": "select", "id": "surface", "label": "Background", "default": "white", "options": [{ "value": "chalk", "label": "Chalk" }, { "value": "white", "label": "White" }, { "value": "sand", "label": "Sand" }] },

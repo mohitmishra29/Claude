@@ -7,13 +7,13 @@
   Mobile:  photo first, then the checklist as a short card.
 
   Data (approved wording only):
-  - Checklist: product metafield vf.watch_for (rich text). If empty, the "Sign to watch" blocks
+  - Checklist: product metafield vettofit.watch_for (rich text). If empty, the "Sign to watch" blocks
     in this section are used instead (observations only, no results or timelines).
-  - Vet line: product metafield vf.safety_notes. If empty, a fixed safe sentence is used.
+  - Vet line: product metafield vettofit.safety_notes. If empty, a fixed safe sentence is used.
     The vet line has NO off switch.
-  - Reminder timing: product metafield vf.result_window (number of weeks). Never typed here.
+  - Reminder timing: product metafield vettofit.result_window (number of weeks). Never typed here.
     If it's missing, no timing is mentioned.
-  - Dog / Cat: if a "Cat version" block is added (or the dog product has vf.sibling_product), the checklist
+  - Dog / Cat: if a "Cat version" block is added (or the dog product has vettofit.sibling_product), the checklist
     and vet line follow the page's Dog / Cat switch.
 
   Reminder: Shopify customer form (email) tagged "vf-coat-check" (+ species, + weeks), and/or a
@@ -26,7 +26,7 @@
   assign cat_block = section.blocks | where: 'type', 'cat_product' | first
   assign cat_product = cat_block.settings.product
   if cat_product == blank and dog_product != blank
-    assign cat_product = dog_product.metafields.vf.sibling_product.value
+    assign cat_product = dog_product.metafields.vettofit.sibling_product.value | default: dog_product.metafields.vf.sibling_product.value
   endif
   assign has_cat = false
   if cat_product != blank and dog_product != blank and cat_product.id != dog_product.id
@@ -41,7 +41,7 @@
     assign dog_product = product
     assign has_cat = false
     assign only_sp = 'dog'
-    assign sp_txt = product.metafields.vf.species.value | append: '' | downcase
+    assign sp_txt = product.metafields.vettofit.species.value | default: product.metafields.vf.species.value | append: '' | downcase
     assign t_low = product.title | downcase
     if sp_txt contains 'cat' and sp_txt contains 'dog'
       assign only_sp = 'dog'
@@ -58,7 +58,7 @@
   assign form_id = 'vf-watch-form-' | append: section.id
   assign heading_id = 'vf-watch-h-' | append: section.id
 
-  assign weeks = dog_product.metafields.vf.result_window.value | default: 0 | plus: 0
+  assign weeks = dog_product.metafields.vettofit.result_window.value | default: dog_product.metafields.vf.result_window.value | default: 0 | plus: 0
 -%}
 
 {%- comment -%} One checklist + vet line per species (dog always; cat when set) {%- endcomment -%}
@@ -75,8 +75,8 @@
         assign p = cat_product
         assign sp = 'cat'
       endif
-      assign watch = p.metafields.vf.watch_for
-      assign safety = p.metafields.vf.safety_notes
+      assign watch = p.metafields.vettofit.watch_for | default: p.metafields.vf.watch_for
+      assign safety = p.metafields.vettofit.safety_notes | default: p.metafields.vf.safety_notes
     -%}
     <div class="vf-watch__species" data-species="{{ sp }}"{% if n == 2 %} hidden{% endif %}>
       {%- if watch != blank -%}

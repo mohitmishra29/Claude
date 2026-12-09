@@ -9,11 +9,11 @@
   Sticky buy bar appears once the main button scrolls away.
 
   Every number comes from product data. Nothing is invented:
-  - Dose: metafield vf.feeding_guide (rows with min_kg, max_kg, pumps_per_day)
-  - Bottle life: vf.volume_ml (variant or product) ÷ (vf.ml_per_pump × pumps)
+  - Dose: metafield vettofit.feeding_guide (rows with min_kg, max_kg, pumps_per_day)
+  - Bottle life: vettofit.volume_ml (variant or product) ÷ (vettofit.ml_per_pump × pumps)
   - Cost per day: price ÷ days. If a value is missing, that number hides itself.
-  Also uses: vf.species, vf.need_primary, vf.sibling_product, vf.playful_line, vf.fact_chips,
-  vf.card_use_line (vf_evidence), vf.safety_notes, vf.card_title, reviews.rating, reviews.rating_count.
+  Also uses: vettofit.species, vettofit.need_primary, vettofit.sibling_product, vettofit.playful_line, vettofit.fact_chips,
+  vettofit.card_use_line (vf_evidence), vettofit.safety_notes, vettofit.card_title, reviews.rating, reviews.rating_count.
   The pet's name and weight stay in the shopper's browser (key "vf_pet_tag"). "Forget" clears them.
   Out of stock: no buy buttons. "Get an alert when it's back" (customer tagged bis_[handle]).
 {%- endcomment -%}
@@ -25,7 +25,7 @@
   assign form_id = 'vf-pm-form-' | append: section.id
   assign bis_id = 'vf-pm-bis-' | append: section.id
 
-  assign sp_raw = p.metafields.vf.species.value | append: '' | downcase
+  assign sp_raw = p.metafields.vettofit.species.value | default: p.metafields.vf.species.value | append: '' | downcase
   if sp_raw == blank
     assign t_low = p.title | downcase
     if t_low contains 'for cat'
@@ -43,7 +43,7 @@
     assign sp = 'dog'
   endif
 
-  assign short_name = p.metafields.vf.card_title.value
+  assign short_name = p.metafields.vettofit.card_title.value | default: p.metafields.vf.card_title.value
   if short_name == blank
     assign short_name = p.title | split: '|' | first | strip
     assign vend = p.vendor | downcase | append: ' '
@@ -54,7 +54,7 @@
   endif
 
   assign need = ''
-  assign need_mf = p.metafields.vf.need_primary
+  assign need_mf = p.metafields.vettofit.need_primary | default: p.metafields.vf.need_primary
   if need_mf != blank
     if need_mf.type contains 'metaobject'
       assign need = need_mf.value.title.value | default: need_mf.value.name.value
@@ -65,12 +65,12 @@
     endif
   endif
 
-  assign sibling = p.metafields.vf.sibling_product.value
+  assign sibling = p.metafields.vettofit.sibling_product.value | default: p.metafields.vf.sibling_product.value
 
-  assign playful = p.metafields.vf.playful_line.value
+  assign playful = p.metafields.vettofit.playful_line.value | default: p.metafields.vf.playful_line.value
 
-  assign ml_pp = p.metafields.vf.ml_per_pump.value | default: 0 | times: 1.0
-  assign guide_rows = p.metafields.vf.feeding_guide.value
+  assign ml_pp = p.metafields.vettofit.ml_per_pump.value | default: p.metafields.vf.ml_per_pump.value | default: 0 | times: 1.0
+  assign guide_rows = p.metafields.vettofit.feeding_guide.value | default: p.metafields.vf.feeding_guide.value
   assign has_guide = false
   if guide_rows != blank and ml_pp > 0
     assign has_guide = true
@@ -85,7 +85,7 @@
   endif
 
   assign safety_html = ''
-  assign sn = p.metafields.vf.safety_notes
+  assign sn = p.metafields.vettofit.safety_notes | default: p.metafields.vf.safety_notes
   if sn != blank
     if sn.type contains 'rich_text'
       assign safety_html = sn | metafield_tag
@@ -95,7 +95,7 @@
   endif
 
   assign use_line = ''
-  assign cul = p.metafields.vf.card_use_line
+  assign cul = p.metafields.vettofit.card_use_line | default: p.metafields.vf.card_use_line
   if cul != blank
     if cul.type contains 'metaobject'
       assign ev = cul.value
@@ -150,7 +150,7 @@
       ],
       "variants": [
         {%- for v in p.variants -%}
-          {%- assign vol = v.metafields.vf.volume_ml.value | default: p.metafields.vf.volume_ml.value | default: 0 | times: 1.0 -%}
+          {%- assign vol = v.metafields.vettofit.volume_ml.value | default: v.metafields.vf.volume_ml.value | default: p.metafields.vettofit.volume_ml.value | default: p.metafields.vf.volume_ml.value | default: 0 | times: 1.0 -%}
           { "id": {{ v.id }}, "title": {{ v.title | json }}, "available": {{ v.available }}, "price": {{ v.price }}, "compare": {{ v.compare_at_price | default: 0 }}, "vol": {{ vol }}, "media": {{ v.featured_media.id | default: 0 }},
             "plans": [{%- for a in v.selling_plan_allocations -%}[{{ a.selling_plan.id }}, {{ a.price }}]{{ ',' | slice: 0, forloop.rindex0 }}{%- endfor -%}] }{{ ',' | slice: 0, forloop.rindex0 }}
         {%- endfor -%}
@@ -298,7 +298,7 @@
             <div class="vf-pm__priceblock" {{ block.shopify_attributes }}>{{ price_html }}</div>
 
           {%- when 'chips' -%}
-            {%- assign chips = p.metafields.vf.fact_chips.value -%}
+            {%- assign chips = p.metafields.vettofit.fact_chips.value | default: p.metafields.vf.fact_chips.value -%}
             {%- if chips != blank -%}
               <ul class="vf-pm__facts" role="list" {{ block.shopify_attributes }}>
                 {%- for c in chips limit: bs.max_chips -%}<li>{{ c }}</li>{%- endfor -%}
@@ -399,7 +399,7 @@
                 <legend class="vf-pm__lab">{{ bs.label }}</legend>
                 <div class="vf-pm__vrow">
                   {%- for v in p.variants -%}
-                    {%- assign vol = v.metafields.vf.volume_ml.value | default: p.metafields.vf.volume_ml.value | default: 0 | times: 1.0 -%}
+                    {%- assign vol = v.metafields.vettofit.volume_ml.value | default: v.metafields.vf.volume_ml.value | default: p.metafields.vettofit.volume_ml.value | default: p.metafields.vf.volume_ml.value | default: 0 | times: 1.0 -%}
                     <button type="button" class="vf-pm__v" data-variant="{{ v.id }}" aria-pressed="{% if v.id == current.id %}true{% else %}false{% endif %}">
                       <span class="vf-pm__v-t">{{ v.title }}</span>
                       {%- if bs.show_per100 and vol > 0 -%}
@@ -1295,7 +1295,7 @@
     {
       "type": "labels", "name": "Labels", "limit": 1,
       "settings": [
-        { "type": "paragraph", "content": "Need label from vf.need_primary, species from vf.species, sibling from vf.sibling_product." },
+        { "type": "paragraph", "content": "Need label from vettofit.need_primary, species from vettofit.species, sibling from vettofit.sibling_product." },
         { "type": "text", "id": "chip_dog", "label": "Species chip, dogs", "default": "For dogs" },
         { "type": "text", "id": "chip_cat", "label": "Species chip, cats", "default": "For cats" },
         { "type": "checkbox", "id": "show_sibling", "label": "Show the link to the other species", "default": true },
@@ -1306,7 +1306,7 @@
     {
       "type": "name", "name": "Name + playful line", "limit": 1,
       "settings": [
-        { "type": "paragraph", "content": "Name: vf.card_title, else the product title before \"|\". Playful line: vf.playful_line. No health claims in the playful line." },
+        { "type": "paragraph", "content": "Name: vettofit.card_title, else the product title before \"|\". Playful line: vettofit.playful_line. No health claims in the playful line." },
         { "type": "text", "id": "fallback_line", "label": "Playful line if the product has none" }
       ]
     },
@@ -1327,14 +1327,14 @@
     {
       "type": "chips", "name": "Fact chips", "limit": 1,
       "settings": [
-        { "type": "paragraph", "content": "From vf.fact_chips. Facts only, no claims." },
+        { "type": "paragraph", "content": "From vettofit.fact_chips. Facts only, no claims." },
         { "type": "range", "id": "max_chips", "label": "Most chips", "min": 2, "max": 4, "step": 1, "default": 4 }
       ]
     },
     {
       "type": "use_line", "name": "Use line + evidence link", "limit": 1,
       "settings": [
-        { "type": "paragraph", "content": "Approved wording from the product's vf.card_use_line evidence entry." },
+        { "type": "paragraph", "content": "Approved wording from the product's vettofit.card_use_line evidence entry." },
         { "type": "text", "id": "link_text", "label": "Evidence link", "default": "See the evidence" },
         { "type": "text", "id": "proof_anchor", "label": "Link to", "default": "#vf-proof" }
       ]
@@ -1419,7 +1419,7 @@
     {
       "type": "safety", "name": "Ask a vet first", "limit": 1,
       "settings": [
-        { "type": "paragraph", "content": "Opens the product's vf.safety_notes. No jokes here." },
+        { "type": "paragraph", "content": "Opens the product's vettofit.safety_notes. No jokes here." },
         { "type": "text", "id": "link_text", "label": "Link", "default": "Ask a vet first if…" },
         { "type": "text", "id": "heading", "label": "Heading in the pop-up", "default": "Ask a vet first if" },
         { "type": "text", "id": "close_label", "label": "Close (screen readers)", "default": "Close" }

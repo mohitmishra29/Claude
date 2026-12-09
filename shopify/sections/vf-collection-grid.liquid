@@ -6,7 +6,7 @@
   - Flat cards (no neumorphism): species chip, need label, short title, approved use line,
     rating (5+ reviews), price on its own line, struck compare-at, size, cost per day,
     subscription hint, then a full-width Carbon "Add to cart". Nothing ever overlaps the price.
-  - Photobomb hover: each product's vf.photobomb_image crossfades in (450ms). Loaded only on intent.
+  - Photobomb hover: each product's vettofit.photobomb_image crossfades in (450ms). Loaded only on intent.
   - "Who's this for?" Dog / Cat switch (same remembered choice as the landing page).
   - Filters from the Search & Discovery app: chips on desktop, a "Narrow it down" bottom sheet
     on mobile. Filters and sort update the grid without reloading the page (Section Rendering API).
@@ -249,9 +249,9 @@
               endif
 
               comment
-                Species: vf.species metafield, else the title ("for dogs" / "for cats").
+                Species: vettofit.species metafield, else the title ("for dogs" / "for cats").
               endcomment
-              assign sp_raw = product.metafields.vf.species.value | append: '' | downcase
+              assign sp_raw = product.metafields.vettofit.species.value | default: product.metafields.vf.species.value | append: '' | downcase
               if sp_raw == blank
                 assign t_low = product.title | downcase
                 if t_low contains 'for cat'
@@ -273,9 +273,9 @@
               endif
 
               comment
-                Short card title: vf.card_title, else the product title before "|" without the brand name.
+                Short card title: vettofit.card_title, else the product title before "|" without the brand name.
               endcomment
-              assign card_title = product.metafields.vf.card_title.value
+              assign card_title = product.metafields.vettofit.card_title.value | default: product.metafields.vf.card_title.value
               if card_title == blank
                 assign card_title = product.title | split: '|' | first | strip
                 assign vend = product.vendor | downcase | append: ' '
@@ -288,7 +288,7 @@
               comment
                 Need label + dot colour.
               endcomment
-              assign need_mf = product.metafields.vf.need_primary
+              assign need_mf = product.metafields.vettofit.need_primary | default: product.metafields.vf.need_primary
               assign need = ''
               if need_mf != blank
                 if need_mf.type contains 'metaobject'
@@ -315,7 +315,7 @@
                 Use line: only approved wording from a valid vf_evidence entry (Claim ID, not expired).
               endcomment
               assign use_line = ''
-              assign cul = product.metafields.vf.card_use_line
+              assign cul = product.metafields.vettofit.card_use_line | default: product.metafields.vf.card_use_line
               if cul != blank
                 if cul.type contains 'metaobject'
                   assign ev = cul.value
@@ -371,7 +371,7 @@
               comment
                 Size and cost per day.
               endcomment
-              assign vol = v.metafields.vf.volume_ml.value | default: product.metafields.vf.volume_ml.value | default: 0 | times: 1.0
+              assign vol = v.metafields.vettofit.volume_ml.value | default: v.metafields.vf.volume_ml.value | default: product.metafields.vettofit.volume_ml.value | default: product.metafields.vf.volume_ml.value | default: 0 | times: 1.0
               assign size = ''
               if vol > 0
                 assign size = vol | round | append: ' ml'
@@ -389,14 +389,15 @@
               if ss.show_per_day and vol > 0
                 assign pumps = 0
                 assign w = weight | times: 1.0
-                for r in product.metafields.vf.feeding_guide.value
+                assign fg_rows = product.metafields.vettofit.feeding_guide.value | default: product.metafields.vf.feeding_guide.value
+                for r in fg_rows
                   assign mn = r.min_kg.value | times: 1.0
                   assign mx = r.max_kg.value | times: 1.0
                   if w >= mn and w <= mx and pumps == 0
                     assign pumps = r.pumps_per_day.value | default: r.pumps.value | default: 0 | times: 1.0
                   endif
                 endfor
-                assign ml_pp = product.metafields.vf.ml_per_pump.value | default: 0 | times: 1.0
+                assign ml_pp = product.metafields.vettofit.ml_per_pump.value | default: product.metafields.vf.ml_per_pump.value | default: 0 | times: 1.0
                 assign daily_ml = ml_pp | times: pumps
                 if daily_ml > 0
                   assign days = vol | divided_by: daily_ml | floor
@@ -430,7 +431,7 @@
               if paginate.current_page == 1 and i <= 4
                 assign eager = true
               endif
-              assign pb = product.metafields.vf.photobomb_image.value
+              assign pb = product.metafields.vettofit.photobomb_image.value | default: product.metafields.vf.photobomb_image.value
             -%}
             <li class="vf-cg__item" data-item data-species="{{ sp }}">
               <article
@@ -670,7 +671,7 @@
 
       {%- comment -%} ---------- Structured data: CollectionPage + Breadcrumb + ItemList ---------- {%- endcomment -%}
       {%- if ss.add_schema -%}
-        {%- assign c_desc = collection.metafields.vf.collection_intro.value | default: collection.description | strip_html | strip | truncatewords: 40 -%}
+        {%- assign c_desc = collection.metafields.vettofit.collection_intro.value | default: collection.metafields.vf.collection_intro.value | default: collection.description | strip_html | strip | truncatewords: 40 -%}
         <script type="application/ld+json">
           {
             "@context": "https://schema.org",
@@ -691,7 +692,7 @@
               "numberOfItems": {{ total }},
               "itemListElement": [
                 {%- for product in collection.products -%}
-                  {%- assign ld_title = product.metafields.vf.card_title.value | default: product.title -%}
+                  {%- assign ld_title = product.metafields.vettofit.card_title.value | default: product.metafields.vf.card_title.value | default: product.title -%}
                   {
                     "@type": "ListItem",
                     "position": {{ paginate.current_offset | plus: forloop.index }},
@@ -1496,7 +1497,7 @@
     { "type": "text", "id": "price_to", "label": "Price filter: to", "default": "To" },
 
     { "type": "header", "content": "Product cards" },
-    { "type": "paragraph", "content": "Locked by the brand book: vendor is never shown, the price can't be hidden, nothing overlaps the price. Short titles come from the product metafield \"vf.card_title\" (e.g. Salmon Oil)." },
+    { "type": "paragraph", "content": "Locked by the brand book: vendor is never shown, the price can't be hidden, nothing overlaps the price. Short titles come from the product metafield \"vettofit.card_title\" (e.g. Salmon Oil)." },
     { "type": "text", "id": "chip_dog", "label": "Species chip: dogs", "default": "For dogs" },
     { "type": "text", "id": "chip_cat", "label": "Species chip: cats", "default": "For cats" },
     { "type": "text", "id": "chip_both", "label": "Species chip: both", "default": "For dogs and cats" },
@@ -1514,7 +1515,7 @@
     { "type": "text", "id": "pet_word_cat", "label": "Word for cat", "default": "cat" },
     { "type": "checkbox", "id": "show_sub_hint", "label": "Show subscription hint", "default": true },
     { "type": "text", "id": "sub_text", "label": "Subscription hint", "info": "Keep [percent].", "default": "Subscribe and save [percent]" },
-    { "type": "checkbox", "id": "photobomb_hover", "label": "Photobomb hover", "info": "Uses each product's photobomb photo (metafield vf.photobomb_image). Off = no hover change.", "default": true },
+    { "type": "checkbox", "id": "photobomb_hover", "label": "Photobomb hover", "info": "Uses each product's photobomb photo (metafield vettofit.photobomb_image). Off = no hover change.", "default": true },
 
     { "type": "header", "content": "Words" },
     { "type": "text", "id": "add_label", "label": "Add to cart button", "default": "Add to cart" },

@@ -1,9 +1,9 @@
 {%- comment -%}
   Vettofit product page: Proof Room — sections/vf-proof-room.liquid
   Night Plum panel. "What earns your trust." No jokes here.
-  Vet reviewer: product metafield vf.vet_reviewer (vf_expert: name, credential, photo, consent_confirmed).
-                Shows only when consent_confirmed is true. Review date: vf.reviewed_on (date).
-  Evidence: vf.evidence (list of vf_evidence: claim_id, approved_wording, expiry_date, source_title,
+  Vet reviewer: product metafield vettofit.vet_reviewer (vf_expert: name, credential, photo, consent_confirmed).
+                Shows only when consent_confirmed is true. Review date: vettofit.reviewed_on (date).
+  Evidence: vettofit.evidence (list of vf_evidence: claim_id, approved_wording, expiry_date, source_title,
             source_link, evidence_type). Only entries with a Claim ID that haven't expired are shown.
   Certificates: section blocks (lab report, batch test, licence) with an optional file link.
   Anchor: #vf-proof (the "See the evidence" link in the buy box jumps here).
@@ -11,14 +11,14 @@
 
 {%- liquid
   assign ss = section.settings
-  assign vet = product.metafields.vf.vet_reviewer.value
+  assign vet = product.metafields.vettofit.vet_reviewer.value | default: product.metafields.vf.vet_reviewer.value
   assign vet_ok = false
   if vet != blank and vet.consent_confirmed.value == true and vet.name.value != blank
     assign vet_ok = true
   endif
-  assign reviewed = product.metafields.vf.reviewed_on.value
+  assign reviewed = product.metafields.vettofit.reviewed_on.value | default: product.metafields.vf.reviewed_on.value
   assign today_num = 'now' | date: '%Y%m%d' | plus: 0
-  assign evidence = product.metafields.vf.evidence.value
+  assign evidence = product.metafields.vettofit.evidence.value | default: product.metafields.vf.evidence.value
   assign certs = section.blocks | where: 'type', 'certificate'
   assign ev_count = 0
 -%}
@@ -154,7 +154,7 @@
   "enabled_on": { "templates": ["product"] },
   "limit": 1,
   "settings": [
-    { "type": "paragraph", "content": "Vet card: vf.vet_reviewer + vf.reviewed_on. Evidence: vf.evidence (needs Claim ID, not expired). Certificates: add blocks." },
+    { "type": "paragraph", "content": "Vet card: vettofit.vet_reviewer + vettofit.reviewed_on. Evidence: vettofit.evidence (needs Claim ID, not expired). Certificates: add blocks." },
     { "type": "text", "id": "heading", "label": "Heading", "default": "What earns your trust." },
     { "type": "textarea", "id": "intro", "label": "Intro", "default": "The wording on this page is checked against the evidence below. If we can't back a line, it doesn't go on the page." },
     { "type": "text", "id": "vet_label", "label": "Vet label", "default": "Page reviewed by" },

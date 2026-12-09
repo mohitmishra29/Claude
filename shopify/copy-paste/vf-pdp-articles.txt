@@ -1,7 +1,7 @@
 {%- comment -%}
   Vettofit product page: From The Sniff Test — sections/vf-pdp-articles.liquid
   3 articles that match this product. Uses the same blog tags as the blog page:
-    need_skin-coat (from the product's vf.need_primary)   species_dog / species_cat (from vf.species)
+    need_skin-coat (from the product's vettofit.need_primary)   species_dog / species_cat (from vettofit.species)
   Order: need + species first, then need only, then species only, then the latest posts.
 {%- endcomment -%}
 
@@ -10,7 +10,7 @@
   assign the_blog = blogs[ss.blog] | default: blogs.news
 
   assign need = ''
-  assign need_mf = product.metafields.vf.need_primary
+  assign need_mf = product.metafields.vettofit.need_primary | default: product.metafields.vf.need_primary
   if need_mf != blank
     if need_mf.type contains 'metaobject'
       assign need = need_mf.value.title.value | default: need_mf.value.name.value
@@ -25,7 +25,7 @@
     assign need_tag = need | handleize | prepend: 'need_'
   endif
 
-  assign sp_raw = product.metafields.vf.species.value | append: '' | downcase
+  assign sp_raw = product.metafields.vettofit.species.value | default: product.metafields.vf.species.value | append: '' | downcase
   if sp_raw == blank
     assign sp_raw = product.title | downcase
   endif

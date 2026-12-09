@@ -7,7 +7,7 @@
   and a results count with a wink: "2 products. Zero filler." (plain once there are 10+).
   Optional close-cropped real-pet photo on the right (desktop only).
 
-  Intro line comes from the collection metafield vf.collection_intro (one per collection),
+  Intro line comes from the collection metafield vettofit.collection_intro (one per collection),
   then the collection description, then the "All products" line below.
   The count follows the product grid's filters live (event vf:collection:count).
 {%- endcomment -%}
@@ -27,7 +27,7 @@
     assign title = ss.all_title | default: 'The shop'
   endif
 
-  assign intro = collection.metafields.vf.collection_intro.value
+  assign intro = collection.metafields.vettofit.collection_intro.value | default: collection.metafields.vf.collection_intro.value
   if intro == blank and is_all
     assign intro = ss.all_intro
   endif
@@ -151,7 +151,7 @@
       ],
       "default": "chalk"
     },
-    { "type": "paragraph", "content": "Title: each collection's own title (change it in Products → Collections). Intro line: the collection metafield \"vf.collection_intro\", else the collection description. Keep intros under 14 words." },
+    { "type": "paragraph", "content": "Title: each collection's own title (change it in Products → Collections). Intro line: the collection metafield \"vettofit.collection_intro\", else the collection description. Keep intros under 14 words." },
     { "type": "header", "content": "All products page (/collections/all)" },
     { "type": "text", "id": "all_title", "label": "Title", "default": "The shop" },
     { "type": "text", "id": "all_intro", "label": "Intro line", "default": "Small daily rituals for dogs and cats, explained like a friend would." },

@@ -21,7 +21,7 @@
   assign dog_product = section.settings.product
   assign cat_product = section.settings.cat_product
   if cat_product == blank and dog_product != blank
-    assign cat_product = dog_product.metafields.vf.sibling_product.value
+    assign cat_product = dog_product.metafields.vettofit.sibling_product.value | default: dog_product.metafields.vf.sibling_product.value
   endif
 
   assign dog_img = blank

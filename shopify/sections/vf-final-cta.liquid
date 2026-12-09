@@ -7,7 +7,7 @@
 
   Buying:
   - Dog product (section setting) + optional "Cat version" block (or the dog product's
-    vf.sibling_product). An in-section Dog / Cat switch also tells the rest of the page.
+    vettofit.sibling_product). An in-section Dog / Cat switch also tells the rest of the page.
   - MRP (compare-at) crossed out, selling price, % off. Cost per day from product data.
   - One-time / Subscribe from Shopify selling plans. One-time is ALWAYS pre-selected.
   - Add to cart via AJAX, opens the cart drawer if there is one. Works without JavaScript too.
@@ -20,7 +20,7 @@
   assign cat_block = section.blocks | where: 'type', 'cat_product' | first
   assign cat_product = cat_block.settings.product
   if cat_product == blank and dog_product != blank
-    assign cat_product = dog_product.metafields.vf.sibling_product.value
+    assign cat_product = dog_product.metafields.vettofit.sibling_product.value | default: dog_product.metafields.vf.sibling_product.value
   endif
   comment
     Easiest option: find the cat product by its web address (handle). Accepts a full URL too.
@@ -102,14 +102,15 @@
 
           assign pumps = 0
           assign w = weight | times: 1.0
-          for r in product.metafields.vf.feeding_guide.value
+          assign fg_rows = product.metafields.vettofit.feeding_guide.value | default: product.metafields.vf.feeding_guide.value
+          for r in fg_rows
             assign mn = r.min_kg.value | times: 1.0
             assign mx = r.max_kg.value | times: 1.0
             if w >= mn and w <= mx and pumps == 0
               assign pumps = r.pumps_per_day.value | default: r.pumps.value | default: 0 | times: 1.0
             endif
           endfor
-          assign ml_pp = product.metafields.vf.ml_per_pump.value | default: 0 | times: 1.0
+          assign ml_pp = product.metafields.vettofit.ml_per_pump.value | default: product.metafields.vf.ml_per_pump.value | default: 0 | times: 1.0
           assign daily_ml = ml_pp | times: pumps
 
           assign has_plans = false
@@ -125,7 +126,7 @@
             endif
           endif
 
-          assign vol0 = variant.metafields.vf.volume_ml.value | default: product.metafields.vf.volume_ml.value | default: 0 | times: 1.0
+          assign vol0 = variant.metafields.vettofit.volume_ml.value | default: variant.metafields.vf.volume_ml.value | default: product.metafields.vettofit.volume_ml.value | default: product.metafields.vf.volume_ml.value | default: 0 | times: 1.0
           assign days0 = 0
           if vol0 > 0 and daily_ml > 0
             assign days0 = vol0 | divided_by: daily_ml | floor
@@ -145,7 +146,7 @@
           {"variants":[
             {%- for v in product.variants -%}
               {%- liquid
-                assign vol = v.metafields.vf.volume_ml.value | default: product.metafields.vf.volume_ml.value | default: 0 | times: 1.0
+                assign vol = v.metafields.vettofit.volume_ml.value | default: v.metafields.vf.volume_ml.value | default: product.metafields.vettofit.volume_ml.value | default: product.metafields.vf.volume_ml.value | default: 0 | times: 1.0
                 assign days = 0
                 if vol > 0 and daily_ml > 0
                   assign days = vol | divided_by: daily_ml | floor

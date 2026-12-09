@@ -1,16 +1,16 @@
 {%- comment -%}
   Vettofit product page: Quick fit — sections/vf-quick-fit.liquid
   Two calm lists side by side: "Made for" and "Ask a vet first if".
-  Made for: product metafield vf.made_for (list of single line text). Falls back to the blocks.
-  Ask a vet first: product metafield vf.safety_notes (rich text or multi-line text). No jokes here.
+  Made for: product metafield vettofit.made_for (list of single line text). Falls back to the blocks.
+  Ask a vet first: product metafield vettofit.safety_notes (rich text or multi-line text). No jokes here.
 {%- endcomment -%}
 
 {%- liquid
   assign ss = section.settings
   assign p = product
-  assign made = p.metafields.vf.made_for.value
+  assign made = p.metafields.vettofit.made_for.value | default: p.metafields.vf.made_for.value
   assign fallback = section.blocks | where: 'type', 'item'
-  assign sn = p.metafields.vf.safety_notes
+  assign sn = p.metafields.vettofit.safety_notes | default: p.metafields.vf.safety_notes
   assign safety_html = ''
   if sn != blank
     if sn.type contains 'rich_text'
@@ -93,7 +93,7 @@
   "class": "vf-quick-fit-section",
   "enabled_on": { "templates": ["product"] },
   "settings": [
-    { "type": "paragraph", "content": "Made for: product metafield vf.made_for. Ask a vet first: vf.safety_notes." },
+    { "type": "paragraph", "content": "Made for: product metafield vettofit.made_for. Ask a vet first: vettofit.safety_notes." },
     { "type": "text", "id": "heading", "label": "Heading", "default": "Is it a good fit?" },
     { "type": "text", "id": "made_heading", "label": "Made for heading", "default": "Made for" },
     { "type": "text", "id": "vet_heading", "label": "Vet heading", "default": "Ask a vet first if" },

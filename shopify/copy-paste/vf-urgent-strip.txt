@@ -1,0 +1,112 @@
+{%- comment -%}
+  Vettofit urgent strip — sections/vf-urgent-strip.liquid
+  "Is your pet unwell right now?" Always the first thing on the contact page.
+  Plain words only: no jokes, no product names. Tap to open the signs that need a vet today,
+  then a maps link to find an emergency vet nearby.
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign maps_url = ss.maps_url
+  if maps_url == blank
+    assign maps_url = 'https://www.google.com/maps/search/emergency+vet+near+me'
+  endif
+-%}
+
+{%- capture s -%}#vf-us-{{ section.id }}{%- endcapture -%}
+
+<section id="vf-us-{{ section.id }}" class="vf-us" aria-label="{{ ss.aria_label | escape }}">
+  <div class="vf-us__inner">
+    <details class="vf-us__box"{% if ss.open_default %} open{% endif %}>
+      <summary class="vf-us__sum">
+        <svg class="vf-us__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.2" fill="currentColor"/></svg>
+        <span class="vf-us__text">
+          <strong class="vf-us__long">{{ ss.headline }}</strong>
+          <strong class="vf-us__short">{{ ss.headline_mobile }}</strong>
+          <span class="vf-us__more">{{ ss.toggle_label }}</span>
+        </span>
+        <svg class="vf-us__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </summary>
+      <div class="vf-us__body">
+        {%- if ss.signs_intro != blank -%}<p class="vf-us__intro">{{ ss.signs_intro }}</p>{%- endif -%}
+        {%- if ss.signs != blank -%}<div class="vf-us__signs">{{ ss.signs }}</div>{%- endif -%}
+        <a class="vf-us__btn" href="{{ maps_url }}" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          <span>{{ ss.maps_label }}</span>
+        </a>
+        {%- if ss.footnote != blank -%}<p class="vf-us__foot">{{ ss.footnote }}</p>{%- endif -%}
+        {%- if request.design_mode and ss.vet_reviewed == false -%}
+          <p class="vf-us__ed">Ask your reviewing vet to check this list, then tick "A vet has reviewed this list" in the settings. This yellow note goes away after that. (Only you see this note.)</p>
+        {%- endif -%}
+      </div>
+    </details>
+  </div>
+</section>
+
+{% style %}
+  {{ s }} {
+    --c-chalk: var(--vf-chalk, #F7F5EF);
+    --c-carbon: var(--vf-carbon, #111111);
+    --c-font: var(--vf-font-body, "Inter", var(--font-body-family, system-ui, -apple-system, "Segoe UI", sans-serif));
+    background: var(--c-chalk);
+    color: var(--c-carbon);
+    font-family: var(--c-font);
+    padding: {{ ss.space_top }}px 16px {{ ss.space_bottom }}px;
+  }
+  {{ s }} .vf-us__inner { max-width: 1200px; margin: 0 auto; }
+  {{ s }} .vf-us__box { border: 2px solid var(--c-carbon); border-radius: 14px; background: #FFFFFF; }
+  {{ s }} .vf-us__sum { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 16px; cursor: pointer; list-style: none; }
+  {{ s }} .vf-us__sum::-webkit-details-marker { display: none; }
+  {{ s }} .vf-us__sum:focus-visible { outline: 3px solid var(--c-carbon); outline-offset: 3px; border-radius: 12px; }
+  {{ s }} .vf-us__icon { flex: none; width: 24px; height: 24px; }
+  {{ s }} .vf-us__text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; row-gap: 2px; font-size: 16px; line-height: 1.35; }
+  {{ s }} .vf-us__long { font-weight: 700; }
+  {{ s }} .vf-us__short { display: none; font-weight: 700; }
+  {{ s }} .vf-us__more { font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+  {{ s }} .vf-us__chev { flex: none; width: 22px; height: 22px; transition: transform .2s ease; }
+  {{ s }} .vf-us__box[open] .vf-us__chev { transform: rotate(180deg); }
+  {{ s }} .vf-us__body { display: grid; gap: 12px; padding: 4px 16px 18px 52px; font-size: 16px; line-height: 1.5; }
+  {{ s }} .vf-us__intro { margin: 0; font-weight: 600; }
+  {{ s }} .vf-us__signs ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+  {{ s }} .vf-us__signs p { margin: 0; }
+  {{ s }} .vf-us__btn { justify-self: start; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px; border-radius: 12px; background: var(--c-carbon); color: #FFFFFF; font-weight: 600; text-decoration: none; }
+  {{ s }} .vf-us__btn svg { width: 20px; height: 20px; }
+  {{ s }} .vf-us__btn:focus-visible { outline: 3px solid var(--c-carbon); outline-offset: 3px; }
+  {{ s }} .vf-us__foot { margin: 0; font-size: 14px; color: rgba(17,17,17,.72); }
+  {{ s }} .vf-us__ed { margin: 0; padding: 12px 14px; border-radius: 10px; background: #FFF4C2; font-size: 14px; }
+  @media (max-width: 749px) {
+    {{ s }} .vf-us__long { display: none; }
+    {{ s }} .vf-us__short { display: inline; }
+    {{ s }} .vf-us__body { padding-left: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    {{ s }} .vf-us__chev { transition: none; }
+  }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "Vettofit urgent strip",
+  "tag": "div",
+  "class": "vf-urgent-strip-section",
+  "settings": [
+    { "type": "paragraph", "content": "Always keep this first on the contact page. No jokes and no product names here." },
+    { "type": "text", "id": "headline", "label": "Line (desktop)", "default": "Is your pet unwell right now? Please contact your vet or the nearest emergency vet now. Don't wait for an email reply." },
+    { "type": "text", "id": "headline_mobile", "label": "Line (mobile)", "info": "Keep it short so it fits in two lines.", "default": "Pet unwell? See a vet now." },
+    { "type": "text", "id": "toggle_label", "label": "Open link text", "default": "Signs that need a vet today" },
+    { "type": "checkbox", "id": "open_default", "label": "Start open", "default": false },
+    { "type": "header", "content": "Signs list" },
+    { "type": "text", "id": "signs_intro", "label": "Line above the list", "default": "Go to a vet today if your pet has any of these:" },
+    { "type": "richtext", "id": "signs", "label": "Signs", "info": "Ask your reviewing vet to check this list.", "default": "<ul><li>Trouble breathing</li><li>Collapse or can't stand</li><li>Seizures or fits</li><li>Suspected poisoning (something toxic eaten or licked)</li><li>Heavy bleeding</li><li>Not eating or drinking for a day or more</li></ul>" },
+    { "type": "checkbox", "id": "vet_reviewed", "label": "A vet has reviewed this list", "default": false },
+    { "type": "text", "id": "maps_label", "label": "Maps link text", "default": "Find an emergency vet near you" },
+    { "type": "url", "id": "maps_url", "label": "Maps link", "info": "Leave empty to use a Google Maps search for emergency vets near the visitor." },
+    { "type": "text", "id": "footnote", "label": "Small line under the button", "default": "If you think your pet ate something harmful, take the packet or label with you." },
+    { "type": "text", "id": "aria_label", "label": "Name for screen readers", "default": "Urgent pet health help" },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 48, "step": 4, "default": 12, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 48, "step": 4, "default": 4, "unit": "px" }
+  ],
+  "presets": [{ "name": "Vettofit urgent strip" }]
+}
+{% endschema %}

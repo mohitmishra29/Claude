@@ -1,0 +1,1076 @@
+{%- comment -%}
+  Vettofit contact desk — sections/vf-contact-desk.liquid
+  Hero ("What's up? Pick your uh-oh.") + WhatsApp + live status chip + uh-oh tiles + route panels + contact form.
+  One place for support info: days, hours, time zone, closed dates and the reply promise live in this
+  section's settings. The status chip, the out-of-hours note and the "reply by" day are all worked out
+  from them in the visitor's browser. Nothing is faked.
+  Tiles: up to 12 route blocks, plus the product reaction route, which is always shown and can't be removed.
+  Answer first, form second. Every route ends in a way to reach a person.
+  Uses Shopify's own contact form. Each message gets a subject like "[Damaged] #1042".
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign routes = section.blocks | where: 'type', 'route'
+  assign form_id = 'vf-cd-form-' | append: section.id
+  assign wa = ss.wa_number | remove: '+' | remove: ' ' | remove: '-' | remove: '(' | remove: ')'
+  assign wa_base = ''
+  if wa != blank
+    assign wa_base = 'https://wa.me/' | append: wa
+  endif
+  assign support_line = ss.support_line | escape | replace: '[promise]', ss.promise | replace: '[hours]', ss.hours_label
+  assign cols = ss.columns | default: '4'
+  assign extra_count = 0
+  if routes.size > 5
+    assign extra_count = routes.size | minus: 4
+  endif
+  assign has_brackets = false
+  for r in routes
+    if r.settings.answer contains '['
+      assign has_brackets = true
+    endif
+  endfor
+  if ss.returns_summary contains '['
+    assign has_brackets = true
+  endif
+-%}
+
+{%- capture s -%}#vf-cd-{{ section.id }}{%- endcapture -%}
+
+<vf-contact-desk id="vf-cd-{{ section.id }}" class="vf-cd" data-section="{{ section.id }}"{% if request.design_mode %} data-design{% endif %}>
+  <script type="application/json" data-cfg>
+    {
+      "days": [{{ ss.day_sun }}, {{ ss.day_mon }}, {{ ss.day_tue }}, {{ ss.day_wed }}, {{ ss.day_thu }}, {{ ss.day_fri }}, {{ ss.day_sat }}],
+      "opens": {{ ss.opens | json }},
+      "closes": {{ ss.closes | json }},
+      "tz": {{ ss.tz_offset | default: '5.5' | json }},
+      "closed": {{ ss.closed_dates | json }},
+      "replyDays": {{ ss.reply_days | default: 1 }},
+      "b2bDays": {{ ss.b2b_reply_days | default: 3 }},
+      "promise": {{ ss.promise | json }},
+      "online": {{ ss.online_text | json }},
+      "offline": {{ ss.offline_text | json }},
+      "fieldError": {{ ss.field_error | json }},
+      "offlineNote": {{ ss.offline_note | json }},
+      "waNeedsPhone": {{ ss.wa_needs_phone | json }},
+      "bodyLabels": { "default": {{ ss.lab_message | json }}, "reaction": {{ ss.lab_message_reaction | json }}, "hi": {{ ss.lab_message_hi | json }} }
+    }
+  </script>
+
+  {%- comment -%} HERO {%- endcomment -%}
+  <div class="vf-cd__hero">
+    <div class="vf-cd__hero-text">
+      <h1 class="vf-cd__title">{{ ss.heading }} {% if ss.heading_accent != blank %}<em>{{ ss.heading_accent }}</em>{% endif %}</h1>
+      {%- if support_line != blank -%}<p class="vf-cd__line">{{ support_line }}</p>{%- endif -%}
+    </div>
+    <div class="vf-cd__hero-side">
+      {%- if wa_base != blank -%}
+        <a class="vf-cd__wa" href="{{ wa_base }}?text={{ ss.wa_message | url_encode }}" target="_blank" rel="noopener" data-wa="hero">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.8 8.4c.2-.5.5-.5.8-.5h.5c.2 0 .4 0 .6.5l.7 1.7c.1.2 0 .4-.1.6l-.5.6c-.1.1-.2.3 0 .5.3.6 1.4 2 2.9 2.6.2.1.4 0 .5-.1l.7-.8c.2-.2.3-.2.6-.1l1.6.8c.2.1.4.2.4.4 0 .5-.3 1.4-1.2 1.7-.9.4-2.1.4-4-.6-2.2-1.2-3.4-3.3-3.7-3.9-.4-.7-.6-1.8-.3-2.6Z" fill="currentColor"/></svg>
+          <span>{{ ss.wa_label }}{% if ss.hours_label != blank %} · {{ ss.hours_label }}{% endif %}</span>
+        </a>
+      {%- elsif request.design_mode -%}
+        <p class="vf-cd__ed">Add your WhatsApp number under "WhatsApp" to show the chat button. (Only you see this note.)</p>
+      {%- endif -%}
+      <p class="vf-cd__chip" data-chip hidden><span class="vf-cd__dot" aria-hidden="true"></span><span data-chip-text></span></p>
+    </div>
+  </div>
+
+  {%- comment -%} TILES {%- endcomment -%}
+  <div class="vf-cd__routes{% if extra_count > 0 %} has-more{% endif %}">
+    <div class="vf-cd__routes-head">
+      <h2 class="vf-cd__h2" id="vf-cd-h-{{ section.id }}">{{ ss.tiles_heading }}</h2>
+      {%- if ss.tiles_hint != blank -%}<p class="vf-cd__hint">{{ ss.tiles_hint }}</p>{%- endif -%}
+    </div>
+
+    <div class="vf-cd__thanks-slot" data-thanks-slot hidden></div>
+
+    {%- if request.design_mode and has_brackets -%}
+      <p class="vf-cd__ed">Some answers still have [brackets]. Swap them for your real numbers before you publish. (Only you see this note.)</p>
+    {%- endif -%}
+
+    <div class="vf-cd__grid vf-cd__grid--{{ cols }}">
+      {%- for r in routes -%}
+        {%- liquid
+          assign rs = r.settings
+          assign is_extra = false
+          if extra_count > 0 and forloop.index > 4
+            assign is_extra = true
+          endif
+        -%}
+        <div class="vf-cd__cell{% if is_extra %} is-extra{% endif %}" {{ r.shopify_attributes }}>
+          <button type="button" class="vf-cd__tile" data-tile="{{ r.id }}" aria-expanded="false" aria-controls="vf-cd-panel-{{ section.id }}">
+            <span class="vf-cd__ph">
+              {%- if rs.photo != blank -%}
+                {{ rs.photo | image_url: width: 240 | image_tag: alt: '', loading: 'lazy', width: 120, height: 120, class: 'vf-cd__img' }}
+              {%- else -%}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="9" r="1.9" fill="currentColor"/><circle cx="11" cy="6.3" r="1.9" fill="currentColor"/><circle cx="15.5" cy="7" r="1.9" fill="currentColor"/><circle cx="18" cy="11" r="1.8" fill="currentColor"/><path d="M12.2 11.6c-2.5 0-5.4 3.4-5.4 5.5 0 1.6 1.3 2.3 2.6 2.3 1.2 0 1.8-.6 2.8-.6s1.6.6 2.8.6c1.3 0 2.6-.7 2.6-2.3 0-2.1-2.9-5.5-5.4-5.5Z" fill="currentColor"/></svg>
+              {%- endif -%}
+            </span>
+            <span class="vf-cd__tt">
+              <span class="vf-cd__label">{{ rs.label }}</span>
+              {%- if rs.playful != blank -%}<span class="vf-cd__play">{{ rs.playful }}</span>{%- endif -%}
+            </span>
+            <svg class="vf-cd__check" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="m7 12.4 3.2 3.1L17 8.8" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      {%- endfor -%}
+
+      {%- if extra_count > 0 -%}
+        <div class="vf-cd__cell vf-cd__cell--more">
+          <button type="button" class="vf-cd__more" data-more aria-expanded="false">
+            <span>{{ ss.more_label | replace: '[n]', extra_count }}</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      {%- endif -%}
+
+      <div class="vf-cd__cell vf-cd__cell--reaction">
+        <button type="button" class="vf-cd__tile vf-cd__tile--reaction" data-tile="reaction" aria-expanded="false" aria-controls="vf-cd-panel-{{ section.id }}">
+          <span class="vf-cd__ph vf-cd__ph--alert">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.2" fill="currentColor"/></svg>
+          </span>
+          <span class="vf-cd__tt"><span class="vf-cd__label">{{ ss.reaction_label }}</span></span>
+          <svg class="vf-cd__check" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="m7 12.4 3.2 3.1L17 8.8" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+
+    {%- comment -%} The one panel. Desktop: opens under the tile row. Mobile: bottom sheet. {%- endcomment -%}
+    <div class="vf-cd__panel" id="vf-cd-panel-{{ section.id }}" data-panel role="region" aria-labelledby="vf-cd-ph-{{ section.id }}" hidden>
+      <div class="vf-cd__panel-in">
+        <div class="vf-cd__panel-head">
+          <h3 class="vf-cd__panel-title" id="vf-cd-ph-{{ section.id }}" tabindex="-1" data-panel-title></h3>
+          <button type="button" class="vf-cd__x" data-close aria-label="{{ ss.close_label | escape }}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div class="vf-cd__panel-body" data-panel-body></div>
+      </div>
+    </div>
+    <div class="vf-cd__scrim" data-scrim hidden></div>
+  </div>
+
+  {%- comment -%} Route contents, moved into the panel when a tile is opened. {%- endcomment -%}
+  <div class="vf-cd__store" data-store hidden>
+    {%- for r in routes -%}
+      {%- liquid
+        assign rs = r.settings
+        case rs.form_type
+          when 'order'
+            assign prefix = 'Order'
+          when 'damaged'
+            assign prefix = 'Damaged'
+          when 'change'
+            assign prefix = 'Change'
+          when 'return'
+            assign prefix = 'Return'
+          when 'subscription'
+            assign prefix = 'Subscription'
+          when 'use'
+            assign prefix = 'Product use'
+          when 'partner'
+            assign prefix = 'Partnership'
+          when 'b2b'
+            assign prefix = 'B2B'
+          when 'hi'
+            assign prefix = 'Hi'
+          else
+            assign prefix = 'Question'
+        endcase
+        case rs.send_to
+          when 'partnerships'
+            assign team_email = ss.email_partners
+            assign team_name = 'Partnerships'
+          when 'b2b'
+            assign team_email = ss.email_b2b
+            assign team_name = 'B2B'
+          else
+            assign team_email = ss.email_support
+            assign team_name = 'Support'
+        endcase
+        assign form_first = rs.form_first
+        if rs.answer == blank and rs.tool == 'none'
+          assign form_first = true
+        endif
+      -%}
+      <div class="vf-cd__route" data-route="{{ r.id }}" data-type="{{ rs.form_type }}" data-prefix="{{ prefix }}" data-team="{{ team_name }}" data-label="{{ rs.label | escape }}"{% if rs.priority %} data-priority{% endif %}{% if form_first %} data-form-first{% endif %}{% if rs.send_to == 'b2b' %} data-b2b{% endif %}>
+        {%- if rs.answer != blank -%}<div class="vf-cd__answer">{{ rs.answer }}</div>{%- endif -%}
+
+        {%- case rs.tool -%}
+          {%- when 'tracking' -%}
+            {%- if ss.tracking_url != blank -%}<a class="vf-cd__tool" href="{{ ss.tracking_url }}" data-selfserve>{{ ss.tracking_label }}</a>{%- endif -%}
+          {%- when 'subscription' -%}
+            {%- if ss.subscription_url != blank -%}<a class="vf-cd__tool" href="{{ ss.subscription_url }}" data-selfserve>{{ ss.subscription_label }}</a>{%- endif -%}
+          {%- when 'dose' -%}
+            {%- if ss.dose_url != blank -%}<a class="vf-cd__tool" href="{{ ss.dose_url }}" data-selfserve>{{ ss.dose_label }}</a>{%- endif -%}
+          {%- when 'finder' -%}
+            {%- if ss.finder_url != blank -%}<a class="vf-cd__tool" href="{{ ss.finder_url }}" data-selfserve>{{ ss.finder_label }}</a>{%- endif -%}
+          {%- when 'returns' -%}
+            {%- if ss.returns_summary != blank -%}<div class="vf-cd__summary">{{ ss.returns_summary }}</div>{%- endif -%}
+            {%- if ss.returns_url != blank -%}<a class="vf-cd__tool vf-cd__tool--ghost" href="{{ ss.returns_url }}" data-selfserve>{{ ss.returns_label }}</a>{%- endif -%}
+        {%- endcase -%}
+
+        {%- if rs.send_to == 'b2b' and ss.b2b_reply != blank -%}
+          <p class="vf-cd__note">{{ ss.b2b_reply_line | replace: '[time]', ss.b2b_reply }}</p>
+        {%- endif -%}
+
+        {%- unless form_first -%}
+          <div class="vf-cd__stuck">
+            <p class="vf-cd__stuck-h">{{ ss.stuck_heading }}</p>
+            <div class="vf-cd__stuck-row">
+              <button type="button" class="vf-cd__btn" data-open-form>{{ ss.stuck_button }}</button>
+              {%- if wa_base != blank -%}
+                <a class="vf-cd__btn vf-cd__btn--ghost" href="{{ wa_base }}?text={{ ss.wa_topic_message | replace: '[topic]', rs.label | url_encode }}" target="_blank" rel="noopener" data-wa="route">{{ ss.wa_short }}</a>
+              {%- endif -%}
+            </div>
+          </div>
+        {%- endunless -%}
+        <div class="vf-cd__form-slot" data-form-slot></div>
+        {%- if team_email != blank -%}
+          <p class="vf-cd__alt">{{ ss.email_line }} <a href="mailto:{{ team_email }}">{{ team_email }}</a></p>
+        {%- endif -%}
+      </div>
+    {%- endfor -%}
+
+    <div class="vf-cd__route vf-cd__route--reaction" data-route="reaction" data-type="reaction" data-prefix="Product reaction" data-team="Support" data-label="{{ ss.reaction_label | escape }}" data-priority data-form-first>
+      <p class="vf-cd__first">{{ ss.reaction_first }}</p>
+      {%- if ss.reaction_note != blank -%}<p class="vf-cd__note">{{ ss.reaction_note }}</p>{%- endif -%}
+      <div class="vf-cd__form-slot" data-form-slot></div>
+      {%- if ss.email_support != blank -%}
+        <p class="vf-cd__alt">{{ ss.email_line }} <a href="mailto:{{ ss.email_support }}">{{ ss.email_support }}</a></p>
+      {%- endif -%}
+    </div>
+  </div>
+
+  {%- comment -%} The form. Lives here until a route needs it. {%- endcomment -%}
+  <div class="vf-cd__form-home" data-form-home hidden>
+    {%- form 'contact', id: form_id, class: 'vf-cd__form', novalidate: 'novalidate' -%}
+      {%- if form.posted_successfully? -%}
+        <div class="vf-cd__thanks" data-thanks tabindex="-1">
+          <svg class="vf-cd__thanks-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="m7 12.4 3.2 3.1L17 8.8" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <h3 class="vf-cd__thanks-h">{{ ss.thanks_heading | escape | replace: '[day]', '<span data-replyby>soon</span>' }}</h3>
+          {%- if ss.thanks_extra != blank -%}<p class="vf-cd__thanks-x">{{ ss.thanks_extra }}</p>{%- endif -%}
+          <ol class="vf-cd__steps">
+            <li class="is-done"><span class="vf-cd__step-dot" aria-hidden="true"></span>{{ ss.step_1 }}</li>
+            <li><span class="vf-cd__step-dot" aria-hidden="true"></span>{{ ss.step_2 }}</li>
+            <li><span class="vf-cd__step-dot" aria-hidden="true"></span>{{ ss.step_3 | escape | replace: '[day]', '<span data-replyby>soon</span>' }}</li>
+          </ol>
+          <a class="vf-cd__btn vf-cd__btn--ghost" href="{{ request.path }}">{{ ss.another_label }}</a>
+        </div>
+      {%- else -%}
+        <input type="hidden" name="contact[subject]" value="" data-subject>
+        <input type="hidden" name="contact[Topic]" value="" data-topic>
+        <input type="hidden" name="contact[Team]" value="" data-team-input>
+        <input type="hidden" name="contact[Priority]" value="" data-priority-input disabled>
+
+        <p class="vf-cd__topic"><span>{{ ss.topic_label }}</span> <strong data-topic-text></strong></p>
+
+        {%- if form.errors -%}
+          <p class="vf-cd__senderr" role="alert" data-send-error>{{ ss.send_error }}</p>
+        {%- endif -%}
+        <p class="vf-cd__offline" data-offline-note hidden></p>
+
+        <div class="vf-cd__fields">
+          <div class="vf-cd__f" data-req>
+            <label for="{{ form_id }}-name">{{ ss.lab_name }}</label>
+            <input id="{{ form_id }}-name" type="text" name="contact[name]" autocomplete="name" value="{{ form.author | default: customer.name }}">
+          </div>
+          <div class="vf-cd__f" data-req data-email>
+            <label for="{{ form_id }}-email">{{ ss.lab_email }}</label>
+            <input id="{{ form_id }}-email" type="email" name="contact[email]" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" value="{{ form.email | default: customer.email }}">
+          </div>
+          <div class="vf-cd__f" data-phone>
+            <label for="{{ form_id }}-phone">{{ ss.lab_phone }} <span class="vf-cd__opt">{{ ss.optional_label }}</span></label>
+            <input id="{{ form_id }}-phone" type="tel" name="contact[phone]" autocomplete="tel" inputmode="tel" placeholder="+91 98765 43210">
+          </div>
+          <div class="vf-cd__f" data-for="order damaged change return subscription" data-req-for="order damaged change return">
+            <label for="{{ form_id }}-order">{{ ss.lab_order }} <span class="vf-cd__opt" data-opt-for="subscription">{{ ss.optional_label }}</span></label>
+            <input id="{{ form_id }}-order" type="text" name="contact[Order number]" placeholder="#1042" autocomplete="off" data-order>
+          </div>
+          <div class="vf-cd__f" data-for="damaged" data-req-for="damaged">
+            <label for="{{ form_id }}-wrong">What's wrong</label>
+            <select id="{{ form_id }}-wrong" name="contact[What's wrong]">
+              <option value="">Choose one</option>
+              <option>Damaged in delivery</option>
+              <option>Wrong item</option>
+              <option>Something's missing</option>
+              <option>Pump or lid not working</option>
+              <option>Something else</option>
+            </select>
+          </div>
+          <div class="vf-cd__f" data-for="change" data-req-for="change">
+            <label for="{{ form_id }}-change">What should change</label>
+            <select id="{{ form_id }}-change" name="contact[Change needed]">
+              <option value="">Choose one</option>
+              <option>Cancel the order</option>
+              <option>Change the address</option>
+              <option>Change an item</option>
+              <option>Change the quantity</option>
+              <option>Something else</option>
+            </select>
+          </div>
+          <div class="vf-cd__f" data-for="return" data-req-for="return">
+            <label for="{{ form_id }}-ret">Reason</label>
+            <select id="{{ form_id }}-ret" name="contact[Return reason]">
+              <option value="">Choose one</option>
+              <option>Changed my mind (unopened)</option>
+              <option>Ordered the wrong one</option>
+              <option>My pet didn't take to it</option>
+              <option>Something else</option>
+            </select>
+          </div>
+          <div class="vf-cd__f" data-for="subscription" data-req-for="subscription">
+            <label for="{{ form_id }}-sub">What do you need</label>
+            <select id="{{ form_id }}-sub" name="contact[Subscription change]">
+              <option value="">Choose one</option>
+              <option>Pause or skip</option>
+              <option>Change how often</option>
+              <option>Change the product</option>
+              <option>Cancel</option>
+              <option>Payment or login</option>
+              <option>Something else</option>
+            </select>
+          </div>
+          <div class="vf-cd__f" data-for="use reaction" data-req-for="reaction">
+            <label for="{{ form_id }}-product">Product</label>
+            <input id="{{ form_id }}-product" type="text" name="contact[Product]" autocomplete="off">
+          </div>
+          <div class="vf-cd__f" data-for="reaction">
+            <label for="{{ form_id }}-batch">Batch number <span class="vf-cd__opt">{{ ss.optional_label }}</span></label>
+            <input id="{{ form_id }}-batch" type="text" name="contact[Batch number]" autocomplete="off" aria-describedby="{{ form_id }}-batch-h">
+            <span class="vf-cd__help" id="{{ form_id }}-batch-h">{{ ss.batch_help }}</span>
+          </div>
+          <div class="vf-cd__f" data-for="reaction" data-req-for="reaction">
+            <label for="{{ form_id }}-when">When it happened</label>
+            <input id="{{ form_id }}-when" type="date" name="contact[When it happened]" data-date>
+          </div>
+          <div class="vf-cd__f" data-for="reaction" data-req-for="reaction">
+            <label for="{{ form_id }}-species">Your pet is a</label>
+            <select id="{{ form_id }}-species" name="contact[Species]">
+              <option value="">Choose one</option>
+              <option>Dog</option>
+              <option>Cat</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="vf-cd__f" data-for="reaction">
+            <label for="{{ form_id }}-weight">Weight in kg <span class="vf-cd__opt">{{ ss.optional_label }}</span></label>
+            <input id="{{ form_id }}-weight" type="text" name="contact[Weight (kg)]" inputmode="decimal" autocomplete="off">
+          </div>
+          <div class="vf-cd__f" data-for="partner" data-req-for="partner">
+            <label for="{{ form_id }}-co">Company or handle</label>
+            <input id="{{ form_id }}-co" type="text" name="contact[Company or handle]" autocomplete="organization">
+          </div>
+          <div class="vf-cd__f" data-for="partner">
+            <label for="{{ form_id }}-link">Website or profile link <span class="vf-cd__opt">{{ ss.optional_label }}</span></label>
+            <input id="{{ form_id }}-link" type="text" name="contact[Link]" inputmode="url" autocapitalize="off" autocomplete="url">
+          </div>
+          <div class="vf-cd__f" data-for="b2b" data-req-for="b2b">
+            <label for="{{ form_id }}-biz">Business name</label>
+            <input id="{{ form_id }}-biz" type="text" name="contact[Business name]" autocomplete="organization">
+          </div>
+          <div class="vf-cd__f" data-for="b2b" data-req-for="b2b">
+            <label for="{{ form_id }}-city">City</label>
+            <input id="{{ form_id }}-city" type="text" name="contact[City]" autocomplete="address-level2">
+          </div>
+          <div class="vf-cd__f" data-for="b2b" data-req-for="b2b">
+            <label for="{{ form_id }}-btype">Type of business</label>
+            <select id="{{ form_id }}-btype" name="contact[Business type]">
+              <option value="">Choose one</option>
+              <option>Vet clinic</option>
+              <option>Pet store</option>
+              <option>Groomer or boarding</option>
+              <option>Distributor</option>
+              <option>Something else</option>
+            </select>
+          </div>
+          <div class="vf-cd__f" data-for="hi">
+            <label for="{{ form_id }}-pet">Your pet's name <span class="vf-cd__opt">{{ ss.optional_label }}</span></label>
+            <input id="{{ form_id }}-pet" type="text" name="contact[Pet's name]" autocomplete="off">
+          </div>
+          <div class="vf-cd__f vf-cd__f--full" data-req>
+            <label for="{{ form_id }}-body" data-body-label>{{ ss.lab_message }}</label>
+            <textarea id="{{ form_id }}-body" name="contact[body]" rows="5">{{ form.body }}</textarea>
+          </div>
+          <p class="vf-cd__photo vf-cd__f--full" data-for="damaged hi reaction">{{ ss.photo_note }}</p>
+        </div>
+
+        <div class="vf-cd__checks">
+          <label class="vf-cd__check-row" data-for="hi">
+            <input type="checkbox" name="contact[OK to share on the community wall]" value="Yes">
+            <span>{{ ss.wall_consent }}</span>
+          </label>
+          <label class="vf-cd__check-row">
+            <input type="checkbox" name="contact[Reply on WhatsApp]" value="Yes" data-wa-consent>
+            <span>{{ ss.wa_consent }}</span>
+          </label>
+          <label class="vf-cd__check-row">
+            <input type="checkbox" name="contact[Tips and offers]" value="Yes">
+            <span>{{ ss.tips_consent }}</span>
+          </label>
+        </div>
+
+        <button type="submit" class="vf-cd__btn vf-cd__send">{{ ss.send_label }}</button>
+        {%- if ss.privacy_note != blank -%}<div class="vf-cd__privacy">{{ ss.privacy_note }}</div>{%- endif -%}
+      {%- endif -%}
+    {%- endform -%}
+  </div>
+
+  {%- comment -%} Other ways to reach us {%- endcomment -%}
+  {%- if ss.show_contact_row -%}
+    {%- if ss.email_support != blank or ss.email_partners != blank or ss.email_b2b != blank or ss.address != blank -%}
+      <div class="vf-cd__ways">
+        <h2 class="vf-cd__ways-h">{{ ss.ways_heading }}</h2>
+        <dl class="vf-cd__ways-grid">
+          {%- if ss.email_support != blank -%}<div><dt>Support</dt><dd><a href="mailto:{{ ss.email_support }}">{{ ss.email_support }}</a><span>{{ ss.hours_label }}</span></dd></div>{%- endif -%}
+          {%- if ss.email_partners != blank -%}<div><dt>Partnerships and press</dt><dd><a href="mailto:{{ ss.email_partners }}">{{ ss.email_partners }}</a></dd></div>{%- endif -%}
+          {%- if ss.email_b2b != blank -%}<div><dt>Clinics and wholesale</dt><dd><a href="mailto:{{ ss.email_b2b }}">{{ ss.email_b2b }}</a>{% if ss.b2b_reply != blank %}<span>{{ ss.b2b_reply_line | replace: '[time]', ss.b2b_reply }}</span>{% endif %}</dd></div>{%- endif -%}
+          {%- if ss.address != blank -%}<div><dt>{{ ss.address_label }}</dt><dd class="vf-cd__addr">{{ ss.address }}</dd></div>{%- endif -%}
+        </dl>
+      </div>
+    {%- endif -%}
+  {%- endif -%}
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "ContactPage",
+      "name": {{ page.title | default: 'Contact' | json }},
+      "url": {{ shop.url | append: request.path | json }},
+      "mainEntity": {
+        "@type": "Organization",
+        "name": {{ shop.name | json }},
+        "url": {{ shop.url | json }},
+        "contactPoint": [{
+          "@type": "ContactPoint",
+          "contactType": "customer support"
+          {%- if ss.email_support != blank -%},"email": {{ ss.email_support | json }}{%- endif -%}
+          {%- if wa != blank -%},"telephone": {{ '+' | append: wa | json }}{%- endif -%}
+          ,"availableLanguage": ["English", "Hindi"]
+        }]
+      }
+    }
+  </script>
+</vf-contact-desk>
+
+{% style %}
+  {{ s }} {
+    --c-chalk: var(--vf-chalk, #F7F5EF);
+    --c-carbon: var(--vf-carbon, #111111);
+    --c-teal: var(--vf-teal, #09D1C7);
+    --c-sand: #ECE6DA;
+    --c-line: rgba(17,17,17,.14);
+    --c-muted: rgba(17,17,17,.68);
+    --c-font: var(--vf-font-body, "Inter", var(--font-body-family, system-ui, -apple-system, "Segoe UI", sans-serif));
+    --c-display: var(--vf-font-display, "Inter Display", "Inter", var(--font-heading-family, system-ui, sans-serif));
+    --c-serif: var(--vf-font-serif, "EB Garamond", Georgia, serif);
+    --c-err: #A1260D;
+    display: block;
+    background: var(--c-chalk);
+    color: var(--c-carbon);
+    font-family: var(--c-font);
+    padding: {{ ss.space_top }}px 16px {{ ss.space_bottom }}px;
+  }
+  {{ s }} > * { max-width: 1200px; margin-left: auto; margin-right: auto; }
+  {{ s }} :where(h1, h2, h3, p, ol, ul, dl, dd) { margin: 0; }
+  {{ s }} [hidden] { display: none !important; }
+
+  {{ s }} .vf-cd__hero { display: grid; gap: 20px; padding: 24px 0 32px; }
+  {{ s }} .vf-cd__title { font-family: var(--c-display); font-weight: 800; font-size: clamp(38px, 2.4vw + 30px, 64px); line-height: 1.02; letter-spacing: -0.03em; }
+  {{ s }} .vf-cd__title em { display: block; font-family: var(--c-serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+  {{ s }} .vf-cd__line { margin-top: 14px; max-width: 560px; font-size: 18px; line-height: 1.5; color: var(--c-muted); }
+  {{ s }} .vf-cd__hero-side { display: grid; gap: 10px; align-content: start; }
+  {{ s }} .vf-cd__wa { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 22px; border-radius: 14px; background: var(--c-carbon); color: #FFFFFF; font-weight: 600; font-size: 16px; text-decoration: none; text-align: center; }
+  {{ s }} .vf-cd__wa svg { flex: none; width: 22px; height: 22px; }
+  {{ s }} .vf-cd__chip { display: inline-flex; align-items: center; gap: 8px; justify-self: start; min-height: 32px; padding: 4px 12px; border: 1px solid var(--c-line); border-radius: 999px; background: #FFFFFF; font-size: 14px; font-weight: 600; }
+  {{ s }} .vf-cd__dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(17,17,17,.35); }
+  {{ s }} .vf-cd__chip.is-on .vf-cd__dot { background: var(--c-teal); box-shadow: 0 0 0 3px rgba(9,209,199,.22); }
+
+  {{ s }} .vf-cd__routes { position: relative; }
+  {{ s }} .vf-cd__routes-head { display: grid; gap: 4px; margin-bottom: 16px; }
+  {{ s }} .vf-cd__h2 { font-family: var(--c-display); font-weight: 800; font-size: 24px; letter-spacing: -0.02em; }
+  {{ s }} .vf-cd__hint { font-size: 15px; color: var(--c-muted); }
+  {{ s }} .vf-cd__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  {{ s }} .vf-cd__cell { display: grid; min-width: 0; }
+  {{ s }} .vf-cd__tile { position: relative; display: grid; align-content: start; gap: 10px; width: 100%; min-height: 52px; padding: 12px; border: 1px solid var(--c-line); border-radius: 14px; background: #FFFFFF; color: var(--c-carbon); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; }
+  {{ s }} .vf-cd__tile:hover { border-color: rgba(17,17,17,.4); }
+  {{ s }} .vf-cd__tile:focus-visible { outline: 3px solid var(--c-carbon); outline-offset: 3px; }
+  {{ s }} .vf-cd__tile[aria-expanded="true"] { border-color: var(--c-teal); box-shadow: 0 0 0 1px var(--c-teal); }
+  {{ s }} .vf-cd__ph { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 10px; overflow: hidden; background: var(--c-sand); color: rgba(17,17,17,.4); }
+  {{ s }} .vf-cd__ph svg { width: 26px; height: 26px; }
+  {{ s }} .vf-cd__img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  {{ s }} .vf-cd__tt { display: grid; gap: 2px; min-width: 0; }
+  {{ s }} .vf-cd__label { font-weight: 700; font-size: 15px; line-height: 1.25; }
+  {{ s }} .vf-cd__play { font-family: var(--c-serif); font-style: italic; font-size: 16px; line-height: 1.25; color: var(--c-muted); }
+  {{ s }} .vf-cd__check { position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; color: var(--c-teal); opacity: 0; transform: scale(.6); transition: opacity .15s ease, transform .15s ease; }
+  {{ s }} .vf-cd__tile[aria-expanded="true"] .vf-cd__check { opacity: 1; transform: none; }
+  {{ s }} .vf-cd__tile--reaction { border: 2px solid var(--c-carbon); padding: 11px; }
+  {{ s }} .vf-cd__tile--reaction:hover { border-color: var(--c-carbon); }
+  {{ s }} .vf-cd__ph--alert { background: #FFFFFF; border: 1px solid var(--c-line); color: var(--c-carbon); }
+  {{ s }} .vf-cd__more { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 52px; padding: 12px; border: 1px dashed rgba(17,17,17,.35); border-radius: 14px; background: transparent; color: var(--c-carbon); font: 600 15px/1.2 var(--c-font); cursor: pointer; }
+  {{ s }} .vf-cd__more svg { width: 18px; height: 18px; }
+  {{ s }} .vf-cd__more:focus-visible { outline: 3px solid var(--c-carbon); outline-offset: 3px; }
+
+  {{ s }} .vf-cd__panel { grid-column: 1 / -1; }
+  {{ s }} .vf-cd__panel-in { box-sizing: border-box; max-width: 760px; margin: 6px auto; padding: 20px; border: 1px solid var(--c-line); border-radius: 18px; background: #FFFFFF; }
+  {{ s }} .vf-cd__panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  {{ s }} .vf-cd__panel-title { font-family: var(--c-display); font-weight: 800; font-size: 22px; line-height: 1.2; letter-spacing: -0.02em; outline: none; }
+  {{ s }} .vf-cd__x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -8px 0 0; border: 0; border-radius: 12px; background: transparent; color: var(--c-carbon); cursor: pointer; }
+  {{ s }} .vf-cd__x svg { width: 22px; height: 22px; }
+  {{ s }} .vf-cd__x:focus-visible { outline: 3px solid var(--c-carbon); outline-offset: 0; }
+  {{ s }} .vf-cd__route { display: grid; gap: 14px; font-size: 16px; line-height: 1.55; }
+  {{ s }} .vf-cd__answer p + p, {{ s }} .vf-cd__summary p + p { margin-top: 8px; }
+  {{ s }} .vf-cd__answer ul, {{ s }} .vf-cd__summary ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+  {{ s }} .vf-cd__answer a, {{ s }} .vf-cd__alt a, {{ s }} .vf-cd__privacy a, {{ s }} .vf-cd__ways a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  {{ s }} .vf-cd__summary { padding: 14px 16px; border-radius: 12px; background: var(--c-chalk); }
+  {{ s }} .vf-cd__tool { justify-self: start; display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: 12px; background: var(--c-carbon); color: #FFFFFF; font-weight: 600; text-decoration: none; }
+  {{ s }} .vf-cd__tool--ghost { background: transparent; color: var(--c-carbon); border: 1px solid var(--c-carbon); }
+  {{ s }} .vf-cd__first { padding: 14px 16px; border: 2px solid var(--c-carbon); border-radius: 12px; font-weight: 700; font-size: 17px; }
+  {{ s }} .vf-cd__note { font-size: 15px; color: var(--c-muted); }
+  {{ s }} .vf-cd__stuck { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--c-line); }
+  {{ s }} .vf-cd__stuck-h { font-weight: 700; }
+  {{ s }} .vf-cd__stuck-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  {{ s }} .vf-cd__btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 1px solid var(--c-carbon); border-radius: 12px; background: var(--c-carbon); color: #FFFFFF; font: 600 16px/1.2 var(--c-font); text-decoration: none; cursor: pointer; }
+  {{ s }} .vf-cd__btn--ghost { background: transparent; color: var(--c-carbon); }
+  {{ s }} .vf-cd__btn:focus-visible, {{ s }} .vf-cd__tool:focus-visible { outline: 3px solid var(--c-carbon); outline-offset: 3px; }
+  {{ s }} .vf-cd__alt { font-size: 14px; color: var(--c-muted); }
+  {{ s }} .vf-cd__form-slot:empty { display: none; }
+
+  {{ s }} .vf-cd__form { display: grid; gap: 16px; }
+  {{ s }} .vf-cd__topic { font-size: 14px; color: var(--c-muted); }
+  {{ s }} .vf-cd__topic strong { display: inline-block; margin-left: 4px; padding: 2px 10px; border-radius: 999px; background: var(--c-chalk); color: var(--c-carbon); font-weight: 600; }
+  {{ s }} .vf-cd__senderr { padding: 12px 14px; border: 2px solid var(--c-err); border-radius: 12px; color: var(--c-err); font-weight: 600; }
+  {{ s }} .vf-cd__offline { padding: 12px 14px; border-radius: 12px; background: var(--c-chalk); font-size: 15px; }
+  {{ s }} .vf-cd__fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  {{ s }} .vf-cd__f { display: grid; gap: 6px; min-width: 0; align-content: start; }
+  {{ s }} .vf-cd__f label { font-size: 15px; font-weight: 600; }
+  {{ s }} .vf-cd__opt { font-weight: 400; color: var(--c-muted); }
+  {{ s }} .vf-cd__f input, {{ s }} .vf-cd__f select, {{ s }} .vf-cd__f textarea { width: 100%; box-sizing: border-box; min-height: 48px; padding: 12px 14px; border: 1px solid rgba(17,17,17,.3); border-radius: 12px; background: #FFFFFF; color: var(--c-carbon); font: 16px/1.4 var(--c-font); }
+  {{ s }} .vf-cd__f textarea { min-height: 128px; resize: vertical; }
+  {{ s }} .vf-cd__f input:focus, {{ s }} .vf-cd__f select:focus, {{ s }} .vf-cd__f textarea:focus { outline: 2px solid var(--c-teal); outline-offset: 1px; border-color: var(--c-carbon); }
+  {{ s }} .vf-cd__f.is-bad input, {{ s }} .vf-cd__f.is-bad select, {{ s }} .vf-cd__f.is-bad textarea { border: 2px solid var(--c-err); }
+  {{ s }} .vf-cd__err { font-size: 14px; font-weight: 600; color: var(--c-err); }
+  {{ s }} .vf-cd__help { font-size: 13px; color: var(--c-muted); }
+  {{ s }} .vf-cd__photo { padding: 12px 14px; border-radius: 12px; background: var(--c-chalk); font-size: 15px; }
+  {{ s }} .vf-cd__checks { display: grid; gap: 4px; }
+  {{ s }} .vf-cd__check-row { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 10px 0; font-size: 15px; line-height: 1.4; cursor: pointer; }
+  {{ s }} .vf-cd__check-row input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--c-carbon); }
+  {{ s }} .vf-cd__send { justify-self: start; min-height: 52px; padding: 0 28px; }
+  {{ s }} .vf-cd__privacy { font-size: 13px; line-height: 1.5; color: var(--c-muted); }
+
+  {{ s }} .vf-cd__thanks-slot { margin-bottom: 18px; }
+  {{ s }} .vf-cd__thanks { display: grid; gap: 12px; justify-items: start; padding: 24px; border-radius: 18px; background: var(--c-sand); outline: none; }
+  {{ s }} .vf-cd__thanks-ic { width: 36px; height: 36px; color: var(--c-teal); }
+  {{ s }} .vf-cd__thanks-h { font-family: var(--c-display); font-weight: 800; font-size: clamp(24px, 1.2vw + 20px, 32px); line-height: 1.15; letter-spacing: -0.02em; }
+  {{ s }} .vf-cd__thanks-x { font-family: var(--c-serif); font-style: italic; font-size: 20px; }
+  {{ s }} .vf-cd__steps { list-style: none; padding: 0; display: grid; gap: 10px; font-size: 15px; font-weight: 600; }
+  {{ s }} .vf-cd__steps li { display: flex; align-items: center; gap: 10px; }
+  {{ s }} .vf-cd__step-dot { flex: none; width: 14px; height: 14px; border: 2px solid var(--c-carbon); border-radius: 50%; background: #FFFFFF; }
+  {{ s }} .vf-cd__steps li.is-done .vf-cd__step-dot { background: var(--c-teal); border-color: var(--c-teal); }
+
+  {{ s }} .vf-cd__ways { box-sizing: border-box; margin-top: 40px; padding: 22px; border-radius: 18px; background: #FFFFFF; border: 1px solid var(--c-line); }
+  {{ s }} .vf-cd__ways-h { font-family: var(--c-display); font-weight: 800; font-size: 20px; letter-spacing: -0.01em; margin-bottom: 14px; }
+  {{ s }} .vf-cd__ways-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  {{ s }} .vf-cd__ways-grid dt { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--c-muted); margin-bottom: 4px; }
+  {{ s }} .vf-cd__ways-grid dd { display: grid; gap: 2px; font-size: 16px; overflow-wrap: anywhere; }
+  {{ s }} .vf-cd__ways-grid dd span { font-size: 14px; color: var(--c-muted); }
+  {{ s }} .vf-cd__addr p { margin: 0; }
+  {{ s }} .vf-cd__ed { padding: 12px 14px; border-radius: 10px; background: #FFF4C2; font-size: 14px; line-height: 1.45; margin-bottom: 12px; }
+
+  @media (max-width: 749px) {
+    {{ s }} .vf-cd__wa { width: 100%; box-sizing: border-box; }
+    {{ s }}:not(.show-all) .vf-cd__cell.is-extra { display: none; }
+    {{ s }}.show-all .vf-cd__cell--more { display: none; }
+    {{ s }} .vf-cd__panel.is-sheet { position: fixed; z-index: 1000; left: 0; right: 0; bottom: 0; max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+    {{ s }} .vf-cd__panel.is-sheet .vf-cd__panel-in { margin: 0; min-height: calc(100dvh - 24px); box-sizing: border-box; border-radius: 20px 20px 0 0; border: 0; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); }
+    {{ s }} .vf-cd__panel.is-sheet .vf-cd__panel-head { position: sticky; top: -18px; z-index: 1; margin: -18px -16px 12px; padding: 18px 16px 10px; background: #FFFFFF; border-bottom: 1px solid var(--c-line); }
+    {{ s }} .vf-cd__scrim { position: fixed; inset: 0; z-index: 999; background: rgba(17,17,17,.45); }
+  }
+  @media (min-width: 750px) {
+    {{ s }} .vf-cd__hero { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 32px; padding: 40px 0 44px; }
+    {{ s }} .vf-cd__hero-side { justify-items: end; }
+    {{ s }} .vf-cd__chip { justify-self: end; }
+    {{ s }} .vf-cd__cell--more { display: none; }
+    {{ s }} .vf-cd__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    {{ s }} .vf-cd__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    {{ s }} .vf-cd__f--full { grid-column: 1 / -1; }
+    {{ s }} .vf-cd__panel-in { padding: 28px; }
+    {{ s }} .vf-cd__ways-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    {{ s }} .vf-cd__scrim { display: none !important; }
+  }
+  @media (min-width: 990px) {
+    {{ s }} .vf-cd__grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    {{ s }} .vf-cd__tile { grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px 36px 12px 12px; min-height: 88px; }
+    {{ s }} .vf-cd__tile--reaction { padding: 11px 35px 11px 11px; }
+    {{ s }} .vf-cd__ph { width: 64px; height: 64px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    {{ s }} .vf-cd__panel:not([hidden]) .vf-cd__panel-in { animation: vf-cd-in 220ms cubic-bezier(.2,.7,.2,1); }
+    {{ s }} .vf-cd__panel.is-sheet:not([hidden]) .vf-cd__panel-in { animation: vf-cd-up 260ms cubic-bezier(.2,.7,.2,1); }
+    @keyframes vf-cd-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+    @keyframes vf-cd-up { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    {{ s }} .vf-cd__tile, {{ s }} .vf-cd__check { transition: none; }
+  }
+{% endstyle %}
+
+<script>
+  (function () {
+    if (customElements.get('vf-contact-desk')) return;
+    var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    function mins(t) { var m = String(t || '').trim().match(/^(\d{1,2})[:.]?(\d{2})?$/); return m ? (+m[1]) * 60 + (+(m[2] || 0)) : null; }
+    function fmtTime(t) { var v = mins(t); if (v === null) return t; var h = Math.floor(v / 60), m = v % 60, ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + (m ? ':' + String(m).padStart(2, '0') : '') + ' ' + ap; }
+    function ymd(d) { return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); }
+    function track(name, data) {
+      data = data || {};
+      try { (window.dataLayer = window.dataLayer || []).push(Object.assign({ event: name }, data)); } catch (e) {}
+      try { if (window.Shopify && Shopify.analytics && Shopify.analytics.publish) Shopify.analytics.publish(name, data); } catch (e) {}
+    }
+    function store(k, v) { try { if (v === undefined) return JSON.parse(sessionStorage.getItem(k) || 'null'); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
+
+    class VfContactDesk extends HTMLElement {
+      connectedCallback() {
+        if (this._ready) return; this._ready = true;
+        try { this.cfg = JSON.parse(this.querySelector('[data-cfg]').textContent); } catch (e) { this.cfg = {}; }
+        this.cfg.tz = parseFloat(this.cfg.tz); if (isNaN(this.cfg.tz)) this.cfg.tz = 5.5;
+        this.closed = String(this.cfg.closed || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+        this.grid = this.querySelector('.vf-cd__grid');
+        this.panel = this.querySelector('[data-panel]');
+        this.body = this.querySelector('[data-panel-body]');
+        this.ptitle = this.querySelector('[data-panel-title]');
+        this.scrim = this.querySelector('[data-scrim]');
+        this.storeEl = this.querySelector('[data-store]');
+        this.home = this.querySelector('[data-form-home]');
+        this.form = this.home.querySelector('form');
+        this.mq = window.matchMedia('(max-width: 749px)');
+        this.current = null;
+        this.status();
+        this.timer = setInterval(this.status.bind(this), 60000);
+        this.bind();
+        this.restore();
+      }
+      disconnectedCallback() { clearInterval(this.timer); this.unlock(); }
+
+      /* ---------- time maths, all in the store's time zone ---------- */
+      now() { return new Date(Date.now() + this.cfg.tz * 3600000); }
+      isDay(d) { return !!(this.cfg.days || [])[d.getUTCDay()] && this.closed.indexOf(ymd(d)) === -1; }
+      addDays(d, n) { return new Date(d.getTime() + n * 86400000); }
+      isOpen() {
+        var d = this.now(), o = mins(this.cfg.opens), c = mins(this.cfg.closes), m = d.getUTCHours() * 60 + d.getUTCMinutes();
+        return this.isDay(d) && o !== null && c !== null && m >= o && m < c;
+      }
+      nextOpen() {
+        var d = this.now(), o = mins(this.cfg.opens), m = d.getUTCHours() * 60 + d.getUTCMinutes();
+        for (var i = 0; i < 30; i++) {
+          var day = this.addDays(d, i);
+          if (!this.isDay(day)) continue;
+          if (i === 0 && m >= o) continue;
+          var when = i === 0 ? 'today' : i === 1 ? 'tomorrow' : DAYS[day.getUTCDay()];
+          return fmtTime(this.cfg.opens) + ' ' + when;
+        }
+        return null;
+      }
+      replyBy(days) {
+        var d = this.now(), c = mins(this.cfg.closes), m = d.getUTCHours() * 60 + d.getUTCMinutes();
+        var base = d, guard = 0;
+        if (!(this.isDay(base) && c !== null && m < c)) { base = this.addDays(base, 1); while (!this.isDay(base) && guard++ < 60) base = this.addDays(base, 1); }
+        var left = Math.max(1, days || 1);
+        while (left > 0 && guard++ < 120) { base = this.addDays(base, 1); if (this.isDay(base)) left--; }
+        var diff = Math.round((Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate()) - Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())) / 86400000);
+        var label = DAYS[base.getUTCDay()] + ' ' + base.getUTCDate() + ' ' + MONTHS[base.getUTCMonth()];
+        return diff === 1 ? 'tomorrow (' + label + ')' : label;
+      }
+      hasHours() { return (this.cfg.days || []).some(Boolean) && mins(this.cfg.opens) !== null && mins(this.cfg.closes) !== null; }
+      status() {
+        var chip = this.querySelector('[data-chip]'); if (!chip) return;
+        if (!this.hasHours()) { chip.hidden = true; return; }
+        var open = this.isOpen(), txt;
+        if (open) txt = String(this.cfg.online || '').replace('[promise]', this.cfg.promise || '');
+        else { var n = this.nextOpen(); if (!n) { chip.hidden = true; return; } txt = String(this.cfg.offline || '').replace('[time]', n); }
+        chip.querySelector('[data-chip-text]').textContent = txt;
+        chip.classList.toggle('is-on', open);
+        chip.hidden = false;
+        var note = this.form && this.form.querySelector('[data-offline-note]');
+        if (note) {
+          if (!open && this.cfg.offlineNote) { note.textContent = this.cfg.offlineNote.replace('[time]', this.nextOpen() || ''); note.hidden = false; } else note.hidden = true;
+        }
+      }
+
+      /* ---------- tiles, panel, sheet ---------- */
+      bind() {
+        var self = this;
+        this.addEventListener('click', function (e) {
+          var t = e.target.closest('[data-tile]');
+          if (t) { e.preventDefault(); if (self.current === t.getAttribute('data-tile')) self.close(); else self.open(t.getAttribute('data-tile'), true); return; }
+          if (e.target.closest('[data-close]') || e.target.closest('[data-scrim]')) { self.close(); return; }
+          if (e.target.closest('[data-more]')) { self.classList.add('show-all'); var first = self.querySelector('.vf-cd__cell.is-extra .vf-cd__tile'); if (first) first.focus(); return; }
+          if (e.target.closest('[data-open-form]')) { self.showForm(true); return; }
+          var w = e.target.closest('[data-wa]'); if (w) track('vf_contact_whatsapp_click', { place: w.getAttribute('data-wa'), route: self.current ? self.routeLabel() : '' });
+          if (e.target.closest('[data-selfserve]')) track('vf_contact_self_serve_click', { route: self.routeLabel() });
+        });
+        this.addEventListener('keydown', function (e) {
+          if (!self.current) return;
+          if (e.key === 'Escape') { e.preventDefault(); self.close(); return; }
+          if (e.key === 'Tab' && self.panel.classList.contains('is-sheet')) {
+            var f = Array.prototype.filter.call(self.panel.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])'), function (el) { return el.offsetParent !== null; });
+            if (!f.length) return;
+            var a = f[0], z = f[f.length - 1];
+            if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+            else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+          }
+        });
+        var onMq = function () { if (self.current) self.place(self.tileFor(self.current)); };
+        if (this.mq.addEventListener) this.mq.addEventListener('change', onMq); else if (this.mq.addListener) this.mq.addListener(onMq);
+        window.addEventListener('resize', function () { if (self.current && !self.mq.matches) { clearTimeout(self._rz); self._rz = setTimeout(function () { self.place(self.tileFor(self.current)); }, 150); } });
+        if (this.form) {
+          this.form.addEventListener('submit', function (e) { self.submit(e); });
+          this.form.addEventListener('input', function (e) { var f = e.target.closest('.vf-cd__f'); if (f && f.classList.contains('is-bad')) self.mark(f, false); });
+          var date = this.form.querySelector('[data-date]'); if (date) { var n = this.now(); date.max = ymd(n); }
+        }
+        document.addEventListener('shopify:block:select', function (e) { if (e.detail && e.detail.sectionId === self.dataset.section) { self.classList.add('show-all'); if (self.querySelector('[data-route="' + e.detail.blockId + '"]')) self.open(e.detail.blockId, false); } });
+        document.addEventListener('shopify:block:deselect', function (e) { if (e.detail && e.detail.sectionId === self.dataset.section) self.close(); });
+      }
+      tileFor(id) { return this.querySelector('[data-tile="' + id + '"]'); }
+      routeEl(id) { return this.querySelector('.vf-cd__route[data-route="' + id + '"]'); }
+      routeLabel() { var r = this.current && this.routeEl(this.current); return r ? r.getAttribute('data-label') : ''; }
+      place(tile) {
+        var p = this.panel;
+        if (this.mq.matches) {
+          p.classList.add('is-sheet'); this.grid.after(p);
+          if (this.scrim) this.scrim.hidden = false;
+          this.lock();
+        } else {
+          p.classList.remove('is-sheet'); if (this.scrim) this.scrim.hidden = true; this.unlock();
+          this.grid.after(p);
+          var cell = tile.closest('.vf-cd__cell'), top = cell.offsetTop, last = cell;
+          Array.prototype.forEach.call(this.grid.children, function (c) { if (c.offsetParent !== null && Math.abs(c.offsetTop - top) < 4) last = c; });
+          last.after(p);
+        }
+      }
+      lock() { if (!this._locked) { this._locked = true; this._ov = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden'; } }
+      unlock() { if (this._locked) { this._locked = false; document.documentElement.style.overflow = this._ov || ''; } }
+      open(id, user) {
+        var r = this.routeEl(id), t = this.tileFor(id); if (!r || !t) return;
+        if (this.current) this.stash(false);
+        this.current = id; this.formShown = false;
+        this.querySelectorAll('[data-tile]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+        t.setAttribute('aria-expanded', 'true');
+        if (t.closest('.is-extra')) this.classList.add('show-all');
+        this.ptitle.textContent = r.getAttribute('data-label');
+        this.body.appendChild(r);
+        this.panel.hidden = false;
+        this.place(t);
+        if (r.hasAttribute('data-form-first')) this.showForm(false);
+        if (user) track('vf_contact_tile_tap', { route: r.getAttribute('data-label') });
+        var self = this;
+        requestAnimationFrame(function () {
+          self.ptitle.focus({ preventScroll: true });
+          if (!self.mq.matches) { var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; self.panel.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }); }
+        });
+      }
+      stash(sent) {
+        var r = this.routeEl(this.current);
+        if (r && !this.formShown && !sent) track('vf_contact_self_serve_only', { route: r.getAttribute('data-label') });
+        if (this.form && this.form.closest('[data-form-slot]')) this.home.appendChild(this.form);
+        if (r) this.storeEl.appendChild(r);
+      }
+      close() {
+        if (!this.current) return;
+        var t = this.tileFor(this.current);
+        this.stash(false);
+        this.current = null;
+        this.panel.hidden = true; this.panel.classList.remove('is-sheet');
+        if (this.scrim) this.scrim.hidden = true;
+        this.unlock();
+        if (t) { t.setAttribute('aria-expanded', 'false'); t.focus({ preventScroll: this.mq.matches }); }
+      }
+      showForm(focus) {
+        var r = this.routeEl(this.current); if (!r || !this.form || this.form.querySelector('[data-thanks]')) return;
+        var slot = r.querySelector('[data-form-slot]'); slot.appendChild(this.form);
+        var stuck = r.querySelector('.vf-cd__stuck'); if (stuck) stuck.hidden = true;
+        this.formShown = true;
+        this.setType(r);
+        this.status();
+        if (focus) { var first = this.form.querySelector('.vf-cd__f:not([hidden]) input:not([type="hidden"]), .vf-cd__f:not([hidden]) select'); if (first) first.focus(); }
+      }
+      setType(r) {
+        var type = r.getAttribute('data-type'), f = this.form;
+        f.querySelector('[data-topic]').value = r.getAttribute('data-label');
+        f.querySelector('[data-topic-text]').textContent = r.getAttribute('data-label');
+        f.querySelector('[data-team-input]').value = r.getAttribute('data-team');
+        var pr = f.querySelector('[data-priority-input]'); pr.disabled = !r.hasAttribute('data-priority'); pr.value = r.hasAttribute('data-priority') ? 'Yes' : '';
+        f.querySelectorAll('[data-for]').forEach(function (el) {
+          var on = el.getAttribute('data-for').split(' ').indexOf(type) > -1;
+          el.hidden = !on;
+          el.querySelectorAll('input, select, textarea').forEach(function (i) { i.disabled = !on; });
+        });
+        f.querySelectorAll('[data-opt-for]').forEach(function (el) { el.hidden = el.getAttribute('data-opt-for').split(' ').indexOf(type) === -1; });
+        var lbl = f.querySelector('[data-body-label]'), bl = this.cfg.bodyLabels || {};
+        if (lbl) lbl.textContent = bl[type] || bl['default'] || lbl.textContent;
+        f.querySelectorAll('.vf-cd__f.is-bad').forEach(function (el) { this.mark(el, false); }, this);
+      }
+      required(el, type) {
+        if (el.hidden) return false;
+        if (el.hasAttribute('data-req')) return true;
+        var rf = el.getAttribute('data-req-for'); return !!rf && rf.split(' ').indexOf(type) > -1;
+      }
+      mark(f, bad) {
+        f.classList.toggle('is-bad', bad);
+        var input = f.querySelector('input, select, textarea'), msg = f.querySelector('.vf-cd__err');
+        if (bad) {
+          if (!msg) { msg = document.createElement('span'); msg.className = 'vf-cd__err'; msg.id = (input ? input.id : 'x') + '-err'; f.appendChild(msg); }
+          msg.textContent = bad === true ? this.cfg.fieldError : bad;
+          if (input) { input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', msg.id); }
+        } else {
+          if (msg) msg.remove();
+          if (input) { input.removeAttribute('aria-invalid'); var h = f.querySelector('.vf-cd__help'); if (h) input.setAttribute('aria-describedby', h.id); else input.removeAttribute('aria-describedby'); }
+        }
+      }
+      submit(e) {
+        var r = this.routeEl(this.current), f = this.form;
+        if (!r) { e.preventDefault(); return; }
+        var type = r.getAttribute('data-type'), bad = [], self = this;
+        f.querySelectorAll('.vf-cd__f').forEach(function (el) {
+          var input = el.querySelector('input, select, textarea'); if (!input || el.hidden) return;
+          var v = String(input.value || '').trim(), isBad = false;
+          if (self.required(el, type) && !v) isBad = true;
+          if (!isBad && input.type === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) isBad = true;
+          self.mark(el, isBad); if (isBad) bad.push(el);
+        });
+        var waC = f.querySelector('[data-wa-consent]'), ph = f.querySelector('[data-phone]');
+        if (waC && waC.checked && ph && !ph.querySelector('input').value.trim()) { this.mark(ph, this.cfg.waNeedsPhone || true); bad.push(ph); }
+        if (bad.length) { e.preventDefault(); var i = bad[0].querySelector('input, select, textarea'); if (i) i.focus(); return; }
+        var order = f.querySelector('[data-order]'), on = order && !order.disabled ? order.value.trim().replace(/^#/, '') : '';
+        var pre = (r.hasAttribute('data-priority') ? 'PRIORITY ' : '') + '[' + r.getAttribute('data-prefix') + ']';
+        f.querySelector('[data-subject]').value = pre + (on ? ' #' + on : '') + ' ' + r.getAttribute('data-label');
+        var draft = {};
+        f.querySelectorAll('input:not([type="hidden"]), select, textarea').forEach(function (i) { if (i.name) draft[i.name] = i.type === 'checkbox' ? i.checked : i.value; });
+        store('vf-cd-draft', { route: this.current, b2b: r.hasAttribute('data-b2b'), fields: draft, at: Date.now() });
+        track('vf_contact_form_send', { route: r.getAttribute('data-label') });
+        this.formShown = true;
+      }
+      restore() {
+        var d = store('vf-cd-draft');
+        var thanks = this.form ? this.form.querySelector('[data-thanks]') : this.home.querySelector('[data-thanks]');
+        if (thanks) {
+          var slot = this.querySelector('[data-thanks-slot]');
+          slot.appendChild(this.form); slot.hidden = false;
+          var days = d && d.b2b ? this.cfg.b2bDays : this.cfg.replyDays, rb = this.replyBy(days);
+          thanks.querySelectorAll('[data-replyby]').forEach(function (el) { el.textContent = rb; });
+          store('vf-cd-draft', null);
+          var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          requestAnimationFrame(function () { thanks.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); thanks.focus({ preventScroll: true }); });
+          return;
+        }
+        var err = this.form && this.form.querySelector('[data-send-error]');
+        if (err && d && this.routeEl(d.route)) {
+          this.open(d.route, false); this.showForm(false);
+          var f = this.form;
+          Object.keys(d.fields || {}).forEach(function (n) {
+            var i = f.querySelector('[name="' + n.replace(/"/g, '\\"') + '"]'); if (!i) return;
+            if (i.type === 'checkbox') i.checked = !!d.fields[n]; else if (!i.value) i.value = d.fields[n];
+          });
+          err.setAttribute('tabindex', '-1'); err.focus();
+        } else if (err) {
+          var first = this.querySelector('[data-tile]'); if (first) { this.open(first.getAttribute('data-tile'), false); this.showForm(false); }
+        }
+      }
+    }
+    customElements.define('vf-contact-desk', VfContactDesk);
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Vettofit contact desk",
+  "tag": "section",
+  "class": "vf-contact-desk-section",
+  "max_blocks": 12,
+  "settings": [
+    { "type": "header", "content": "Support info (one source of truth)" },
+    { "type": "paragraph", "content": "The status chip, the out-of-hours note and the \"reply by\" day all come from these settings. Keep your footer hours the same." },
+    { "type": "checkbox", "id": "day_mon", "label": "Open Monday", "default": true },
+    { "type": "checkbox", "id": "day_tue", "label": "Open Tuesday", "default": true },
+    { "type": "checkbox", "id": "day_wed", "label": "Open Wednesday", "default": true },
+    { "type": "checkbox", "id": "day_thu", "label": "Open Thursday", "default": true },
+    { "type": "checkbox", "id": "day_fri", "label": "Open Friday", "default": true },
+    { "type": "checkbox", "id": "day_sat", "label": "Open Saturday", "default": true },
+    { "type": "checkbox", "id": "day_sun", "label": "Open Sunday", "default": false },
+    { "type": "text", "id": "opens", "label": "Opens at (24-hour)", "info": "For example 10:00", "default": "10:00" },
+    { "type": "text", "id": "closes", "label": "Closes at (24-hour)", "info": "For example 18:00", "default": "18:00" },
+    {
+      "type": "select", "id": "tz_offset", "label": "Time zone", "default": "5.5",
+      "options": [
+        { "value": "5.5", "label": "India (IST, UTC+5:30)" },
+        { "value": "0", "label": "UTC" },
+        { "value": "1", "label": "UTC+1" },
+        { "value": "4", "label": "UTC+4 (Dubai)" },
+        { "value": "5.75", "label": "UTC+5:45 (Nepal)" },
+        { "value": "6", "label": "UTC+6" },
+        { "value": "8", "label": "UTC+8 (Singapore)" },
+        { "value": "-5", "label": "UTC-5" }
+      ]
+    },
+    { "type": "text", "id": "hours_label", "label": "Hours, as people read them", "default": "Mon–Sat, 10 am–6 pm IST" },
+    { "type": "textarea", "id": "closed_dates", "label": "Closed dates", "info": "One per line, like 2026-12-25. These days are skipped." },
+    { "type": "text", "id": "promise", "label": "Reply promise", "default": "within 24 hours on business days" },
+    { "type": "range", "id": "reply_days", "label": "Reply by (business days)", "info": "Used to work out the \"reply by\" day after someone sends a message.", "min": 1, "max": 5, "step": 1, "default": 1 },
+    { "type": "text", "id": "email_support", "label": "Support email", "default": "support@vettofit.com" },
+    { "type": "text", "id": "email_partners", "label": "Partnerships email", "default": "partnerships@vettofit.com" },
+    { "type": "text", "id": "email_b2b", "label": "B2B email", "default": "b2b@vettofit.com" },
+    { "type": "text", "id": "b2b_reply", "label": "B2B reply time", "default": "2–3 business days" },
+    { "type": "range", "id": "b2b_reply_days", "label": "B2B reply by (business days)", "min": 1, "max": 5, "step": 1, "default": 3 },
+    { "type": "text", "id": "b2b_reply_line", "label": "B2B reply line", "info": "[time] becomes the B2B reply time.", "default": "We reply to business messages within [time]." },
+    { "type": "text", "id": "address_label", "label": "Address title", "default": "Registered address" },
+    { "type": "richtext", "id": "address", "label": "Registered address" },
+
+    { "type": "header", "content": "Hero" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "What's up?" },
+    { "type": "text", "id": "heading_accent", "label": "Heading, italic part", "default": "Pick your uh-oh." },
+    { "type": "text", "id": "support_line", "label": "Support line", "info": "[promise] and [hours] fill in from Support info. This is the only pun on the page.", "default": "We're all ears (and paws). Real people reply [promise], [hours]." },
+    { "type": "text", "id": "online_text", "label": "Status chip, open", "info": "[promise] fills in.", "default": "Online now · replies [promise]" },
+    { "type": "text", "id": "offline_text", "label": "Status chip, closed", "info": "[time] fills in, like \"10 am tomorrow\".", "default": "Offline until [time]" },
+
+    { "type": "header", "content": "WhatsApp" },
+    { "type": "text", "id": "wa_number", "label": "WhatsApp number", "info": "With country code, like 91 98765 43210." },
+    { "type": "text", "id": "wa_label", "label": "Button text", "info": "Your hours are added after it.", "default": "Chat on WhatsApp" },
+    { "type": "text", "id": "wa_message", "label": "First message", "default": "Hi Vettofit, I need help with: " },
+    { "type": "text", "id": "wa_short", "label": "Button text inside a tile", "default": "Chat on WhatsApp" },
+    { "type": "text", "id": "wa_topic_message", "label": "First message from a tile", "info": "[topic] becomes the tile name.", "default": "Hi Vettofit, I need help with: [topic]" },
+
+    { "type": "header", "content": "Tiles" },
+    { "type": "text", "id": "tiles_heading", "label": "Heading", "default": "Tap the one that fits" },
+    { "type": "text", "id": "tiles_hint", "label": "Small line", "default": "Answers first. A real person is always one tap away." },
+    { "type": "select", "id": "columns", "label": "Columns on desktop", "default": "4", "options": [{ "value": "4", "label": "4" }, { "value": "3", "label": "3" }] },
+    { "type": "text", "id": "more_label", "label": "Mobile \"More\" button", "info": "[n] becomes the number of hidden tiles.", "default": "More ([n])" },
+    { "type": "text", "id": "close_label", "label": "Close button (screen readers)", "default": "Close" },
+    { "type": "text", "id": "stuck_heading", "label": "Still stuck heading", "default": "Still stuck? Message us." },
+    { "type": "text", "id": "stuck_button", "label": "Still stuck button", "default": "Message us about this" },
+    { "type": "text", "id": "email_line", "label": "Email line", "default": "Prefer email? Write to" },
+
+    { "type": "header", "content": "Product reaction route" },
+    { "type": "paragraph", "content": "Always shown. It can't be removed. Plain words only." },
+    { "type": "text", "id": "reaction_label", "label": "Tile", "default": "I think a product disagreed with my pet" },
+    { "type": "text", "id": "reaction_first", "label": "First line", "default": "Stop giving the product and contact your vet." },
+    { "type": "text", "id": "reaction_note", "label": "Line under it", "default": "Then tell us what happened. These messages go to the front of the queue, are shared with our reviewing vet and are logged for product safety." },
+    { "type": "text", "id": "batch_help", "label": "Batch number help", "default": "Printed on the label, near the expiry date." },
+
+    { "type": "header", "content": "Self-serve links" },
+    { "type": "url", "id": "tracking_url", "label": "Order tracking page" },
+    { "type": "text", "id": "tracking_label", "label": "Tracking button", "default": "Track my order" },
+    { "type": "url", "id": "subscription_url", "label": "Manage subscription page", "default": "/account" },
+    { "type": "text", "id": "subscription_label", "label": "Subscription button", "default": "Manage my subscription" },
+    { "type": "url", "id": "dose_url", "label": "Dose dial page" },
+    { "type": "text", "id": "dose_label", "label": "Dose dial button", "default": "Open the dose dial" },
+    { "type": "url", "id": "finder_url", "label": "Need finder page" },
+    { "type": "text", "id": "finder_label", "label": "Need finder button", "default": "Open the need finder" },
+    { "type": "richtext", "id": "returns_summary", "label": "Returns summary", "info": "Use your approved policy wording.", "default": "<ul><li>Unopened products can be returned within [7] days of delivery.</li><li>Damaged or wrong items: tell us within [48 hours] of delivery.</li><li>Refunds go back to your original payment method within [5–7] business days of us receiving the return.</li></ul>" },
+    { "type": "url", "id": "returns_url", "label": "Full returns policy", "default": "/policies/refund-policy" },
+    { "type": "text", "id": "returns_label", "label": "Returns policy button", "default": "Read the full returns policy" },
+
+    { "type": "header", "content": "Form" },
+    { "type": "text", "id": "topic_label", "label": "Topic label", "default": "About:" },
+    { "type": "text", "id": "lab_name", "label": "Name label", "default": "Your name" },
+    { "type": "text", "id": "lab_email", "label": "Email label", "default": "Email" },
+    { "type": "text", "id": "lab_phone", "label": "Phone label", "default": "Phone or WhatsApp" },
+    { "type": "text", "id": "lab_order", "label": "Order number label", "default": "Order number" },
+    { "type": "text", "id": "lab_message", "label": "Message label", "default": "Your message" },
+    { "type": "text", "id": "lab_message_reaction", "label": "Message label, product reaction", "default": "What happened" },
+    { "type": "text", "id": "lab_message_hi", "label": "Message label, just saying hi", "default": "Your note" },
+    { "type": "text", "id": "optional_label", "label": "Optional tag", "default": "(optional)" },
+    { "type": "text", "id": "photo_note", "label": "Photo note", "info": "Shopify's contact form can't take photos.", "default": "Photos help. Reply to our email with them, or send them on WhatsApp." },
+    { "type": "text", "id": "wall_consent", "label": "Community wall checkbox", "default": "You can share my note (not my email) on the community wall." },
+    { "type": "text", "id": "wa_consent", "label": "WhatsApp checkbox", "default": "Reply to me on WhatsApp about this message" },
+    { "type": "text", "id": "tips_consent", "label": "Tips checkbox", "default": "Send me tips and offers" },
+    { "type": "text", "id": "send_label", "label": "Send button", "default": "Send message" },
+    { "type": "richtext", "id": "privacy_note", "label": "Privacy note", "default": "<p>We use your details only to answer this message, unless you tick a box above. Read our <a href=\"/policies/privacy-policy\">privacy policy</a>.</p>" },
+    { "type": "text", "id": "offline_note", "label": "Out of hours note", "info": "[time] fills in.", "default": "We're offline until [time]. Messages are answered first thing, in order." },
+    { "type": "text", "id": "field_error", "label": "Field error", "default": "Check this field and try again." },
+    { "type": "text", "id": "wa_needs_phone", "label": "WhatsApp without a number", "default": "Add your WhatsApp number so we can reply there." },
+    { "type": "text", "id": "send_error", "label": "Send error", "default": "Something went wrong. Your message is still here. Try again." },
+
+    { "type": "header", "content": "After sending" },
+    { "type": "text", "id": "thanks_heading", "label": "Thank-you heading", "info": "[day] becomes the reply-by day.", "default": "Got it. A real person will reply by [day]." },
+    { "type": "text", "id": "thanks_extra", "label": "Small extra line", "default": "Your pet can stop supervising now." },
+    { "type": "text", "id": "step_1", "label": "Step 1", "default": "Received" },
+    { "type": "text", "id": "step_2", "label": "Step 2", "default": "A person reads it" },
+    { "type": "text", "id": "step_3", "label": "Step 3", "info": "[day] fills in.", "default": "Reply by [day]" },
+    { "type": "text", "id": "another_label", "label": "Send another button", "default": "Send another message" },
+
+    { "type": "header", "content": "Other ways to reach us" },
+    { "type": "checkbox", "id": "show_contact_row", "label": "Show emails and address at the bottom", "default": true },
+    { "type": "text", "id": "ways_heading", "label": "Heading", "default": "Other ways to reach us" },
+
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 8, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 56, "unit": "px" }
+  ],
+  "blocks": [
+    {
+      "type": "route",
+      "name": "Uh-oh tile",
+      "settings": [
+        { "type": "text", "id": "label", "label": "Plain label", "info": "Say what it is. This comes first.", "default": "Where's my order?" },
+        { "type": "text", "id": "playful", "label": "Playful line", "info": "Optional. The tile must still make sense without it.", "default": "My parcel's playing hide and seek." },
+        { "type": "image_picker", "id": "photo", "label": "Real pet photo", "info": "Square. A real pet acting out the uh-oh." },
+        { "type": "richtext", "id": "answer", "label": "Quick answer", "info": "Calm and exact. Use approved policy wording." },
+        {
+          "type": "select", "id": "tool", "label": "Self-serve tool", "default": "none",
+          "options": [
+            { "value": "none", "label": "None" },
+            { "value": "tracking", "label": "Order tracking" },
+            { "value": "subscription", "label": "Manage subscription" },
+            { "value": "dose", "label": "Dose dial link" },
+            { "value": "finder", "label": "Need finder link" },
+            { "value": "returns", "label": "Returns summary" }
+          ]
+        },
+        {
+          "type": "select", "id": "form_type", "label": "Form type", "default": "order",
+          "options": [
+            { "value": "order", "label": "Order" },
+            { "value": "damaged", "label": "Damaged or wrong" },
+            { "value": "change", "label": "Change or cancel" },
+            { "value": "return", "label": "Return" },
+            { "value": "subscription", "label": "Subscription" },
+            { "value": "use", "label": "Product use" },
+            { "value": "partner", "label": "Partnership" },
+            { "value": "b2b", "label": "B2B" },
+            { "value": "hi", "label": "Say hi" }
+          ]
+        },
+        {
+          "type": "select", "id": "send_to", "label": "Send to", "info": "Added to the message so your inbox can sort it.", "default": "support",
+          "options": [
+            { "value": "support", "label": "Support" },
+            { "value": "partnerships", "label": "Partnerships" },
+            { "value": "b2b", "label": "B2B" }
+          ]
+        },
+        { "type": "checkbox", "id": "form_first", "label": "Show the form straight away", "info": "Off: answer first, then \"Still stuck? Message us\".", "default": false },
+        { "type": "checkbox", "id": "priority", "label": "Priority", "info": "Adds PRIORITY to the start of the subject.", "default": false }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Vettofit contact desk",
+      "blocks": [
+        { "type": "route", "settings": { "label": "Where's my order?", "playful": "My parcel's playing hide and seek.", "tool": "tracking", "form_type": "order", "answer": "<p>Your tracking link is in the shipping email and SMS we sent when your order left us. If tracking hasn't moved for [2] business days, message us and we'll chase it.</p>" } },
+        { "type": "route", "settings": { "label": "Something arrived wrong", "playful": "It arrived a bit… off.", "tool": "none", "form_type": "damaged", "answer": "<p>Sorry about that. Tell us your order number and what's wrong, and we'll put it right.</p>" } },
+        { "type": "route", "settings": { "label": "Change or cancel", "playful": "I changed my mind (before it ships).", "tool": "none", "form_type": "change", "answer": "<p>We can change or cancel an order until it's packed. Orders are usually packed within [1 business day]. After that, it becomes a return.</p>" } },
+        { "type": "route", "settings": { "label": "Returns and refunds", "playful": "I'd like to send it back.", "tool": "returns", "form_type": "return", "answer": "<p>Here's the short version. The full policy is linked below.</p>" } },
+        { "type": "route", "settings": { "label": "Subscriptions and account", "playful": "My subscription needs a tweak.", "tool": "subscription", "form_type": "subscription", "answer": "<p>You can pause, skip, change or cancel your subscription from your account, any time before the next order is made.</p>" } },
+        { "type": "route", "settings": { "label": "Not sure what fits my pet", "playful": "Help me choose.", "tool": "finder", "form_type": "use", "answer": "<p>The need finder asks a few questions about your dog or cat and shows what fits. We can explain any product, but we can't give advice for a specific health condition. For that, please ask your vet.</p>" } },
+        { "type": "route", "settings": { "label": "How do I use this?", "playful": "Pumps, scoops and storage.", "tool": "dose", "form_type": "use", "answer": "<p>The dose is on the label, by your pet's weight, and the dose dial works it out for you. Storage instructions are on the label too. For a dose question about your pet's health, ask your vet.</p>" } },
+        { "type": "route", "settings": { "label": "Partnerships and press", "playful": "Let's make something together.", "tool": "none", "form_type": "partner", "send_to": "partnerships", "form_first": true, "answer": "<p>Tell us who you are and what you have in mind. The partnerships team reads every message.</p>" } },
+        { "type": "route", "settings": { "label": "Clinics and wholesale", "playful": "For my clinic or store.", "tool": "none", "form_type": "b2b", "send_to": "b2b", "form_first": true, "answer": "<p>For vet clinics, pet stores and distributors. Tell us a little about your business.</p>" } },
+        { "type": "route", "settings": { "label": "Just saying hi", "playful": "My pet has a review for you.", "tool": "none", "form_type": "hi", "form_first": true, "answer": "<p>Tell us how it's going. With your OK, we may share your note on the community wall.</p>" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

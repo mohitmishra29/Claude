@@ -1,0 +1,206 @@
+VETTOFIT CONTACT PAGE — SETUP GUIDE
+"What's up? Pick your uh-oh."
+====================================================================
+
+WHAT YOU'RE ADDING
+------------------
+4 new sections and 1 page template. From top to bottom, the page shows:
+
+  1. Urgent strip       vf-urgent-strip.txt
+     "Is your pet unwell right now?" It opens a list of signs and a
+     "Find an emergency vet" link.
+  2. Contact desk       vf-contact-desk.txt
+     The headline, WhatsApp button and live "Online now" chip, then the
+     uh-oh tiles, the answer panels, the form and "Other ways to reach us".
+  3. Meet the humans    vf-meet-humans.txt
+     "Priya (and Bruno), Arjun (and Mochi)".
+  4. FAQ search         vf-faq-search.txt
+     Search box. Answers appear as you type.
+  5. Newsletter         Your existing vf-newsletter section.
+
+  Page template: page.vf-contact.json.txt
+
+Your old "Contact Neo Split" section is not touched. If you ever want the
+old page back, switch the page's template back (see step 4).
+
+
+STEP 1 — ADD THE 4 SECTIONS (about 5 minutes)
+---------------------------------------------
+Shopify admin → Online Store → Themes → your theme → "..." → Edit code.
+
+For each file below:
+  a) In the left sidebar, find the "sections" folder and click "Add a new section".
+  b) Type the name exactly as shown (no ".liquid", Shopify adds it).
+  c) Delete everything in the new file.
+  d) Open the matching .txt file, copy ALL of it, paste it in, and click Save.
+
+     Section name         Paste from
+     vf-urgent-strip      vf-urgent-strip.txt
+     vf-contact-desk      vf-contact-desk.txt
+     vf-meet-humans       vf-meet-humans.txt
+     vf-faq-search        vf-faq-search.txt
+
+
+STEP 2 — ADD THE PAGE TEMPLATE
+------------------------------
+  a) Still in Edit code, find the "templates" folder and click "Add a new template".
+  b) Choose type "page" and name it:  vf-contact
+     (so the file is page.vf-contact.json)
+  c) Delete everything, paste ALL of page.vf-contact.json.txt, and click Save.
+
+  Why a new name? Your theme already has a contact template. Using a new one
+  means nothing breaks, and you can switch back any time.
+
+
+STEP 3 — CHECK THE PAGE ADDRESS
+-------------------------------
+Online Store → Pages → open your Contact page.
+  • In "Search engine listing", set the URL handle to:
+        contact-pet-care-support-india
+    (Shopify offers to set up a redirect from the old address. Keep it ticked.)
+  • If your menu links to the old page address, the redirect covers it.
+
+
+STEP 4 — SWITCH THE PAGE TO THE NEW TEMPLATE
+--------------------------------------------
+On the same Contact page, on the right under "Theme template", choose
+"vf-contact" and click Save.
+
+The page's own text box is not shown on this template, so it can stay empty.
+
+
+STEP 5 — FILL IN YOUR SUPPORT INFO (most important)
+---------------------------------------------------
+Online Store → Themes → Customize → at the top, open Pages → Contact.
+Click the "Vettofit contact desk" section.
+
+The first group, "Support info (one source of truth)", drives everything:
+the status chip, the "We're offline until…" note and the "reply by" day
+after someone sends a message. Nothing on the page is made up. It is all
+worked out from these settings.
+
+  • Open Monday ... Open Sunday   Tick the days you answer messages.
+  • Opens at / Closes at          24-hour time, like 10:00 and 18:00.
+  • Time zone                     India (IST).
+  • Hours, as people read them    For example: Mon–Sat, 10 am–6 pm IST
+                                  (also shown on the WhatsApp button).
+  • Closed dates                  One per line, like:
+                                      2026-12-25
+                                      2027-01-01
+                                  Those days are skipped.
+  • Reply promise                 within 24 hours on business days
+  • Reply by (business days)      1 means "reply by the next business day".
+  • Support / Partnerships / B2B emails
+  • B2B reply time                2–3 business days
+  • Registered address
+
+Then, lower down:
+  • WhatsApp → WhatsApp number, with the country code (91 98765 43210).
+    Without it, the WhatsApp buttons stay hidden.
+  • Self-serve links:
+      Order tracking page        Your tracking page or tracking app link.
+      Manage subscription page   /account (or your subscription app's link).
+      Dose dial page             The page with your dose dial.
+      Need finder page           The page with your need finder.
+      Returns summary            Use your approved policy wording.
+  • Keep your FOOTER hours the same as "Hours, as people read them".
+
+
+STEP 6 — EDIT THE TILES
+-----------------------
+Each tile is a block called "Uh-oh tile" inside the contact desk
+(10 are already added, and you can have up to 12). Click one to edit:
+
+  • Plain label       Say what it is. This always comes first.
+  • Playful line      The fun bit. The tile must still make sense without it.
+  • Real pet photo    Square. A real pet acting out the uh-oh (from the
+                      photobomb shoot), like a cat in an empty box for
+                      "Where's my order?".
+  • Quick answer      Calm and exact. This is shown first.
+  • Self-serve tool   A button such as Track my order, or the returns summary.
+  • Form type         Decides which extra boxes the form shows
+                      (order number, what's wrong, business name...).
+  • Send to           Support / Partnerships / B2B (see the note on email below).
+  • Show the form straight away
+                      On for Partnerships, Clinics and Just saying hi.
+  • Priority          Adds PRIORITY to the start of the email subject.
+
+The "I think a product disagreed with my pet" tile is built in. It is always
+shown and can't be removed. Its text is under "Product reaction route".
+
+Drag tiles to reorder them. On phones, the first 4 tiles show, then a
+"More" button, with the product reaction tile always visible.
+
+IMPORTANT: answers that still contain [brackets], like [7] days, must be
+replaced with your real numbers. A yellow note in the editor reminds you
+until they're gone. (Only you see yellow notes.)
+
+
+STEP 7 — URGENT STRIP
+---------------------
+  • Ask your reviewing vet to check the "Signs" list.
+  • Then tick "A vet has reviewed this list". The yellow reminder goes away.
+  • Keep this section first on the page. No jokes and no product names here.
+
+
+STEP 8 — MEET THE HUMANS
+------------------------
+Each person is a block: first name only, pet's name and a square portrait.
+Tick "They said yes to being shown". Without the tick, that person stays
+hidden. With nobody ticked, the whole strip stays hidden.
+
+
+STEP 9 — FAQ SEARCH
+-------------------
+Up to 20 "Question" blocks. "Extra search words" helps people find an answer
+with other words (for example: parcel, courier, delivery).
+Swap the [brackets] for your real numbers.
+
+
+HOW MESSAGES REACH YOU
+----------------------
+• The form uses Shopify's own contact form. Every message goes to the email
+  in Settings → Notifications → "Sender email" (or your store's contact email).
+• Each message has a subject line at the top, like:
+      [Damaged] #1042 Something arrived wrong
+      PRIORITY [Product reaction] I think a product disagreed with my pet
+  plus "Team: Support / Partnerships / B2B".
+  Tip: in Gmail, make filters on "[Product reaction]", "[Partnership]" and
+  "[B2B]" to send them to the right person or label.
+• Shopify's form can't route to different inboxes or attach photos.
+  That's why the form asks for photos by reply email or WhatsApp.
+• Shopify's form also can't send a reference number or an auto-reply.
+  If you later want those (and photo uploads), you'll need a helpdesk app
+  such as Gorgias, Freshdesk or Zoho Desk. Until then, the thank-you message
+  shows "A real person will reply by [day]" without a reference number.
+• "Send me tips and offers" is noted in the message only. It doesn't
+  subscribe anyone automatically. Add those people to your list by hand,
+  or use the newsletter box below the form.
+
+
+TRACKING (optional)
+-------------------
+The page sends these events to Google Tag Manager (dataLayer) and to
+Shopify customer events:
+  vf_contact_tile_tap          Which tile was tapped
+  vf_contact_self_serve_only   A panel was closed without opening the form
+                               (the answer was enough)
+  vf_contact_self_serve_click  A tracking / subscription / dose dial link was tapped
+  vf_contact_form_send         A form was sent, by tile
+  vf_contact_whatsapp_click    A WhatsApp button was tapped
+
+
+LAUNCH CHECKLIST
+----------------
+[ ] Support days, hours, time zone and closed dates are correct
+[ ] The status chip shows "Online now" during your hours and "Offline until…" outside them
+[ ] WhatsApp number added, and the button opens your chat
+[ ] All [brackets] replaced (the yellow note is gone)
+[ ] Tile photos added (real pets)
+[ ] The urgent-strip signs list was reviewed by your vet, and the box is ticked
+[ ] Meet the humans: every person shown has said yes
+[ ] FAQ answers use approved policy and claim wording
+[ ] Footer hours match the contact page hours
+[ ] Test: send one message from a tile, check the email arrives with the
+    right subject, and see the "Got it…" thank-you message
+[ ] Test on your phone: tap a tile, and the panel slides up from the bottom

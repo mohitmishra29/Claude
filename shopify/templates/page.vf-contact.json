@@ -1,0 +1,246 @@
+{
+  "sections": {
+    "urgent": {
+      "type": "vf-urgent-strip",
+      "settings": {}
+    },
+    "desk": {
+      "type": "vf-contact-desk",
+      "settings": {},
+      "blocks": {
+        "route_1": {
+          "type": "route",
+          "settings": {
+            "label": "Where's my order?",
+            "playful": "My parcel's playing hide and seek.",
+            "tool": "tracking",
+            "form_type": "order",
+            "answer": "<p>Your tracking link is in the shipping email and SMS we sent when your order left us. If tracking hasn't moved for [2] business days, message us and we'll chase it.</p>"
+          }
+        },
+        "route_2": {
+          "type": "route",
+          "settings": {
+            "label": "Something arrived wrong",
+            "playful": "It arrived a bit… off.",
+            "tool": "none",
+            "form_type": "damaged",
+            "answer": "<p>Sorry about that. Tell us your order number and what's wrong, and we'll put it right.</p>"
+          }
+        },
+        "route_3": {
+          "type": "route",
+          "settings": {
+            "label": "Change or cancel",
+            "playful": "I changed my mind (before it ships).",
+            "tool": "none",
+            "form_type": "change",
+            "answer": "<p>We can change or cancel an order until it's packed. Orders are usually packed within [1 business day]. After that, it becomes a return.</p>"
+          }
+        },
+        "route_4": {
+          "type": "route",
+          "settings": {
+            "label": "Returns and refunds",
+            "playful": "I'd like to send it back.",
+            "tool": "returns",
+            "form_type": "return",
+            "answer": "<p>Here's the short version. The full policy is linked below.</p>"
+          }
+        },
+        "route_5": {
+          "type": "route",
+          "settings": {
+            "label": "Subscriptions and account",
+            "playful": "My subscription needs a tweak.",
+            "tool": "subscription",
+            "form_type": "subscription",
+            "answer": "<p>You can pause, skip, change or cancel your subscription from your account, any time before the next order is made.</p>"
+          }
+        },
+        "route_6": {
+          "type": "route",
+          "settings": {
+            "label": "Not sure what fits my pet",
+            "playful": "Help me choose.",
+            "tool": "finder",
+            "form_type": "use",
+            "answer": "<p>The need finder asks a few questions about your dog or cat and shows what fits. We can explain any product, but we can't give advice for a specific health condition. For that, please ask your vet.</p>"
+          }
+        },
+        "route_7": {
+          "type": "route",
+          "settings": {
+            "label": "How do I use this?",
+            "playful": "Pumps, scoops and storage.",
+            "tool": "dose",
+            "form_type": "use",
+            "answer": "<p>The dose is on the label, by your pet's weight, and the dose dial works it out for you. Storage instructions are on the label too. For a dose question about your pet's health, ask your vet.</p>"
+          }
+        },
+        "route_8": {
+          "type": "route",
+          "settings": {
+            "label": "Partnerships and press",
+            "playful": "Let's make something together.",
+            "tool": "none",
+            "form_type": "partner",
+            "send_to": "partnerships",
+            "form_first": true,
+            "answer": "<p>Tell us who you are and what you have in mind. The partnerships team reads every message.</p>"
+          }
+        },
+        "route_9": {
+          "type": "route",
+          "settings": {
+            "label": "Clinics and wholesale",
+            "playful": "For my clinic or store.",
+            "tool": "none",
+            "form_type": "b2b",
+            "send_to": "b2b",
+            "form_first": true,
+            "answer": "<p>For vet clinics, pet stores and distributors. Tell us a little about your business.</p>"
+          }
+        },
+        "route_10": {
+          "type": "route",
+          "settings": {
+            "label": "Just saying hi",
+            "playful": "My pet has a review for you.",
+            "tool": "none",
+            "form_type": "hi",
+            "form_first": true,
+            "answer": "<p>Tell us how it's going. With your OK, we may share your note on the community wall.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "route_1",
+        "route_2",
+        "route_3",
+        "route_4",
+        "route_5",
+        "route_6",
+        "route_7",
+        "route_8",
+        "route_9",
+        "route_10"
+      ]
+    },
+    "humans": {
+      "type": "vf-meet-humans",
+      "settings": {},
+      "blocks": {
+        "human_1": {
+          "type": "human",
+          "settings": {
+            "first_name": "Priya",
+            "pet_name": "Bruno"
+          }
+        },
+        "human_2": {
+          "type": "human",
+          "settings": {
+            "first_name": "Arjun",
+            "pet_name": "Mochi"
+          }
+        }
+      },
+      "block_order": [
+        "human_1",
+        "human_2"
+      ]
+    },
+    "faq": {
+      "type": "vf-faq-search",
+      "settings": {},
+      "blocks": {
+        "qa_1": {
+          "type": "qa",
+          "settings": {
+            "question": "Where's my order?",
+            "keywords": "tracking, track, parcel, delivery, courier, shipping, late",
+            "answer": "<p>Your tracking link is in the shipping email and SMS we sent when your order left us. If tracking hasn't moved for [2] business days, message us and we'll chase it.</p>"
+          }
+        },
+        "qa_2": {
+          "type": "qa",
+          "settings": {
+            "question": "How long does delivery take?",
+            "keywords": "shipping, delivery time, days, dispatch",
+            "answer": "<p>Most orders arrive within [3–7] business days of dispatch, depending on your pin code.</p>"
+          }
+        },
+        "qa_3": {
+          "type": "qa",
+          "settings": {
+            "question": "How do I return something?",
+            "keywords": "return, refund, send back, exchange",
+            "answer": "<p>Unopened products can be returned within [7] days of delivery. Pick \"Returns and refunds\" above and we'll guide you. The full returns policy has the details.</p>"
+          }
+        },
+        "qa_4": {
+          "type": "qa",
+          "settings": {
+            "question": "When will I get my refund?",
+            "keywords": "refund, money back, payment",
+            "answer": "<p>Refunds go back to your original payment method within [5–7] business days of us receiving the return.</p>"
+          }
+        },
+        "qa_5": {
+          "type": "qa",
+          "settings": {
+            "question": "Can I change or cancel my order?",
+            "keywords": "cancel, change, address, edit order",
+            "answer": "<p>Yes, until it's packed. Pick \"Change or cancel\" above and tell us your order number.</p>"
+          }
+        },
+        "qa_6": {
+          "type": "qa",
+          "settings": {
+            "question": "How much should I give my pet?",
+            "keywords": "dose, dosage, how much, pumps, scoops, weight",
+            "answer": "<p>Follow the dose on the label, by your pet's weight. The dose dial works it out for you. For anything about your pet's health or a specific condition, please ask your vet.</p>"
+          }
+        },
+        "qa_7": {
+          "type": "qa",
+          "settings": {
+            "question": "How should I store it?",
+            "keywords": "storage, store, fridge, heat, shelf life, expiry",
+            "answer": "<p>Storage instructions are printed on the label. Keep the lid closed and use it before the date on the pack.</p>"
+          }
+        },
+        "qa_8": {
+          "type": "qa",
+          "settings": {
+            "question": "How do I pause or cancel my subscription?",
+            "keywords": "subscription, pause, skip, cancel, account",
+            "answer": "<p>Log in to your account and open your subscription. You can pause, skip, change or cancel it there.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "qa_1",
+        "qa_2",
+        "qa_3",
+        "qa_4",
+        "qa_5",
+        "qa_6",
+        "qa_7",
+        "qa_8"
+      ]
+    },
+    "newsletter": {
+      "type": "vf-newsletter",
+      "settings": {}
+    }
+  },
+  "order": [
+    "urgent",
+    "desk",
+    "humans",
+    "faq",
+    "newsletter"
+  ]
+}

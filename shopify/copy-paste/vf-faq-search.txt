@@ -1,0 +1,213 @@
+{%- comment -%}
+  Vettofit FAQ search — sections/vf-faq-search.liquid
+  One search box over the FAQ. Results appear as you type; the top 6 show.
+  Question + answer blocks (max 20). Answers use approved policy and claim wording.
+  Adds FAQ structured data so search engines can read the answers.
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign qs = section.blocks | where: 'type', 'qa'
+-%}
+
+{%- capture s -%}#vf-fs-{{ section.id }}{%- endcapture -%}
+
+{%- if qs.size > 0 -%}
+<vf-faq-search id="vf-fs-{{ section.id }}" class="vf-fs" data-top="{{ ss.top_count }}">
+  <div class="vf-fs__inner">
+    <div class="vf-fs__head">
+      <h2 class="vf-fs__title" id="vf-fs-h-{{ section.id }}">{{ ss.heading }}</h2>
+      {%- if ss.intro != blank -%}<p class="vf-fs__intro">{{ ss.intro }}</p>{%- endif -%}
+    </div>
+    <div class="vf-fs__search" role="search">
+      <label class="vf-fs__vh" for="vf-fs-q-{{ section.id }}">{{ ss.search_label }}</label>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="vf-fs-q-{{ section.id }}" type="search" placeholder="{{ ss.placeholder | escape }}" autocomplete="off" enterkeyhint="search" aria-controls="vf-fs-list-{{ section.id }}" data-q>
+      <button type="button" class="vf-fs__clear" data-clear hidden aria-label="{{ ss.clear_label | escape }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </div>
+    <p class="vf-fs__vh" role="status" aria-live="polite" data-status></p>
+    <div class="vf-fs__list" id="vf-fs-list-{{ section.id }}" data-list>
+      {%- for b in qs -%}
+        <details class="vf-fs__item" data-item data-keys="{{ b.settings.keywords | escape }}" {{ b.shopify_attributes }}{% if forloop.index > ss.top_count %} hidden{% endif %}>
+          <summary class="vf-fs__q"><span data-qtext>{{ b.settings.question }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary>
+          <div class="vf-fs__a" data-atext>{{ b.settings.answer }}</div>
+        </details>
+      {%- endfor -%}
+    </div>
+    <p class="vf-fs__none" data-none hidden>{{ ss.no_result }}</p>
+    {%- if qs.size > ss.top_count -%}
+      <button type="button" class="vf-fs__all" data-all>{{ ss.all_label | replace: '[n]', qs.size }}</button>
+    {%- endif -%}
+  </div>
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {%- for b in qs -%}
+          { "@type": "Question", "name": {{ b.settings.question | strip_html | json }}, "acceptedAnswer": { "@type": "Answer", "text": {{ b.settings.answer | strip_html | strip | json }} } }{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      ]
+    }
+  </script>
+</vf-faq-search>
+
+{% style %}
+  {{ s }} {
+    --c-chalk: var(--vf-chalk, #F7F5EF);
+    --c-carbon: var(--vf-carbon, #111111);
+    --c-teal: var(--vf-teal, #09D1C7);
+    --c-line: rgba(17,17,17,.14);
+    --c-muted: rgba(17,17,17,.68);
+    --c-font: var(--vf-font-body, "Inter", var(--font-body-family, system-ui, -apple-system, "Segoe UI", sans-serif));
+    --c-display: var(--vf-font-display, "Inter Display", "Inter", var(--font-heading-family, system-ui, sans-serif));
+    display: block;
+    background: var(--c-chalk);
+    color: var(--c-carbon);
+    font-family: var(--c-font);
+    padding: {{ ss.space_top }}px 16px {{ ss.space_bottom }}px;
+  }
+  {{ s }} [hidden] { display: none !important; }
+  {{ s }} .vf-fs__inner { max-width: 800px; margin: 0 auto; display: grid; gap: 16px; }
+  {{ s }} .vf-fs__head { display: grid; gap: 6px; }
+  {{ s }} .vf-fs__title { margin: 0; font-family: var(--c-display); font-weight: 800; font-size: clamp(28px, 1.6vw + 22px, 40px); letter-spacing: -0.02em; line-height: 1.1; }
+  {{ s }} .vf-fs__intro { margin: 0; font-size: 16px; color: var(--c-muted); }
+  {{ s }} .vf-fs__search { position: relative; display: flex; align-items: center; }
+  {{ s }} .vf-fs__search > svg { position: absolute; left: 16px; width: 20px; height: 20px; pointer-events: none; }
+  {{ s }} .vf-fs__search input { width: 100%; box-sizing: border-box; min-height: 52px; padding: 12px 52px 12px 46px; border: 1px solid rgba(17,17,17,.3); border-radius: 14px; background: #FFFFFF; color: var(--c-carbon); font: 16px/1.4 var(--c-font); -webkit-appearance: none; appearance: none; }
+  {{ s }} .vf-fs__search input::-webkit-search-cancel-button { display: none; }
+  {{ s }} .vf-fs__search input:focus { outline: 2px solid var(--c-teal); outline-offset: 1px; border-color: var(--c-carbon); }
+  {{ s }} .vf-fs__clear { position: absolute; right: 4px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--c-carbon); cursor: pointer; }
+  {{ s }} .vf-fs__clear svg { width: 20px; height: 20px; }
+  {{ s }} .vf-fs__list { display: grid; border-top: 1px solid var(--c-line); }
+  {{ s }} .vf-fs__item { border-bottom: 1px solid var(--c-line); }
+  {{ s }} .vf-fs__q { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding: 12px 0; font-weight: 700; font-size: 17px; line-height: 1.35; cursor: pointer; list-style: none; }
+  {{ s }} .vf-fs__q::-webkit-details-marker { display: none; }
+  {{ s }} .vf-fs__q svg { flex: none; width: 20px; height: 20px; transition: transform .2s ease; }
+  {{ s }} .vf-fs__item[open] .vf-fs__q svg { transform: rotate(45deg); }
+  {{ s }} .vf-fs__q:focus-visible { outline: 3px solid var(--c-carbon); outline-offset: 2px; border-radius: 6px; }
+  {{ s }} .vf-fs__q mark { background: rgba(9,209,199,.28); color: inherit; border-radius: 3px; }
+  {{ s }} .vf-fs__a { padding: 0 0 18px; font-size: 16px; line-height: 1.6; color: rgba(17,17,17,.85); }
+  {{ s }} .vf-fs__a p { margin: 0 0 8px; }
+  {{ s }} .vf-fs__a p:last-child { margin: 0; }
+  {{ s }} .vf-fs__a a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  {{ s }} .vf-fs__none { margin: 0; padding: 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid var(--c-line); font-size: 16px; }
+  {{ s }} .vf-fs__all { justify-self: start; min-height: 48px; padding: 0 20px; border: 1px solid var(--c-carbon); border-radius: 12px; background: transparent; color: var(--c-carbon); font: 600 16px/1 var(--c-font); cursor: pointer; }
+  {{ s }} .vf-fs__all:focus-visible { outline: 3px solid var(--c-carbon); outline-offset: 3px; }
+  {{ s }} .vf-fs__vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { {{ s }} .vf-fs__q svg { transition: none; } }
+{% endstyle %}
+
+<script>
+  (function () {
+    if (customElements.get('vf-faq-search')) return;
+    function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim(); }
+    function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    class VfFaqSearch extends HTMLElement {
+      connectedCallback() {
+        if (this._ready) return; this._ready = true;
+        var self = this;
+        this.top = parseInt(this.dataset.top, 10) || 6;
+        this.q = this.querySelector('[data-q]');
+        this.items = Array.prototype.map.call(this.querySelectorAll('[data-item]'), function (el) {
+          var qt = el.querySelector('[data-qtext]');
+          return { el: el, qt: qt, raw: qt.textContent, q: norm(qt.textContent), a: norm(el.querySelector('[data-atext]').textContent), k: norm(el.getAttribute('data-keys')) };
+        });
+        this.all = false;
+        this.q.addEventListener('input', function () { clearTimeout(self._t); self._t = setTimeout(function () { self.run(); }, 90); });
+        this.q.addEventListener('keydown', function (e) { if (e.key === 'Escape' && self.q.value) { e.preventDefault(); self.q.value = ''; self.run(); } });
+        var c = this.querySelector('[data-clear]'); if (c) c.addEventListener('click', function () { self.q.value = ''; self.run(); self.q.focus(); });
+        var a = this.querySelector('[data-all]'); if (a) a.addEventListener('click', function () { self.all = true; self.run(); });
+        document.addEventListener('shopify:block:select', function (e) { var it = self.items.filter(function (i) { return i.el.contains(e.target) || i.el === e.target; })[0]; if (it) { self.all = true; self.run(); it.el.open = true; } });
+      }
+      run() {
+        var v = norm(this.q.value), words = v ? v.split(' ') : [], top = this.top, shown = 0, self = this;
+        this.querySelector('[data-clear]').hidden = !this.q.value;
+        var scored = this.items.map(function (it, i) {
+          if (!words.length) return { it: it, s: 1000 - i };
+          var s = 0;
+          for (var w = 0; w < words.length; w++) {
+            var word = words[w], hit = 0;
+            if (it.q.indexOf(word) > -1) hit += 6;
+            if (it.k.indexOf(word) > -1) hit += 5;
+            if (it.a.indexOf(word) > -1) hit += 2;
+            if (!hit) return { it: it, s: 0 };
+            s += hit;
+          }
+          if (it.q.indexOf(v) > -1) s += 4;
+          return { it: it, s: s };
+        });
+        var list = this.querySelector('[data-list]');
+        var ordered = scored.filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; });
+        var limit = (!words.length && this.all) ? ordered.length : top;
+        this.items.forEach(function (it) { it.el.hidden = true; it.qt.textContent = it.raw; });
+        ordered.forEach(function (x, i) {
+          if (i >= limit) return;
+          list.appendChild(x.it.el); x.it.el.hidden = false; shown++;
+          if (words.length) {
+            var html = esc(x.it.raw);
+            words.forEach(function (w) { if (w.length > 1) html = html.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>'); });
+            x.it.qt.innerHTML = html;
+          }
+        });
+        this.querySelector('[data-none]').hidden = shown > 0;
+        var all = this.querySelector('[data-all]'); if (all) all.hidden = !!words.length || this.all;
+        this.querySelector('[data-status]').textContent = words.length ? (shown ? shown + ' matching ' + (shown === 1 ? 'question' : 'questions') : this.querySelector('[data-none]').textContent) : '';
+        if (shown === 1 && words.length) ordered[0].it.el.open = true;
+      }
+    }
+    customElements.define('vf-faq-search', VfFaqSearch);
+  })();
+</script>
+{%- elsif request.design_mode -%}
+  <div style="max-width:800px;margin:24px auto;padding:14px 16px;border-radius:12px;background:#FFF4C2;font:14px/1.45 system-ui,sans-serif">Add a Question block to show the FAQ search. (Only you see this note.)</div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Vettofit FAQ search",
+  "tag": "section",
+  "class": "vf-faq-search-section",
+  "max_blocks": 20,
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Search the answers" },
+    { "type": "text", "id": "intro", "label": "Intro", "default": "Most questions are already answered here." },
+    { "type": "text", "id": "search_label", "label": "Search label (screen readers)", "default": "Search the questions" },
+    { "type": "text", "id": "placeholder", "label": "Placeholder", "default": "Search refunds, tracking, storage…" },
+    { "type": "text", "id": "clear_label", "label": "Clear button (screen readers)", "default": "Clear search" },
+    { "type": "range", "id": "top_count", "label": "Questions shown", "min": 3, "max": 10, "step": 1, "default": 6 },
+    { "type": "text", "id": "all_label", "label": "Show all button", "info": "[n] becomes the number of questions.", "default": "Show all [n] questions" },
+    { "type": "text", "id": "no_result", "label": "No result", "default": "Nothing matched that. Try \"refund\" or \"tracking\", or pick an uh-oh above." },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 24, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 56, "unit": "px" }
+  ],
+  "blocks": [
+    {
+      "type": "qa",
+      "name": "Question",
+      "settings": [
+        { "type": "text", "id": "question", "label": "Question", "default": "Where's my order?" },
+        { "type": "richtext", "id": "answer", "label": "Answer", "info": "Use approved policy and claim wording.", "default": "<p>Your tracking link is in the shipping email and SMS we sent when your order left us.</p>" },
+        { "type": "text", "id": "keywords", "label": "Extra search words", "info": "Words people might type, like \"parcel, delivery, courier\"." }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Vettofit FAQ search",
+      "blocks": [
+        { "type": "qa", "settings": { "question": "Where's my order?", "keywords": "tracking, track, parcel, delivery, courier, shipping, late", "answer": "<p>Your tracking link is in the shipping email and SMS we sent when your order left us. If tracking hasn't moved for [2] business days, message us and we'll chase it.</p>" } },
+        { "type": "qa", "settings": { "question": "How long does delivery take?", "keywords": "shipping, delivery time, days, dispatch", "answer": "<p>Most orders arrive within [3–7] business days of dispatch, depending on your pin code.</p>" } },
+        { "type": "qa", "settings": { "question": "How do I return something?", "keywords": "return, refund, send back, exchange", "answer": "<p>Unopened products can be returned within [7] days of delivery. Pick \"Returns and refunds\" above and we'll guide you. The full returns policy has the details.</p>" } },
+        { "type": "qa", "settings": { "question": "When will I get my refund?", "keywords": "refund, money back, payment", "answer": "<p>Refunds go back to your original payment method within [5–7] business days of us receiving the return.</p>" } },
+        { "type": "qa", "settings": { "question": "Can I change or cancel my order?", "keywords": "cancel, change, address, edit order", "answer": "<p>Yes, until it's packed. Pick \"Change or cancel\" above and tell us your order number.</p>" } },
+        { "type": "qa", "settings": { "question": "How much should I give my pet?", "keywords": "dose, dosage, how much, pumps, scoops, weight", "answer": "<p>Follow the dose on the label, by your pet's weight. The dose dial works it out for you. For anything about your pet's health or a specific condition, please ask your vet.</p>" } },
+        { "type": "qa", "settings": { "question": "How should I store it?", "keywords": "storage, store, fridge, heat, shelf life, expiry", "answer": "<p>Storage instructions are printed on the label. Keep the lid closed and use it before the date on the pack.</p>" } },
+        { "type": "qa", "settings": { "question": "How do I pause or cancel my subscription?", "keywords": "subscription, pause, skip, cancel, account", "answer": "<p>Log in to your account and open your subscription. You can pause, skip, change or cancel it there.</p>" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

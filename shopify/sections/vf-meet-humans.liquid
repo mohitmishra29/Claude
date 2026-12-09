@@ -1,0 +1,146 @@
+{%- comment -%}
+  Vettofit meet the humans — sections/vf-meet-humans.liquid
+  A thin strip of the support team: first names, their pets and small portraits.
+  "Priya (and Bruno), Arjun (and Mochi)". Only people who said yes show up (consent tick).
+  Desktop: one strip. Mobile: swipe row.
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign people = section.blocks | where: 'type', 'human'
+  assign shown = 0
+  for b in people
+    if b.settings.consent and b.settings.first_name != blank
+      assign shown = shown | plus: 1
+    endif
+  endfor
+-%}
+
+{%- capture s -%}#vf-mh-{{ section.id }}{%- endcapture -%}
+
+{%- if shown > 0 or request.design_mode -%}
+<section id="vf-mh-{{ section.id }}" class="vf-mh" aria-labelledby="vf-mh-h-{{ section.id }}">
+  <div class="vf-mh__inner">
+    <div class="vf-mh__head">
+      <h2 class="vf-mh__title" id="vf-mh-h-{{ section.id }}">{{ ss.heading }} {% if ss.heading_accent != blank %}<em>{{ ss.heading_accent }}</em>{% endif %}</h2>
+      {%- if ss.line != blank -%}<p class="vf-mh__line">{{ ss.line }}</p>{%- endif -%}
+    </div>
+    {%- if shown > 0 -%}
+      <ul class="vf-mh__row" role="list">
+        {%- for b in people -%}
+          {%- liquid
+            assign bs = b.settings
+            unless bs.consent and bs.first_name != blank
+              continue
+            endunless
+            assign alt = bs.first_name
+            if bs.pet_name != blank
+              assign alt = bs.first_name | append: ' with ' | append: bs.pet_name
+            endif
+          -%}
+          <li class="vf-mh__p" {{ b.shopify_attributes }}>
+            <span class="vf-mh__pic">
+              {%- if bs.photo != blank -%}
+                {{ bs.photo | image_url: width: 200 | image_tag: alt: alt, loading: 'lazy', width: 100, height: 100, class: 'vf-mh__img' }}
+              {%- else -%}
+                <span class="vf-mh__init" aria-hidden="true">{{ bs.first_name | slice: 0 }}</span>
+              {%- endif -%}
+            </span>
+            <span class="vf-mh__names">
+              <strong>{{ bs.first_name }}</strong>
+              {%- if bs.pet_name != blank -%}<em>(and {{ bs.pet_name }})</em>{%- endif -%}
+              {%- if bs.role != blank -%}<span class="vf-mh__role">{{ bs.role }}</span>{%- endif -%}
+            </span>
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+    {%- if request.design_mode -%}
+      {%- assign hidden_count = people.size | minus: shown -%}
+      {%- if shown == 0 -%}
+        <p class="vf-mh__ed">Add a person and tick "They said yes to being shown". Without that tick, nobody shows up and this whole section stays hidden on your live site. (Only you see this note.)</p>
+      {%- elsif hidden_count > 0 -%}
+        <p class="vf-mh__ed">{{ hidden_count }} person is hidden because "They said yes to being shown" isn't ticked, or the first name is empty. (Only you see this note.)</p>
+      {%- endif -%}
+    {%- endif -%}
+  </div>
+</section>
+
+{% style %}
+  {{ s }} {
+    --c-chalk: var(--vf-chalk, #F7F5EF);
+    --c-carbon: var(--vf-carbon, #111111);
+    --c-line: rgba(17,17,17,.14);
+    --c-muted: rgba(17,17,17,.68);
+    --c-font: var(--vf-font-body, "Inter", var(--font-body-family, system-ui, -apple-system, "Segoe UI", sans-serif));
+    --c-display: var(--vf-font-display, "Inter Display", "Inter", var(--font-heading-family, system-ui, sans-serif));
+    --c-serif: var(--vf-font-serif, "EB Garamond", Georgia, serif);
+    background: var(--c-chalk);
+    color: var(--c-carbon);
+    font-family: var(--c-font);
+    padding: {{ ss.space_top }}px 0 {{ ss.space_bottom }}px;
+  }
+  {{ s }} .vf-mh__inner { max-width: 1200px; margin: 0 auto; padding: 22px 0; border-top: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line); display: grid; gap: 16px; }
+  {{ s }} .vf-mh__head { padding: 0 16px; display: grid; gap: 4px; }
+  {{ s }} .vf-mh__title { margin: 0; font-family: var(--c-display); font-weight: 800; font-size: 22px; letter-spacing: -0.02em; line-height: 1.2; }
+  {{ s }} .vf-mh__title em { font-family: var(--c-serif); font-style: italic; font-weight: 400; }
+  {{ s }} .vf-mh__line { margin: 0; font-size: 15px; color: var(--c-muted); }
+  {{ s }} .vf-mh__row { list-style: none; margin: 0; padding: 0 16px 6px; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  {{ s }} .vf-mh__row::-webkit-scrollbar { display: none; }
+  {{ s }} .vf-mh__p { flex: none; scroll-snap-align: start; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 16px 8px 8px; border: 1px solid var(--c-line); border-radius: 999px; background: #FFFFFF; }
+  {{ s }} .vf-mh__pic { flex: none; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; background: #ECE6DA; display: grid; place-items: center; }
+  {{ s }} .vf-mh__img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  {{ s }} .vf-mh__init { font-family: var(--c-display); font-weight: 800; font-size: 20px; }
+  {{ s }} .vf-mh__names { display: grid; line-height: 1.2; white-space: nowrap; }
+  {{ s }} .vf-mh__names strong { font-size: 16px; }
+  {{ s }} .vf-mh__names em { font-family: var(--c-serif); font-size: 17px; color: var(--c-muted); }
+  {{ s }} .vf-mh__role { font-size: 13px; color: var(--c-muted); }
+  {{ s }} .vf-mh__ed { margin: 0 16px; padding: 12px 14px; border-radius: 10px; background: #FFF4C2; font-size: 14px; line-height: 1.45; }
+  @media (min-width: 750px) {
+    {{ s }} { padding-left: 16px; padding-right: 16px; }
+    {{ s }} .vf-mh__inner { grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); align-items: center; gap: 24px; }
+    {{ s }} .vf-mh__head { padding: 0; }
+    {{ s }} .vf-mh__row { flex-wrap: wrap; overflow: visible; padding: 0; }
+    {{ s }} .vf-mh__ed { grid-column: 1 / -1; margin: 0; }
+  }
+{% endstyle %}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Vettofit meet the humans",
+  "tag": "div",
+  "class": "vf-meet-humans-section",
+  "max_blocks": 6,
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Meet the humans" },
+    { "type": "text", "id": "heading_accent", "label": "Heading, italic part", "default": "(and their supervisors)" },
+    { "type": "text", "id": "line", "label": "Small line", "default": "The people who read your messages." },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 0, "unit": "px" },
+    { "type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 96, "step": 8, "default": 40, "unit": "px" }
+  ],
+  "blocks": [
+    {
+      "type": "human",
+      "name": "Person",
+      "settings": [
+        { "type": "text", "id": "first_name", "label": "First name only", "default": "Priya" },
+        { "type": "text", "id": "pet_name", "label": "Pet's name", "default": "Bruno" },
+        { "type": "text", "id": "role", "label": "Small line (optional)", "info": "Like \"Orders and returns\"." },
+        { "type": "image_picker", "id": "photo", "label": "Portrait", "info": "Square. With their pet, if they like." },
+        { "type": "checkbox", "id": "consent", "label": "They said yes to being shown", "info": "Off: this person stays hidden.", "default": false }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Vettofit meet the humans",
+      "blocks": [
+        { "type": "human", "settings": { "first_name": "Priya", "pet_name": "Bruno" } },
+        { "type": "human", "settings": { "first_name": "Arjun", "pet_name": "Mochi" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

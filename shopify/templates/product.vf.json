@@ -57,6 +57,10 @@
         "price": {
           "type": "price",
           "settings": {}
+        },
+        "description": {
+          "type": "description",
+          "settings": {}
         }
       },
       "block_order": [
@@ -72,7 +76,8 @@
         "buy",
         "delivery",
         "reassure",
-        "safety"
+        "safety",
+        "description"
       ]
     },
     "quick_fit": {

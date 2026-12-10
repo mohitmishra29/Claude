@@ -1,7 +1,7 @@
 {%- comment -%}
   Vettofit product page: FAQ — sections/vf-product-faq.liquid
   Plain answers, accordions, first one open. FAQPage structured data included.
-  Source: product metafield vettofit.faq (or custom.faq): a LIST of metaobject entries, up to 20.
+  Source: product metafield vettofit.faq (or vf.faq, custom.faq, custom.faq_items): a LIST of metaobject entries, up to 20.
   Field names accepted: question / title / faq_question / name, and answer / faq_answer / content / description.
   Falls back to the section's blocks.
   Anchor: #faq
@@ -9,11 +9,12 @@
 
 {%- liquid
   assign ss = section.settings
-  assign list = product.metafields.vettofit.faq.value | default: product.metafields.vf.faq.value | default: product.metafields.custom.faq.value
+  assign faq_mf = product.metafields.vettofit.faq | default: product.metafields.vf.faq | default: product.metafields.custom.faq | default: product.metafields.custom.faq_items
+  assign list = faq_mf.value
   assign fallback = section.blocks | where: 'type', 'question'
   assign use_mf = false
   assign q_count = fallback.size
-  if list != blank
+  if list != blank and faq_mf.type contains 'list'
     assign use_mf = true
     assign q_count = list.size
   endif
@@ -96,7 +97,7 @@
   }
 </script>
 {%- elsif request.design_mode -%}
-  <p style="margin:16px;padding:12px 14px;border-radius:10px;background:#FFF4C2;font:13px/1.45 system-ui">FAQ: fill this product's "faq" metafield, or add Question blocks. (Only you see this note.)</p>
+  <p style="margin:16px;padding:12px 14px;border-radius:10px;background:#FFF4C2;font:13px/1.45 system-ui">FAQ is hidden: this product's FAQ list (metafield vettofit.faq, a LIST of FAQ entries) is empty, and the backup Question blocks are hidden or missing. Add entries to the product's "FAQ" metafield and save. (Only you see this note.)</p>
 {%- endif -%}
 
 {% style %}

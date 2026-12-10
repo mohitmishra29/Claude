@@ -25,10 +25,13 @@
 
 {%- capture s -%}#vf-dd-{{ section.id }}{%- endcapture -%}
 
-<vf-dose-dial id="vf-dd-{{ section.id }}" class="vf-dd" data-species="{{ sp }}" data-row-named="{{ ss.row_named | escape }}">
+<vf-dose-dial id="vf-dd-{{ section.id }}" class="vf-dd vf-dd--{{ ss.look }}" data-species="{{ sp }}" data-row-named="{{ ss.row_named | escape }}">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="vf-dd-drop-{{ section.id }}" viewBox="0 0 16 20"><path d="M8 1.5C5 6 2.5 9 2.5 12.5a5.5 5.5 0 0 0 11 0C13.5 9 11 6 8 1.5z"/></symbol></svg>
   <section class="vf-dd__in" aria-labelledby="vf-dd-h-{{ section.id }}">
     <div class="vf-dd__head">
+      {%- if ss.kicker != blank -%}<span class="vf-dd__kicker">{{ ss.kicker }}</span>{%- endif -%}
       <h2 class="vf-dd__h" id="vf-dd-h-{{ section.id }}">{{ ss.heading }}</h2>
+      <svg class="vf-dd__squiggle" viewBox="0 0 160 12" aria-hidden="true" focusable="false"><path d="M2 7c9-6 17-6 26 0s17 6 26 0 17-6 26 0 17 6 26 0 17-6 26 0 17 6 26 0"/></svg>
       {%- if ss.intro != blank -%}<p class="vf-dd__intro">{{ ss.intro }}</p>{%- endif -%}
     </div>
 
@@ -64,21 +67,29 @@
               {%- liquid
                 assign mn = r.min_kg.value | default: 0 | times: 1.0
                 assign mx = r.max_kg.value | default: 0 | times: 1.0
-                assign pu = r.pumps_per_day.value | default: r.pumps.value | default: 0
+                assign pu = r.pumps_per_day.value | default: r.pumps.value | default: 0 | times: 1.0
+                assign pu_t = pu | round: 1 | append: '' | remove: '.0'
+                assign full = pu | floor | at_most: 8
+                assign half = pu | minus: full | times: 10 | round
                 assign mn_t = mn | round: 1 | append: '' | remove: '.0'
                 assign mx_t = mx | round: 1 | append: '' | remove: '.0'
+                assign word = ss.pump_many
+                if pu == 1
+                  assign word = ss.pump_one
+                endif
               -%}
               <tr data-min="{{ mn }}" data-max="{{ mx }}">
                 <th scope="row">{% if forloop.last and mx >= 90 %}{{ mn_t }} kg and over{% else %}{{ mn_t }}–{{ mx_t }} kg{% endif %}<span class="vf-dd__you" data-you hidden></span></th>
-                <td>{{ pu }} {% if pu == 1 or pu == '1' %}{{ ss.pump_one }}{% else %}{{ ss.pump_many }}{% endif %}</td>
+                <td><span class="vf-dd__drops" aria-hidden="true">{%- for d in (1..full) -%}<svg><use href="#vf-dd-drop-{{ section.id }}"/></svg>{%- endfor -%}{%- if half > 0 and full < 8 -%}<svg class="is-half"><use href="#vf-dd-drop-{{ section.id }}"/></svg>{%- endif -%}</span><span class="vf-dd__pu">{{ pu_t }} {{ word }}</span></td>
               </tr>
             {%- endfor -%}
           </tbody>
         </table>
       </div>
+      {%- if ss.nudge != blank -%}<p class="vf-dd__nudge" data-nudge>{{ ss.nudge }}</p>{%- endif -%}
       {%- if ss.out_of_range != blank -%}<p class="vf-dd__note">{{ ss.out_of_range }}</p>{%- endif -%}
     {%- elsif request.design_mode -%}
-      <p class="vf-dd__ed">The feeding table comes from this product's "feeding_guide" metafield. Use your vet-approved pump table. (Only you see this note.)</p>
+      <p class="vf-dd__ed">The feeding table comes from this product's "vettofit.feeding_guide" metafield (a list of Feeding row entries: min_kg, max_kg, pumps_per_day). Use your vet-approved pump table. (Only you see this note.)</p>
     {%- endif -%}
 
     {%- if ss.show_half and ss.half_line != blank -%}<p class="vf-dd__half">{{ ss.half_line }}</p>{%- endif -%}
@@ -89,11 +100,12 @@
 </vf-dose-dial>
 
 {% style %}
-  {{ s }} { --c-carbon: var(--vf-carbon, #111); --c-teal: var(--vf-teal, #09D1C7); --c-coral: var(--vf-coral, #FF8A74); display: block; background: {% if ss.surface == 'white' %}#FFFFFF{% elsif ss.surface == 'sand' %}#ECE6DA{% else %}var(--vf-chalk, #F7F5EF){% endif %}; color: var(--c-carbon); font-family: var(--vf-font-body, "Inter", system-ui, sans-serif); padding: {{ ss.space_top }}px 16px {{ ss.space_bottom }}px; }
+  {{ s }} { --c-carbon: var(--vf-carbon, #111); --c-teal: var(--vf-teal, #09D1C7); --c-coral: var(--vf-coral, #FF8A74); --c-sun: #FFD66B; --c-plum: #2B1B3A; display: block; background: {% if ss.surface == 'white' %}#FFFFFF{% elsif ss.surface == 'sand' %}#ECE6DA{% else %}var(--vf-chalk, #F7F5EF){% endif %}; color: var(--c-carbon); font-family: var(--vf-font-body, "Inter", system-ui, sans-serif); padding: {{ ss.space_top }}px 16px {{ ss.space_bottom }}px; }
   {{ s }} :where(h2, p, ol, table) { margin: 0; padding: 0; }
   {{ s }} [hidden] { display: none !important; }
   {{ s }} .vf-dd__in { max-width: 760px; margin: 0 auto; display: grid; gap: 24px; }
-  {{ s }} .vf-dd__head { display: grid; gap: 8px; }
+  {{ s }} .vf-dd__head { display: grid; gap: 8px; justify-items: start; }
+  {{ s }} .vf-dd__kicker, {{ s }} .vf-dd__squiggle, {{ s }} .vf-dd__drops { display: none; }
   {{ s }} .vf-dd__h { font-family: var(--vf-font-display, "Inter Display", "Inter", sans-serif); font-weight: 700; font-size: clamp(26px, 2vw + 18px, 38px); line-height: 1.1; letter-spacing: -0.02em; }
   {{ s }} .vf-dd__intro { font-size: 17px; line-height: 1.5; color: rgba(17,17,17,.72); }
   {{ s }} .vf-dd__steps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -111,11 +123,71 @@
   {{ s }} .vf-dd__table tr.is-you { background: rgba(9,209,199,.16); }
   {{ s }} .vf-dd__table tr.is-you th { box-shadow: inset 4px 0 0 var(--c-teal); }
   {{ s }} .vf-dd__you { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--c-carbon); color: #FFFFFF; font-size: 12px; font-weight: 700; vertical-align: 1px; }
-  {{ s }} .vf-dd__note, {{ s }} .vf-dd__half { font-size: 14px; line-height: 1.5; color: rgba(17,17,17,.72); }
+  {{ s }} .vf-dd__note, {{ s }} .vf-dd__half, {{ s }} .vf-dd__nudge { font-size: 14px; line-height: 1.5; color: rgba(17,17,17,.72); }
   {{ s }} .vf-dd__store { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
   {{ s }} .vf-dd__store svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--c-teal); stroke-width: 2; stroke-linecap: round; }
   {{ s }} .vf-dd__ed { padding: 12px 14px; border-radius: 10px; background: #FFF4C2; font-size: 13px; }
   @media (max-width: 400px) { {{ s }} .vf-dd__st { font-size: 13px; } {{ s }} .vf-dd__ic svg { width: 36px; height: 36px; } }
+
+  /* Playful look */
+  {{ s }}.vf-dd--playful .vf-dd__in { max-width: 900px; gap: 28px; }
+  {{ s }}.vf-dd--playful .vf-dd__head { position: relative; }
+  {{ s }}.vf-dd--playful .vf-dd__kicker { display: inline-block; padding: 5px 12px; border: 2px solid var(--c-carbon); border-radius: 999px; background: var(--c-sun); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; box-shadow: 3px 3px 0 var(--c-carbon); transform: rotate(-3deg); }
+  {{ s }}.vf-dd--playful .vf-dd__squiggle { display: block; width: 132px; height: 12px; margin-top: -2px; fill: none; stroke: var(--c-coral); stroke-width: 3; stroke-linecap: round; }
+  {{ s }}.vf-dd--playful .vf-dd__steps { gap: 26px; padding: 6px 6px 6px 0; }
+  {{ s }}.vf-dd--playful .vf-dd__step { --sh: var(--c-teal); --r: -1.5deg; padding: 22px 10px 18px; border: 2px solid var(--c-carbon); border-radius: 20px; box-shadow: 5px 5px 0 var(--sh); transform: rotate(var(--r)); transition: transform .25s ease, box-shadow .25s ease; }
+  {{ s }}.vf-dd--playful .vf-dd__step:nth-child(2) { --sh: var(--c-coral); --r: 1deg; }
+  {{ s }}.vf-dd--playful .vf-dd__step:nth-child(3) { --sh: var(--c-sun); --r: -.6deg; }
+  {{ s }}.vf-dd--playful .vf-dd__step:hover { transform: rotate(0) translate(-2px, -2px); box-shadow: 8px 8px 0 var(--sh); }
+  {{ s }}.vf-dd--playful .vf-dd__step:not(:last-child)::after { content: ""; position: absolute; top: 50%; right: -24px; width: 22px; height: 14px; margin-top: -7px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 14'%3E%3Cpath d='M1 7h17M13 2l6 5-6 5' fill='none' stroke='%23111' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; transform: rotate(calc(var(--r) * -1)); }
+  {{ s }}.vf-dd--playful .vf-dd__ic { display: grid; place-items: center; width: 64px; height: 64px; border: 2px solid var(--c-carbon); border-radius: 46% 54% 52% 48% / 56% 44% 56% 44%; background: #E8FBFA; }
+  {{ s }}.vf-dd--playful .vf-dd__step:nth-child(2) .vf-dd__ic { background: #FFF1ED; }
+  {{ s }}.vf-dd--playful .vf-dd__step:nth-child(3) .vf-dd__ic { background: #FFF6D9; }
+  {{ s }}.vf-dd--playful .vf-dd__ic svg { width: 40px; height: 40px; stroke-width: 2; }
+  {{ s }}.vf-dd--playful .vf-dd__step:hover .vf-dd__ic { animation: vf-dd-wag .6s ease; }
+  {{ s }}.vf-dd--playful .vf-dd__sn { top: -12px; left: -10px; width: 32px; height: 32px; border: 2px solid var(--c-carbon); font-size: 15px; font-weight: 800; transform: rotate(-8deg); }
+  {{ s }}.vf-dd--playful .vf-dd__st { font-size: 15px; font-weight: 700; }
+
+  {{ s }}.vf-dd--playful .vf-dd__tablewrap { border: 3px solid var(--c-carbon); border-radius: 20px; box-shadow: 8px 8px 0 var(--c-plum); }
+  {{ s }}.vf-dd--playful .vf-dd__cap { padding: 12px 18px; background: var(--c-carbon); color: #FFFFFF; font-family: var(--vf-font-display, "Inter Display", "Inter", sans-serif); font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+  {{ s }}.vf-dd--playful .vf-dd__table thead th { white-space: nowrap; padding: 9px 18px; border-bottom: 3px solid var(--c-carbon); color: var(--c-carbon); font-size: 11px; letter-spacing: .1em; }
+  {{ s }}.vf-dd--playful .vf-dd__table th, {{ s }}.vf-dd--playful .vf-dd__table td { padding: 13px 18px; border-top: 1.5px dashed rgba(17,17,17,.2); vertical-align: middle; }
+  {{ s }}.vf-dd--playful .vf-dd__table thead th:last-child, {{ s }}.vf-dd--playful .vf-dd__table td { text-align: right; }
+  {{ s }}.vf-dd--playful .vf-dd__table tbody tr:nth-child(even) { background: #F7F5EF; }
+  {{ s }}.vf-dd--playful .vf-dd__table tbody th { font-size: 16px; font-weight: 700; }
+  {{ s }}.vf-dd--playful .vf-dd__table td { white-space: nowrap; }
+  {{ s }}.vf-dd--playful .vf-dd__drops { display: inline-flex; gap: 2px; margin-right: 10px; vertical-align: -3px; }
+  {{ s }}.vf-dd--playful .vf-dd__drops svg { width: 14px; height: 18px; fill: var(--c-sun); stroke: var(--c-carbon); stroke-width: 1.6; overflow: visible; }
+  {{ s }}.vf-dd--playful .vf-dd__drops svg.is-half { clip-path: inset(0 50% 0 0); }
+  {{ s }}.vf-dd--playful .vf-dd__pu { display: inline-block; padding: 4px 10px; border: 2px solid var(--c-carbon); border-radius: 999px; background: #FFFFFF; font-size: 13px; }
+  {{ s }}.vf-dd--playful .vf-dd__table tbody tr.is-you { background: var(--c-teal); }
+  {{ s }}.vf-dd--playful .vf-dd__table tr.is-you th { box-shadow: none; }
+  {{ s }}.vf-dd--playful .vf-dd__table tr.is-you .vf-dd__pu { background: var(--c-carbon); color: #FFFFFF; }
+  {{ s }}.vf-dd--playful .vf-dd__you { margin-left: 10px; padding: 3px 10px; border: 2px solid var(--c-carbon); background: var(--c-coral); color: var(--c-carbon); transform: rotate(-4deg); box-shadow: 2px 2px 0 var(--c-carbon); animation: vf-dd-pop .45s ease; }
+  {{ s }}.vf-dd--playful .vf-dd__nudge { justify-self: start; display: flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1.5px dashed var(--c-carbon); border-radius: 999px; color: var(--c-carbon); font-weight: 600; transform: rotate(-1deg); }
+  {{ s }}.vf-dd--playful .vf-dd__nudge::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c-coral); box-shadow: 0 0 0 3px rgba(255,138,116,.3); }
+  {{ s }}.vf-dd--playful .vf-dd__half { padding-left: 14px; border-left: 4px solid var(--c-coral); }
+  {{ s }}.vf-dd--playful .vf-dd__store { justify-self: start; padding: 10px 16px; border: 2px solid var(--c-carbon); border-radius: 14px; background: #FFFFFF; box-shadow: 4px 4px 0 var(--c-teal); }
+  {{ s }}.vf-dd--playful .vf-dd__store svg { stroke: var(--c-carbon); }
+  @keyframes vf-dd-wag { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-10deg); } 60% { transform: rotate(8deg); } }
+  @keyframes vf-dd-pop { 0% { transform: rotate(-4deg) scale(.6); opacity: 0; } 70% { transform: rotate(-4deg) scale(1.1); opacity: 1; } 100% { transform: rotate(-4deg) scale(1); } }
+  @media (max-width: 599px) {
+    {{ s }}.vf-dd--playful .vf-dd__steps { gap: 14px; }
+    {{ s }}.vf-dd--playful .vf-dd__step { padding: 18px 6px 14px; border-radius: 16px; box-shadow: 4px 4px 0 var(--sh); }
+    {{ s }}.vf-dd--playful .vf-dd__step:not(:last-child)::after { display: none; }
+    {{ s }}.vf-dd--playful .vf-dd__ic { width: 50px; height: 50px; }
+    {{ s }}.vf-dd--playful .vf-dd__ic svg { width: 32px; height: 32px; }
+    {{ s }}.vf-dd--playful .vf-dd__st { font-size: 13px; }
+    {{ s }}.vf-dd--playful .vf-dd__sn { width: 28px; height: 28px; font-size: 13px; }
+    {{ s }}.vf-dd--playful .vf-dd__table th, {{ s }}.vf-dd--playful .vf-dd__table td { padding: 12px 12px; }
+    {{ s }}.vf-dd--playful .vf-dd__drops { display: none; }
+    {{ s }}.vf-dd--playful .vf-dd__cap { font-size: 18px; padding: 11px 14px; }
+    {{ s }}.vf-dd--playful .vf-dd__tablewrap { box-shadow: 5px 5px 0 var(--c-plum); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    {{ s }}.vf-dd--playful .vf-dd__step { transition: none; }
+    {{ s }}.vf-dd--playful .vf-dd__step:hover .vf-dd__ic, {{ s }}.vf-dd--playful .vf-dd__you { animation: none; }
+  }
 {% endstyle %}
 
 <script>
@@ -142,6 +214,7 @@
           tr.classList.toggle('is-you', on);
           var y = tr.querySelector('[data-you]'); if (y) { y.hidden = !(on && label); y.textContent = label; }
         });
+        var n = this.querySelector('[data-nudge]'); if (n) n.hidden = hit;
       }
     }
     customElements.define('vf-dose-dial', VfDoseDial);
@@ -155,7 +228,9 @@
   "class": "vf-dose-dial-section",
   "enabled_on": { "templates": ["product"] },
   "settings": [
-    { "type": "paragraph", "content": "The table reads the product's vettofit.feeding_guide. The row matching the shopper's Name Tag weight is highlighted." },
+    { "type": "paragraph", "content": "The table reads the product's vettofit.feeding_guide (list of Feeding row entries: min_kg, max_kg, pumps_per_day). The row matching the shopper's Name Tag weight is highlighted." },
+    { "type": "select", "id": "look", "label": "Look", "default": "playful", "options": [{ "value": "playful", "label": "Playful (stickers, drops and shadows)" }, { "value": "calm", "label": "Calm (plain cards)" }] },
+    { "type": "text", "id": "kicker", "label": "Small label above heading", "default": "Daily ritual", "info": "Playful look only. Leave empty to hide." },
     { "type": "text", "id": "heading", "label": "Heading", "default": "Pump, stir, serve. That's it." },
     { "type": "text", "id": "intro", "label": "Intro line", "default": "Once a day, with a meal." },
     { "type": "text", "id": "step_1", "label": "Step 1", "default": "Pump onto food" },
@@ -167,6 +242,7 @@
     { "type": "text", "id": "pump_one", "label": "Word for 1 pump", "default": "pump" },
     { "type": "text", "id": "pump_many", "label": "Word for 2+ pumps", "default": "pumps" },
     { "type": "text", "id": "row_named", "label": "Tag on the highlighted row", "info": "[name] or [name's] fills in from the Name Tag. Hidden if no name.", "default": "[name's] row" },
+    { "type": "text", "id": "nudge", "label": "Nudge under the table", "default": "Add your pet's weight up top and we'll light up their row.", "info": "Hides itself once a row is highlighted." },
     { "type": "text", "id": "out_of_range", "label": "Below the table", "default": "Outside these weights, or if your pet has a health condition, check with your vet first." },
     { "type": "checkbox", "id": "show_half", "label": "Show half-dose line", "info": "Only turn on if your vet has approved starting with a half dose.", "default": false },
     { "type": "text", "id": "half_line", "label": "Half-dose line", "default": "New to fish oil? Start with half the amount for the first week." },

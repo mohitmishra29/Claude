@@ -1,7 +1,7 @@
 {%- comment -%}
   Vettofit product page: FAQ — sections/vf-product-faq.liquid
   Plain answers, accordions, first one open. FAQPage structured data included.
-  Source: product metafield vettofit.faq (or vf.faq, custom.faq, custom.faq_items): a LIST of metaobject entries, up to 20.
+  Source: product metafield vettofit.faq (or vf.faq, custom.faq, custom.faq_items): a list of metaobject entries (up to 20). A single entry also works.
   Field names accepted: question / title / faq_question / name, and answer / faq_answer / content / description.
   Falls back to the section's blocks.
   Anchor: #faq
@@ -13,9 +13,15 @@
   assign list = faq_mf.value
   assign fallback = section.blocks | where: 'type', 'question'
   assign use_mf = false
+  assign is_list = false
   assign q_count = fallback.size
-  if list != blank and faq_mf.type contains 'list'
+  if list != blank and faq_mf.type contains 'metaobject'
     assign use_mf = true
+    if faq_mf.type contains 'list'
+      assign is_list = true
+    else
+      assign list = '1' | split: ','
+    endif
     assign q_count = list.size
   endif
   if q_count > 20
@@ -45,8 +51,12 @@
       {%- if use_mf -%}
         {%- for x in list limit: 20 -%}
           {%- liquid
-            assign qf = x.question | default: x.title | default: x.faq_question | default: x.name
-            assign af = x.answer | default: x.faq_answer | default: x.content | default: x.description
+            assign it = x
+            unless is_list
+              assign it = faq_mf.value
+            endunless
+            assign qf = it.question | default: it.title | default: it.faq_question | default: it.name
+            assign af = it.answer | default: it.faq_answer | default: it.content | default: it.description
             if af.type contains 'rich_text'
               assign ans = af | metafield_tag
             else
@@ -78,8 +88,12 @@
       {%- if use_mf -%}
         {%- for x in list limit: 20 -%}
           {%- liquid
-            assign qf = x.question | default: x.title | default: x.faq_question | default: x.name
-            assign af = x.answer | default: x.faq_answer | default: x.content | default: x.description
+            assign it = x
+            unless is_list
+              assign it = faq_mf.value
+            endunless
+            assign qf = it.question | default: it.title | default: it.faq_question | default: it.name
+            assign af = it.answer | default: it.faq_answer | default: it.content | default: it.description
             if af.type contains 'rich_text'
               assign ans_t = af | metafield_tag | strip_html | strip_newlines | strip
             else

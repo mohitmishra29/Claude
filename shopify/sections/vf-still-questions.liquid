@@ -11,34 +11,79 @@
 
 {%- capture s -%}#vf-sq-{{ section.id }}{%- endcapture -%}
 
-<section id="vf-sq-{{ section.id }}" class="vf-sq" aria-label="{{ ss.heading | escape }}">
+<section id="vf-sq-{{ section.id }}" class="vf-sq vf-sq--{{ ss.look | default: 'playful' }}" aria-label="{{ ss.heading | escape }}">
   <div class="vf-sq__in">
     <span class="vf-sq__dot" aria-hidden="true"></span>
-    <p class="vf-sq__t"><strong>{{ ss.heading }}</strong> {{ ss.text }}</p>
-    <div class="vf-sq__acts">
-      {%- if ss.link_text != blank and ss.link != blank -%}<a class="vf-sq__btn" href="{{ ss.link }}">{{ ss.link_text }}</a>{%- endif -%}
-      {%- if wa != blank -%}<a class="vf-sq__btn vf-sq__btn--ghost" href="https://wa.me/{{ wa }}?text={{ wa_msg | url_encode }}" target="_blank" rel="noopener">{{ ss.whatsapp_text }}<span class="vf-vh"> (opens WhatsApp)</span></a>{%- endif -%}
+    <div class="vf-sq__art" aria-hidden="true">
+      <span class="vf-sq__bub vf-sq__bub--q">?</span>
+      <span class="vf-sq__bub vf-sq__bub--a"><i></i><i></i><i></i></span>
     </div>
-    {%- if ss.hours != blank -%}<p class="vf-sq__h">{{ ss.hours }}</p>{%- endif -%}
+    <div class="vf-sq__copy">
+      {%- if ss.kicker != blank -%}<span class="vf-sq__kicker">{{ ss.kicker }}</span>{%- endif -%}
+      <p class="vf-sq__t"><strong>{{ ss.heading }}</strong> <span>{{ ss.text }}</span></p>
+    </div>
+    <div class="vf-sq__acts">
+      {%- if ss.link_text != blank and ss.link != blank -%}<a class="vf-sq__btn" href="{{ ss.link }}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v11H9l-5 4z"/></svg><span>{{ ss.link_text }}</span></a>{%- endif -%}
+      {%- if wa != blank -%}<a class="vf-sq__btn vf-sq__btn--ghost" href="https://wa.me/{{ wa }}?text={{ wa_msg | url_encode }}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4.1A8 8 0 1 1 20 11.5z"/></svg><span>{{ ss.whatsapp_text }}</span><span class="vf-vh"> (opens WhatsApp)</span></a>{%- endif -%}
+    </div>
+    {%- if ss.hours != blank -%}<p class="vf-sq__h"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>{{ ss.hours }}</span></p>{%- endif -%}
   </div>
 </section>
 
 {% style %}
-  {{ s }} { --c-carbon: var(--vf-carbon, #111); --c-teal: var(--vf-teal, #09D1C7); background: {% if ss.surface == 'white' %}#FFFFFF{% elsif ss.surface == 'sand' %}#ECE6DA{% else %}var(--vf-chalk, #F7F5EF){% endif %}; color: var(--c-carbon); font-family: var(--vf-font-body, "Inter", system-ui, sans-serif); padding: {{ ss.space_top }}px 16px {{ ss.space_bottom }}px; }
+  {{ s }} { --c-carbon: var(--vf-carbon, #111); --c-teal: var(--vf-teal, #09D1C7); --c-coral: var(--vf-coral, #FF8A74); --c-sun: #FFD66B; background: {% if ss.surface == 'white' %}#FFFFFF{% elsif ss.surface == 'sand' %}#ECE6DA{% else %}var(--vf-chalk, #F7F5EF){% endif %}; color: var(--c-carbon); font-family: var(--vf-font-body, "Inter", system-ui, sans-serif); padding: {{ ss.space_top }}px 16px {{ ss.space_bottom }}px; }
   {{ s }} :where(p) { margin: 0; }
   {{ s }} .vf-vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   {{ s }} .vf-sq__in { max-width: 760px; margin: 0 auto; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 14px; align-items: center; padding: 20px; border-radius: 18px; background: #FFFFFF; border: 1px solid rgba(17,17,17,.14); }
   {{ s }} .vf-sq__dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c-teal); box-shadow: 0 0 0 5px rgba(9,209,199,.2); }
+  {{ s }} .vf-sq__art, {{ s }} .vf-sq__kicker { display: none; }
   {{ s }} .vf-sq__t { font-size: 16px; line-height: 1.5; }
   {{ s }} .vf-sq__acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
-  {{ s }} .vf-sq__btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 18px; border: 1px solid var(--c-carbon); border-radius: 14px; background: var(--c-carbon); color: #FFFFFF; font-weight: 600; font-size: 15px; text-decoration: none; }
+  {{ s }} .vf-sq__btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 1px solid var(--c-carbon); border-radius: 14px; background: var(--c-carbon); color: #FFFFFF; font-weight: 600; font-size: 15px; text-decoration: none; }
+  {{ s }} .vf-sq__btn svg { display: none; }
   {{ s }} .vf-sq__btn--ghost { background: #FFFFFF; color: var(--c-carbon); }
   {{ s }} .vf-sq__btn:focus-visible { outline: 3px solid var(--c-carbon); outline-offset: 3px; }
-  {{ s }} .vf-sq__h { grid-column: 1 / -1; font-size: 13px; color: rgba(17,17,17,.65); }
+  {{ s }} .vf-sq__h { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 13px; color: rgba(17,17,17,.65); }
+  {{ s }} .vf-sq__h svg { display: none; }
   @media (min-width: 750px) {
     {{ s }} .vf-sq__in { grid-template-columns: auto minmax(0, 1fr) auto; padding: 20px 24px; }
     {{ s }} .vf-sq__acts { grid-column: auto; }
     {{ s }} .vf-sq__h { grid-column: 2 / -1; }
+  }
+
+  /* Playful look: a chat card */
+  {{ s }}.vf-sq--playful .vf-sq__in { position: relative; max-width: 980px; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 26px 22px 22px; border: 2px solid var(--c-carbon); border-radius: 26px; box-shadow: 8px 8px 0 var(--c-teal); background: #FFFFFF radial-gradient(rgba(17,17,17,.06) 1px, transparent 1.4px) 0 0 / 16px 16px; }
+  {{ s }}.vf-sq--playful .vf-sq__in::after { content: ""; position: absolute; left: 60px; bottom: -14px; width: 26px; height: 26px; background: #FFFFFF; border-right: 2px solid var(--c-carbon); border-bottom: 2px solid var(--c-carbon); border-bottom-right-radius: 4px; transform: rotate(45deg); box-shadow: 6px 6px 0 var(--c-teal); }
+  {{ s }}.vf-sq--playful .vf-sq__dot { display: none; }
+  {{ s }}.vf-sq--playful .vf-sq__art { display: block; position: relative; width: 108px; height: 76px; }
+  {{ s }}.vf-sq--playful .vf-sq__bub { position: absolute; display: flex; align-items: center; justify-content: center; border: 2px solid var(--c-carbon); border-radius: 20px; box-shadow: 3px 3px 0 var(--c-carbon); }
+  {{ s }}.vf-sq--playful .vf-sq__bub--q { left: 0; top: 0; width: 56px; height: 50px; background: var(--c-coral); font-family: var(--vf-font-display, "Inter Display", "Inter", sans-serif); font-size: 30px; font-weight: 800; border-bottom-left-radius: 4px; transform: rotate(-8deg); animation: vf-sq-bob 3s ease-in-out infinite; }
+  {{ s }}.vf-sq--playful .vf-sq__bub--a { right: 0; bottom: 0; gap: 4px; width: 62px; height: 36px; background: var(--c-teal); border-bottom-right-radius: 4px; transform: rotate(5deg); }
+  {{ s }}.vf-sq--playful .vf-sq__bub--a i { width: 7px; height: 7px; border-radius: 50%; background: var(--c-carbon); animation: vf-sq-type 1.2s ease-in-out infinite; }
+  {{ s }}.vf-sq--playful .vf-sq__bub--a i:nth-child(2) { animation-delay: .15s; }
+  {{ s }}.vf-sq--playful .vf-sq__bub--a i:nth-child(3) { animation-delay: .3s; }
+  {{ s }}.vf-sq--playful .vf-sq__copy { display: grid; gap: 8px; justify-items: start; }
+  {{ s }}.vf-sq--playful .vf-sq__kicker { display: inline-block; padding: 4px 11px; border: 2px solid var(--c-carbon); border-radius: 999px; background: var(--c-sun); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; transform: rotate(-4deg); box-shadow: 2px 2px 0 var(--c-carbon); }
+  {{ s }}.vf-sq--playful .vf-sq__t { font-size: 17px; line-height: 1.45; }
+  {{ s }}.vf-sq--playful .vf-sq__t strong { display: block; margin-bottom: 4px; font-family: var(--vf-font-display, "Inter Display", "Inter", sans-serif); font-size: clamp(26px, 1.6vw + 18px, 34px); line-height: 1.05; letter-spacing: -.02em; }
+  {{ s }}.vf-sq--playful .vf-sq__t span { color: rgba(17,17,17,.78); }
+  {{ s }}.vf-sq--playful .vf-sq__acts { grid-column: auto; gap: 12px; }
+  {{ s }}.vf-sq--playful .vf-sq__btn { min-height: 52px; padding: 0 22px; border: 2px solid var(--c-carbon); border-radius: 999px; background: var(--c-coral); color: var(--c-carbon); font-size: 16px; font-weight: 700; box-shadow: 4px 4px 0 var(--c-carbon); transition: transform .15s ease, box-shadow .15s ease; }
+  {{ s }}.vf-sq--playful .vf-sq__btn svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+  {{ s }}.vf-sq--playful .vf-sq__btn--ghost { background: #FFFFFF; }
+  @media (hover: hover) { {{ s }}.vf-sq--playful .vf-sq__btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--c-carbon); } }
+  {{ s }}.vf-sq--playful .vf-sq__btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--c-carbon); }
+  {{ s }}.vf-sq--playful .vf-sq__h { grid-column: auto; justify-self: start; padding: 6px 12px; border: 1.5px dashed rgba(17,17,17,.4); border-radius: 999px; background: #FFFFFF; color: rgba(17,17,17,.75); }
+  {{ s }}.vf-sq--playful .vf-sq__h svg { display: block; flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  @keyframes vf-sq-bob { 0%, 100% { transform: rotate(-8deg) translateY(0); } 50% { transform: rotate(-3deg) translateY(-4px); } }
+  @keyframes vf-sq-type { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-4px); opacity: 1; } }
+  @media (min-width: 750px) {
+    {{ s }}.vf-sq--playful .vf-sq__in { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 28px; padding: 28px 32px; transform: rotate(-.4deg); }
+    {{ s }}.vf-sq--playful .vf-sq__h { grid-column: 2 / -1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    {{ s }}.vf-sq--playful .vf-sq__bub--q, {{ s }}.vf-sq--playful .vf-sq__bub--a i { animation: none; }
+    {{ s }}.vf-sq--playful .vf-sq__btn { transition: none; }
   }
 {% endstyle %}
 
@@ -48,6 +93,8 @@
   "tag": "div",
   "class": "vf-still-questions-section",
   "settings": [
+    { "type": "select", "id": "look", "label": "Look", "default": "playful", "options": [{ "value": "playful", "label": "Playful (chat card with bubbles)" }, { "value": "calm", "label": "Calm (plain card)" }] },
+    { "type": "text", "id": "kicker", "label": "Small label (playful look)", "default": "Psst", "info": "Leave empty to hide." },
     { "type": "text", "id": "heading", "label": "Heading", "default": "Still wondering?" },
     { "type": "text", "id": "text", "label": "Line", "default": "A real person on our team will help you get the dose right." },
     { "type": "text", "id": "link_text", "label": "Button", "default": "Ask us" },

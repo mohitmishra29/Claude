@@ -10,6 +10,15 @@
 {%- liquid
   assign ss = section.settings
   assign faq_mf = product.metafields.vettofit.faq | default: product.metafields.vf.faq | default: product.metafields.custom.faq | default: product.metafields.custom.faq_items
+  if ss.mf_key contains '.'
+    assign mf_parts = ss.mf_key | strip | split: '.'
+    assign mf_ns = mf_parts.first
+    assign mf_k = mf_parts.last
+    assign mf_pick = product.metafields[mf_ns][mf_k]
+    if mf_pick != blank
+      assign faq_mf = mf_pick
+    endif
+  endif
   assign list = faq_mf.value
   assign fallback = section.blocks | where: 'type', 'question'
   assign use_mf = false
@@ -201,6 +210,7 @@
   "enabled_on": { "templates": ["product"] },
   "settings": [
     { "type": "paragraph", "content": "Reads the product's vettofit.faq metafield: a list of FAQ entries (up to 20). Plain answers, no jokes." },
+    { "type": "text", "id": "mf_key", "label": "FAQ metafield (namespace.key)", "info": "Leave empty to use vettofit.faq. To use another FAQ metafield, type its namespace and key, e.g. custom.faq_items (find it in Settings > Metafields and metaobjects > Products)." },
     { "type": "select", "id": "look", "label": "Look", "default": "playful", "options": [{ "value": "playful", "label": "Playful (question sticker cards)" }, { "value": "calm", "label": "Calm (plain list)" }] },
     { "type": "text", "id": "kicker", "label": "Small label", "default": "Asked a lot", "info": "Leave empty to hide." },
     { "type": "text", "id": "heading", "label": "Heading", "default": "Good questions." },

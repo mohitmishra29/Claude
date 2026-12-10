@@ -1,0 +1,230 @@
+<div class="vfd">
+
+  <ul class="vfd-chips">
+    <li>Made for cats only</li>
+    <li>Wild-caught Alaskan salmon oil</li>
+    <li>Omega 3, 6 &amp; 9</li>
+    <li>EPA + DHA</li>
+    <li>Vitamins A, D3 &amp; E</li>
+    <li>Skin &amp; coat support</li>
+    <li>200 ml pump bottle</li>
+    <li>No artificial colours or flavours</li>
+    <li>Third-party tested</li>
+    <li>Made in India</li>
+  </ul>
+
+  <div class="vfd-hook">
+    <p class="vfd-hook__q">You iron a black kurta and turn to hang it. Your cat has already moved in, and left a pale outline of fur.</p>
+    <p>Loose fur comes with a long-coated cat. A dull, dry-looking coat is worth a closer look. Diet is one place to start, and omega fats are part of that.</p>
+  </div>
+
+  <div class="vfd-answer">
+    <p class="vfd-kicker">In one line</p>
+    <h3>What is salmon oil for cats?</h3>
+    <p>Salmon oil for cats is a fish oil supplement that gives EPA and DHA, the omega-3 fats cats need from animal sources. Vettofit Wild-Caught Alaskan Salmon Oil for Cats is a 200 ml pump bottle made for cats only. Given once a day with food, it helps support healthy skin and a soft, glossy coat.</p>
+  </div>
+
+  <div class="vfd-sec">
+    <p class="vfd-kicker">At a glance</p>
+    <h3>Vettofit Salmon Oil for Cats: quick facts</h3>
+    <table class="vfd-facts">
+      <tbody>
+        <tr><th scope="row">Product</th><td>Vettofit Wild-Caught Alaskan Salmon Oil for Cats, skin and coat supplement</td></tr>
+        <tr><th scope="row">Made for</th><td>Cats only: Persian, Persian-cross, long-haired, short-haired and Indie cats</td></tr>
+        <tr><th scope="row">Size</th><td>200 ml (6.76 oz) liquid oil in a pump bottle</td></tr>
+        <tr><th scope="row">Source</th><td>Wild-caught Alaskan salmon oil</td></tr>
+        <tr><th scope="row">Key nutrients</th><td>Omega-3 fatty acids EPA and DHA, with omega-6 and omega-9</td></tr>
+        <tr><th scope="row">Added vitamins</th><td>Vitamin A, vitamin D3 and vitamin E</td></tr>
+        <tr><th scope="row">Helps support</th><td>Skin barrier, a soft and glossy coat, and everyday wellness</td></tr>
+        <tr><th scope="row">How to give</th><td>Pump onto wet or dry food once a day, by your cat's weight</td></tr>
+        <tr><th scope="row">Storage</th><td>Close tightly. Keep away from heat and sunlight.</td></tr>
+        <tr><th scope="row">Made in</th><td>India</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="vfd-sec">
+    <p class="vfd-kicker">What it's for</p>
+    <h3>Is salmon oil good for a cat's skin and coat?</h3>
+    <p>Yes, as part of a complete diet. Omega-3 and omega-6 fats are building blocks of healthy skin, and the coat grows from the skin. A daily pump of Vettofit Salmon Oil for Cats helps support:</p>
+    <ul class="vfd-cards">
+      <li class="vfd-card vfd-card--coat"><strong>Skin barrier and coat</strong><span>Omega-3 and omega-6 help keep the skin barrier strong, for a soft, glossy coat and less dry-looking skin.</span></li>
+      <li class="vfd-card vfd-card--brush"><strong>Long coats and shedding</strong><span>Persian, long-haired and thick-coated Indie cats grow a lot of fur from the same skin. Omega support looks after that skin. Brushing still matters.</span></li>
+      <li class="vfd-card vfd-card--heart"><strong>Heart, brain and eyes</strong><span>EPA and DHA help support a healthy heart. DHA is a building block of brain tissue and is also found in the eye.</span></li>
+      <li class="vfd-card vfd-card--joint"><strong>Easy movement</strong><span>Omega-3 fats help support normal, comfortable joints as part of a daily routine.</span></li>
+    </ul>
+    <p class="vfd-small">A supplement, not a treatment. Itching, bald patches, red or sore skin can have many causes, so please see your vet first.</p>
+  </div>
+
+  <div class="vfd-sec">
+    <p class="vfd-kicker">The science, simply</p>
+    <h3>Why do cats need omega-3 from fish, not plants?</h3>
+    <p>Cats are strict carnivores with a quirk. They lack enough of an enzyme called delta-6 desaturase, so they cannot turn plant omega-3 (ALA from flaxseed) into useful amounts of EPA and DHA. They need EPA and DHA ready-made, from animal sources such as salmon.</p>
+    <div class="vfd-inout">
+      <div class="vfd-in">
+        <p class="vfd-inout__h">Salmon oil</p>
+        <ul>
+          <li>Animal source of omega-3</li>
+          <li>Gives EPA and DHA directly</li>
+          <li>Ready for a cat's body to use</li>
+        </ul>
+      </div>
+      <div class="vfd-out">
+        <p class="vfd-inout__h">Flaxseed and plant oils</p>
+        <ul>
+          <li>Plant omega-3 (ALA) only</li>
+          <li>Cats convert very little into EPA and DHA</li>
+          <li>No swap for salmon oil in a cat's bowl</li>
+        </ul>
+      </div>
+    </div>
+    <p>What the research says, and what it does not: most omega-3 studies in pets use dogs, and cat studies are fewer. A 2025 review found the strongest results in dog skin disease and counted two cat studies in osteoarthritis. That is why our wording is careful. Vettofit Salmon Oil for Cats supports. It does not treat.</p>
+  </div>
+
+  <div class="vfd-sec">
+    <p class="vfd-kicker">Nothing hidden</p>
+    <h3>What's in Vettofit Salmon Oil for Cats?</h3>
+    <div class="vfd-label">
+      <p class="vfd-label__cap">Ingredients</p>
+      <ul class="vfd-rows">
+        <li><strong>Wild-caught Alaskan salmon oil</strong><span>The base oil. A natural source of omega-3 fats, including EPA and DHA.</span></li>
+        <li><strong>Omega-3 (EPA and DHA)</strong><span>Helps support skin, coat and everyday wellness.</span></li>
+        <li><strong>Omega-6</strong><span>Helps nourish the skin barrier.</span></li>
+        <li><strong>Omega-9</strong><span>Part of the oil's natural fat profile. Cats make omega-9 themselves, so it is not the star of the formula.</span></li>
+        <li><strong>Vitamin A</strong><span>Helps support healthy skin and normal vision.</span></li>
+        <li><strong>Vitamin D3</strong><span>Helps support normal bones.</span></li>
+        <li><strong>Vitamin E</strong><span>An antioxidant that supports skin and keeps the oil fresh.</span></li>
+      </ul>
+    </div>
+    <div class="vfd-inout">
+      <div class="vfd-in">
+        <p class="vfd-inout__h">What's in</p>
+        <ul>
+          <li>Wild-caught Alaskan salmon oil</li>
+          <li>Omega 3, 6 and 9 with EPA and DHA</li>
+          <li>Vitamins A, D3 and E</li>
+          <li>A pump for an even daily amount</li>
+        </ul>
+      </div>
+      <div class="vfd-out">
+        <p class="vfd-inout__h">What we leave out</p>
+        <ul>
+          <li>Artificial colours</li>
+          <li>Artificial flavours</li>
+          <li>Fillers</li>
+          <li>Added preservatives</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="vfd-sec">
+    <p class="vfd-kicker">Compare fairly</p>
+    <h3>Salmon oil for cats vs fish oil for dogs and cats vs flaxseed oil</h3>
+    <p>Not every omega oil fits a cat. Here is how a cat-only salmon oil compares with a shared dog-and-cat fish oil and with plant oils such as flaxseed.</p>
+    <table class="vfd-facts vfd-facts--compare">
+      <thead>
+        <tr><th scope="col">What to check</th><th scope="col">Vettofit Salmon Oil for Cats</th><th scope="col">Fish oil for dogs and cats</th><th scope="col">Plant oils such as flax</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Made for cats only</th><td>Yes</td><td>No, one label for two species</td><td>Varies</td></tr>
+        <tr><th scope="row">Gives EPA and DHA directly</th><td>Yes</td><td>Yes</td><td>No. Cats convert plant omega-3 poorly.</td></tr>
+        <tr><th scope="row">Weight chart written for cats</th><td>Yes, on the label</td><td>Varies</td><td>Varies</td></tr>
+        <tr><th scope="row">Vitamins A, D3 and E added</th><td>Yes</td><td>Varies</td><td>Varies</td></tr>
+        <tr><th scope="row">Pump bottle</th><td>Yes</td><td>Varies</td><td>Varies</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="vfd-sec">
+    <p class="vfd-kicker">Pump. Mix. Serve.</p>
+    <h3>How to give salmon oil to your cat</h3>
+    <ol class="vfd-steps">
+      <li><strong>Find your cat's weight</strong><span>Use the chart below. It matches the chart on the label.</span></li>
+      <li><strong>Pump onto food</strong><span>Wet or dry cat food both work. Give it once a day.</span></li>
+      <li><strong>Mix it in and start low</strong><span>Use the low end for the first few days so your cat can adjust.</span></li>
+      <li><strong>Close the bottle tightly</strong><span>Store it away from heat and sunlight.</span></li>
+    </ol>
+  </div>
+
+  <div class="vfd-sec">
+    <p class="vfd-kicker">Daily amount</p>
+    <h3>How much salmon oil should I give my cat?</h3>
+    <p>It depends on your cat's body weight. Give the amount once a day with food.</p>
+    <ul class="vfd-doses">
+      <li><strong>1 ml</strong><span>Up to 2 kg</span></li>
+      <li><strong>2 ml</strong><span>2 to 4 kg</span></li>
+      <li><strong>3 ml</strong><span>4 to 6 kg</span></li>
+      <li><strong>4 ml</strong><span>Over 6 kg</span></li>
+    </ul>
+    <p class="vfd-dose">Stay within the label amount. More is not better. Cats are sensitive to too much vitamin A, so tell your vet about every supplement your cat takes.</p>
+  </div>
+
+  <div class="vfd-sec">
+    <p class="vfd-kicker">Week by week, without the hype</p>
+    <h3>How long does salmon oil take to work on a cat's coat?</h3>
+    <p>Omega-3s build up over weeks, not days, so daily use matters most. Many cat parents check the coat after four to six weeks. Cats differ, and results vary.</p>
+    <ol class="vfd-plan vfd-plan--4">
+      <li><strong>Week 1</strong><span>Settling in. Check that your cat eats the food with the oil, and that stools stay normal.</span></li>
+      <li><strong>Weeks 2 and 3</strong><span>Routine. Same time each day. Take a daylight photo of the coat to compare later.</span></li>
+      <li><strong>Weeks 4 to 6</strong><span>Coat check. Look at softness, shine and the fur on your brush.</span></li>
+      <li><strong>Any time</strong><span>Call your vet if you see itching, bald patches, sore skin, vomiting, loose stools or a change in appetite.</span></li>
+    </ol>
+  </div>
+
+  <div class="vfd-sec">
+    <p class="vfd-kicker">Real homes</p>
+    <h3>Is salmon oil good for Persian and long-haired cats in India?</h3>
+    <p>Persian and Persian-cross cats are common in Indian cities, and so are Indie cats with thick coats. Long coats shed, mat and show dryness more easily, and that Persian cat hair fall on your sofa is normal shedding, not something a supplement stops. Salmon oil adds daily omega support for the skin from the inside. It does not replace brushing, a complete cat food or a vet visit. If part of your cat's diet is home-cooked, ask your vet whether it is complete before you add any supplement.</p>
+    <ul class="vfd-breeds">
+      <li>Persian</li>
+      <li>Persian cross</li>
+      <li>Himalayan</li>
+      <li>Indian Indie</li>
+      <li>Siamese</li>
+      <li>Bengal</li>
+      <li>British Shorthair</li>
+      <li>Maine Coon</li>
+      <li>Long-haired cats</li>
+      <li>Short-haired cats</li>
+      <li>And every other good cat</li>
+    </ul>
+  </div>
+
+  <div class="vfd-vet">
+    <p class="vfd-vet__h">Ask a vet first if your cat</p>
+    <ul>
+      <li>is a kitten, pregnant or nursing</li>
+      <li>has a health condition, such as kidney, heart, liver or pancreas disease</li>
+      <li>takes any medicine</li>
+      <li>has a fish allergy</li>
+      <li>eats a vet-prescribed diet (keep the diet, and tell your vet before you add anything)</li>
+    </ul>
+    <p>Cats are not small dogs. Give the label amount, watch the coat for a few weeks, and keep your vet in the loop. This page is educational, not a diagnosis.</p>
+  </div>
+
+  <div class="vfd-store">
+    <p class="vfd-store__h">How to store salmon oil for cats</p>
+    <p>Close the pump tightly after each use. Keep the bottle upright, away from heat and direct sunlight, to keep the omega-3s fresh.</p>
+  </div>
+
+  <div class="vfd-sec">
+    <p class="vfd-kicker">Sources</p>
+    <h3>The research behind this page</h3>
+    <ol class="vfd-sources">
+      <li>Lenox C. <a href="https://todaysveterinarypractice.com/wp-content/uploads/sites/4/2016/08/TVP_2016-0910_NN-FattyAcids.pdf" target="_blank" rel="noopener">Role of dietary fatty acids in dogs and cats</a>. Today's Veterinary Practice, 2016.</li>
+      <li>Vendramini et al. <a href="https://www.cambridge.org/core/journals/nutrition-research-reviews/article/abs/exploring-the-efficacy-and-optimal-dosages-of-omega3-supplementation-for-companion-animals/118271BA20C2863CF770CB7960145015" target="_blank" rel="noopener">Exploring the efficacy and optimal dosages of omega-3 supplementation for companion animals</a>. Nutrition Research Reviews, 2025.</li>
+      <li><a href="https://www.merckvetmanual.com/nervous-system/diseases-of-the-spinal-column-and-cord/nutritional-disorders-of-the-spinal-column-and-cord" target="_blank" rel="noopener">Nutritional disorders of the spinal column and cord (vitamin A in cats)</a>. Merck Veterinary Manual.</li>
+    </ol>
+  </div>
+
+  <p class="vfd-more">More questions about salmon oil for cats? <a href="#faq">Read the FAQ</a></p>
+
+  <div class="vfd-end">
+    <p class="vfd-end__h">One pump. Every bowl.</p>
+    <p>Wild-caught Alaskan salmon oil for your cat's skin and coat, made for cats only.</p>
+  </div>
+
+  <p class="vfd-small">Vettofit Wild-Caught Alaskan Salmon Oil for Cats is a pet food supplement. It does not treat, cure or prevent disease, and it does not replace veterinary care. Results vary between cats.</p>
+
+</div>

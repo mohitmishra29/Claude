@@ -11,8 +11,10 @@ From top to bottom, the page shows:
   1. Product main       vf-product-main.txt
      Gallery, then the buy box: labels, name + playful line, rating,
      fact chips, use line, THE NAME TAG, sizes, one-time / subscribe
-     cards, Add to cart, delivery line, reassurances, "Ask a vet first if…"
-     and the product Description (from Products in admin, block "Description").
+     cards, Add to cart, delivery line, reassurances and "Ask a vet first if…".
+     (Optional block "Description" puts the product description inside the buy box.)
+  1b. Description       vf-product-description.txt  Full-width "About this product" card
+     under the product. Shows the Description from Products in admin, with Read more.
      A sticky buy bar appears once the main button scrolls away.
   2. Quick fit          vf-quick-fit.txt          "Made for" + "Ask a vet first if"
   3. Benefits           vf-benefits.txt           "What it's for." 3–5 coral icons

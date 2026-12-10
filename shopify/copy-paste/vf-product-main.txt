@@ -1462,7 +1462,7 @@
     {
       "type": "description", "name": "Description", "limit": 1,
       "settings": [
-        { "type": "paragraph", "content": "Shows the Description you write in Products in Shopify admin. Each product shows its own." },
+        { "type": "paragraph", "content": "Shows the product Description inside the buy box. For a full-width description under the product, use the section \"Vettofit description\" instead." },
         { "type": "text", "id": "heading", "label": "Heading", "default": "About this product" },
         { "type": "checkbox", "id": "start_open", "label": "Start open", "default": true }
       ]
@@ -1480,7 +1480,7 @@
       "blocks": [
         { "type": "labels" }, { "type": "name" }, { "type": "rating" }, { "type": "price" }, { "type": "chips" }, { "type": "use_line" },
         { "type": "name_tag" }, { "type": "sizes" }, { "type": "purchase", "settings": { "show_price": false } }, { "type": "buy" },
-        { "type": "delivery" }, { "type": "reassure" }, { "type": "safety" }, { "type": "description" }
+        { "type": "delivery" }, { "type": "reassure" }, { "type": "safety" }
       ]
     }
   ]

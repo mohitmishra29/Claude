@@ -57,10 +57,6 @@
         "price": {
           "type": "price",
           "settings": {}
-        },
-        "description": {
-          "type": "description",
-          "settings": {}
         }
       },
       "block_order": [
@@ -76,8 +72,7 @@
         "buy",
         "delivery",
         "reassure",
-        "safety",
-        "description"
+        "safety"
       ]
     },
     "quick_fit": {
@@ -153,10 +148,15 @@
     "still": {
       "type": "vf-still-questions",
       "settings": {}
+    },
+    "description": {
+      "type": "vf-product-description",
+      "settings": {}
     }
   },
   "order": [
     "main",
+    "description",
     "quick_fit",
     "benefits",
     "how",

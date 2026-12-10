@@ -1,45 +1,70 @@
 <div class="vfd">
 
   <ul class="vfd-chips">
-    <li>Wild-caught Alaskan salmon</li>
-    <li>Omega-3 EPA + DHA</li>
-    <li>Easy pump bottle</li>
+    <li>Wild-caught Alaskan salmon oil</li>
+    <li>Omega 3, 6 &amp; 9</li>
+    <li>EPA + DHA</li>
+    <li>Cold-pressed</li>
+    <li>Human-grade</li>
     <li>No artificial preservatives</li>
     <li>Third-party tested</li>
+    <li>Precision pump</li>
     <li>BPA-free bottle</li>
     <li>Made in India</li>
   </ul>
 
   <div class="vfd-answer">
     <p class="vfd-kicker">In one line</p>
-    <p>Vettofit Salmon Oil is wild-caught Alaskan salmon oil for dogs, rich in omega-3 EPA and DHA. One pump on dinner each day helps support healthy skin and a glossy coat, as part of a balanced diet.</p>
+    <h3>What is Vettofit Salmon Oil for dogs?</h3>
+    <p>Vettofit Wild-Caught Alaskan Salmon Oil is an omega-3 supplement for dogs, made from pure salmon oil from wild Alaskan waters and naturally rich in EPA and DHA. One measured pump on your dog's food each day helps support healthy skin, a shiny coat, joint mobility and heart health, as part of a balanced diet.</p>
   </div>
 
   <div class="vfd-sec">
-    <p class="vfd-kicker">Why we made it</p>
-    <h3>Made for life in Indian homes</h3>
-    <p>Heat, humidity and dust are hard on a dog's skin and coat. We wanted a simple daily habit that fits into any meal: pure salmon oil from wild Alaskan waters, a little natural vitamin E to keep it fresh, and a pump that gives the same dose every time. No fillers, no blended cheaper oils and no fishy spills on the kitchen floor.</p>
+    <p class="vfd-kicker">At a glance</p>
+    <h3>Vettofit Salmon Oil: quick facts</h3>
+    <table class="vfd-facts">
+      <tbody>
+        <tr><th scope="row">Product</th><td>Vettofit Wild-Caught Alaskan Salmon Oil for Dogs, skin and coat supplement</td></tr>
+        <tr><th scope="row">Size</th><td>200 ml pump bottle</td></tr>
+        <tr><th scope="row">Source</th><td>100% wild-caught Alaskan salmon, single source, not blended</td></tr>
+        <tr><th scope="row">Key nutrients</th><td>Omega-3 fatty acids EPA and DHA, with omega-6 and omega-9</td></tr>
+        <tr><th scope="row">Ingredients</th><td>Wild-caught Alaskan salmon oil, natural vitamin E (tocopherols)</td></tr>
+        <tr><th scope="row">Helps support</th><td>Skin health, a shiny coat, normal shedding, joint mobility and heart health</td></tr>
+        <tr><th scope="row">Suitable for</th><td>Dogs of every breed and size, from puppies (8 weeks and above) to senior dogs</td></tr>
+        <tr><th scope="row">How to give</th><td>Pump onto food once a day. Dose by body weight.</td></tr>
+        <tr><th scope="row">Storage</th><td>Refrigerate after opening and use within 90 days</td></tr>
+        <tr><th scope="row">Made in</th><td>India, in a GMP-certified facility</td></tr>
+        <tr><th scope="row">Shipping</th><td>Free prepaid shipping across India, COD available</td></tr>
+      </tbody>
+    </table>
   </div>
 
   <div class="vfd-sec">
     <p class="vfd-kicker">What it's for</p>
-    <h3>Four everyday jobs</h3>
+    <h3>What does salmon oil do for dogs?</h3>
+    <p>Salmon oil gives dogs omega-3 fatty acids, EPA and DHA, which their bodies use every day for skin, coat, joints and heart. Here is what a daily pump of Vettofit Salmon Oil helps support.</p>
     <ul class="vfd-cards">
-      <li class="vfd-card vfd-card--coat"><strong>Skin and coat</strong><span>Omega-3s help support a healthy skin barrier and a soft, glossy coat.</span></li>
-      <li class="vfd-card vfd-card--brush"><strong>Shedding seasons</strong><span>Healthy skin helps keep the coat in good shape through seasonal shedding.</span></li>
-      <li class="vfd-card vfd-card--joint"><strong>Active joints</strong><span>EPA helps support normal joint function in active and older dogs.</span></li>
-      <li class="vfd-card vfd-card--heart"><strong>Heart</strong><span>Omega-3s help support normal heart function.</span></li>
+      <li class="vfd-card vfd-card--coat"><strong>Skin and coat health</strong><span>EPA and DHA help support a healthy skin barrier, for a soft, shiny coat and less dry, flaky skin.</span></li>
+      <li class="vfd-card vfd-card--brush"><strong>Shedding seasons</strong><span>Healthy skin helps keep the coat strong and in good shape through seasonal shedding.</span></li>
+      <li class="vfd-card vfd-card--joint"><strong>Joint mobility</strong><span>EPA helps support normal joint function and flexibility in active, large-breed and senior dogs.</span></li>
+      <li class="vfd-card vfd-card--heart"><strong>Heart health</strong><span>Omega-3s help support normal heart function at every life stage.</span></li>
     </ul>
-    <p class="vfd-small">A supplement, not a medicine. If your dog has a skin, joint or heart problem, please see your vet.</p>
+    <p class="vfd-small">A supplement, not a medicine. Itchy, red or patchy skin, limping or a heart problem can have many causes, so please see your vet first.</p>
+  </div>
+
+  <div class="vfd-sec">
+    <p class="vfd-kicker">Why we made it</p>
+    <h3>Why salmon oil for dogs in India?</h3>
+    <p>India's heat, humidity and seasonal dust are hard on a dog's skin and coat. Labradors, Golden Retrievers, Indies and Beagles all feel it. We made a simple daily omega-3 habit that fits any Indian kitchen: pure, cold-pressed salmon oil from wild Alaskan waters, a little natural vitamin E to keep it fresh, and a precision pump that gives the same dose every time. No fillers, no blended oils and no fishy spills on the floor.</p>
   </div>
 
   <div class="vfd-sec">
     <p class="vfd-kicker">Nothing hidden</p>
-    <h3>What's in the bottle</h3>
+    <h3>What's in Vettofit Salmon Oil?</h3>
     <div class="vfd-label">
       <p class="vfd-label__cap">Ingredients</p>
       <ul class="vfd-rows">
-        <li><strong>Wild-caught Alaskan salmon oil</strong><span>Naturally rich in omega-3 EPA and DHA, with some omega-6.</span></li>
+        <li><strong>Wild-caught Alaskan salmon oil</strong><span>Naturally rich in omega-3 EPA and DHA, with omega-6 and omega-9.</span></li>
         <li><strong>Natural vitamin E (tocopherols)</strong><span>An antioxidant that keeps the oil fresh.</span></li>
       </ul>
     </div>
@@ -47,10 +72,10 @@
       <div class="vfd-in">
         <p class="vfd-inout__h">What's in</p>
         <ul>
-          <li>Single-source wild Alaskan salmon oil</li>
+          <li>Human-grade, single-source wild Alaskan salmon oil</li>
           <li>Natural vitamin E</li>
-          <li>A pump for the same dose every day</li>
-          <li>Gluten-free and third-party tested</li>
+          <li>Gluten-free, third-party tested for purity</li>
+          <li>A precision pump for accurate dosing</li>
         </ul>
       </div>
       <div class="vfd-out">
@@ -66,20 +91,45 @@
   </div>
 
   <div class="vfd-sec">
+    <p class="vfd-kicker">The sourcing difference</p>
+    <h3>Salmon oil vs fish oil for dogs: what's the difference?</h3>
+    <p>"Fish oil" can come from several kinds of fish, wild or farmed, and is sometimes blended. Salmon oil comes from salmon only. Wild salmon get their omega-3s from a natural ocean diet, which is why we use only wild-caught Alaskan salmon.</p>
+    <table class="vfd-facts vfd-facts--compare">
+      <thead>
+        <tr><th scope="col"></th><th scope="col">Vettofit Salmon Oil</th><th scope="col">Generic fish oil</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Fish</th><td>Salmon only</td><td>Often a mix of fish</td></tr>
+        <tr><th scope="row">Source</th><td>Wild-caught, Alaska</td><td>Wild or farmed, varies</td></tr>
+        <tr><th scope="row">Blending</th><td>Single source, not blended</td><td>Can be blended with other oils</td></tr>
+        <tr><th scope="row">Processing</th><td>Cold-pressed</td><td>Varies</td></tr>
+        <tr><th scope="row">Dosing</th><td>Measured pump</td><td>Poured or capsules</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="vfd-sec">
     <p class="vfd-kicker">Pump. Stir. Serve.</p>
-    <h3>How to use it</h3>
+    <h3>How to give salmon oil to your dog</h3>
     <ol class="vfd-steps">
       <li><strong>Pump onto food</strong><span>Pump your dog's daily dose onto kibble, wet food or a home-cooked meal.</span></li>
-      <li><strong>No mixing needed</strong><span>Most dogs eat it straight away. A quick stir is fine too.</span></li>
+      <li><strong>No mixing needed</strong><span>Most dogs, even picky eaters, eat it straight away. A quick stir is fine too.</span></li>
       <li><strong>Start slow</strong><span>Give half the dose for the first week, then the full dose from week two.</span></li>
       <li><strong>Keep it daily</strong><span>Omega-3s build up slowly, so the same time every day works best.</span></li>
     </ol>
-    <p class="vfd-dose">Your dog's daily pumps by weight are in the dose guide on this page. Always follow the label.</p>
+  </div>
+
+  <div class="vfd-sec">
+    <p class="vfd-kicker">Daily dose</p>
+    <h3>How much salmon oil should I give my dog?</h3>
+    <p>It depends on your dog's body weight. Larger dogs need more pumps a day than smaller dogs, and puppies use the dose for their weight. Give it once a day with food.</p>
+    <p class="vfd-dose">See the dose guide on this page for your dog's daily pumps by weight. Always follow the label.</p>
   </div>
 
   <div class="vfd-sec">
     <p class="vfd-kicker">The slow and steady plan</p>
-    <h3>What to expect</h3>
+    <h3>How long does salmon oil take to work for dogs?</h3>
+    <p>Omega-3s build up in the body over weeks, not days, so daily use matters most. Many pet parents check the coat after about four weeks.</p>
     <ol class="vfd-plan">
       <li><strong>Day 1</strong><span>First pump on dinner.</span></li>
       <li><strong>Week 2</strong><span>Full dose. The routine settles in.</span></li>
@@ -90,10 +140,11 @@
 
   <div class="vfd-sec">
     <p class="vfd-kicker">Every good dog</p>
-    <h3>For every breed and size</h3>
+    <h3>Is salmon oil good for all dog breeds and ages?</h3>
+    <p>Yes. Vettofit Salmon Oil is for dogs of every breed and size, purebred or Indie, from puppies of 8 weeks and above to adult and senior dogs. DHA is part of normal brain and eye development in growing puppies, and EPA helps support the joints of older dogs.</p>
     <ul class="vfd-breeds">
-      <li>Indie</li>
-      <li>Labrador</li>
+      <li>Indian Indie</li>
+      <li>Labrador Retriever</li>
       <li>Golden Retriever</li>
       <li>German Shepherd</li>
       <li>Beagle</li>
@@ -105,7 +156,6 @@
       <li>Lhasa Apso</li>
       <li>And every other good dog</li>
     </ul>
-    <p>Puppies from 8 weeks, adult dogs and senior dogs.</p>
   </div>
 
   <div class="vfd-vet">
@@ -121,13 +171,15 @@
   </div>
 
   <div class="vfd-store">
-    <p class="vfd-store__h">Keep it fresh</p>
-    <p>Refrigerate after opening and use within 90 days. Store upright, away from direct sunlight.</p>
+    <p class="vfd-store__h">How to store salmon oil</p>
+    <p>Refrigerate after opening and use within 90 days. Store upright in a cool, dry place, away from direct sunlight, to keep the omega-3s fresh.</p>
   </div>
+
+  <p class="vfd-more">More questions about salmon oil for dogs? <a href="#faq">Read the FAQ</a></p>
 
   <div class="vfd-end">
     <p class="vfd-end__h">One pump. Every dinner.</p>
-    <p>Wild Alaskan salmon oil in a no-mess pump, with free prepaid shipping across India.</p>
+    <p>Wild-caught Alaskan salmon oil for your dog's skin, coat and joints, in a no-mess pump, with free prepaid shipping across India.</p>
   </div>
 
 </div>

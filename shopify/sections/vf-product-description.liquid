@@ -167,6 +167,24 @@
   {{ v }} .vfd-end__h { font-family: var(--c-display); font-size: clamp(24px, 1.2vw + 18px, 32px); font-weight: 700; line-height: 1.15; }
   {{ v }} .vfd-end p + p { margin: 8px auto 0; max-width: 46ch; font-size: 16px; }
 
+  {{ v }} .vfd-sec > p + p, {{ v }} .vfd-sec > p + ul, {{ v }} .vfd-sec > p + ol, {{ v }} .vfd-sec > p + table { margin-top: 16px; }
+  {{ v }} .vfd-answer h3 { margin: 0 0 8px; font-size: clamp(19px, .6vw + 16px, 24px); }
+  {{ v }} .vfd-facts { display: table; width: 100%; max-width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; border: 2px solid var(--c-carbon); border-radius: 18px; background: #FFFFFF; box-shadow: 5px 5px 0 var(--c-sun); font-size: 15px; line-height: 1.45; }
+  {{ v }} .vfd-facts th, {{ v }} .vfd-facts td { padding: 11px 14px; border: 0; border-top: 1.5px dashed rgba(17,17,17,.22); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  {{ v }} .vfd-facts tr:first-child > * { border-top: 0; }
+  {{ v }} .vfd-facts tbody th { width: 30%; font-weight: 700; background: #F7F5EF; overflow-wrap: normal; }
+  {{ v }} .vfd-facts thead th { padding: 10px 14px; background: var(--c-carbon); color: #FFFFFF; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  {{ v }} .vfd-facts--compare { box-shadow: 5px 5px 0 var(--c-teal); }
+  {{ v }} .vfd-facts--compare tbody th { width: auto; white-space: nowrap; }
+  {{ v }} .vfd-facts--compare td:nth-child(2) { background: #DDF8F6; font-weight: 600; }
+  {{ v }} .vfd-facts--compare td:nth-child(3) { color: rgba(17,17,17,.72); }
+  {{ v }} .vfd-more { text-align: center; font-size: 16px; font-weight: 600; }
+  {{ v }} .vfd-more a { display: inline-flex; align-items: center; min-height: 44px; margin-left: 6px; padding: 0 16px; border: 2px solid var(--c-carbon); border-radius: 999px; background: #FFFFFF; box-shadow: 3px 3px 0 var(--c-coral); color: var(--c-carbon); text-decoration: none; }
+  @media (max-width: 420px) {
+    {{ v }} .vfd-facts { font-size: 14px; }
+    {{ v }} .vfd-facts th, {{ v }} .vfd-facts td { padding: 10px; }
+    {{ v }} .vfd-facts thead th { font-size: 11px; }
+  }
   @media (min-width: 560px) {
     {{ v }} .vfd-cards, {{ v }} .vfd-inout, {{ v }} .vfd-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     {{ v }} .vfd-plan { grid-template-columns: repeat(3, minmax(0, 1fr)); }

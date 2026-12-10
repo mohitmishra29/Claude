@@ -1,27 +1,43 @@
 VETTOFIT SALMON OIL FOR DOGS: FAQ ENTRIES
 (For the FAQ section "Good questions.". Add each one as an FAQ entry for this product:
-Products > Salmon Oil for Dogs > Metafields > FAQ (vettofit.faq) > Add entry > Question + Answer.)
+Products > Salmon Oil for Dogs > Metafields > FAQ (vettofit.faq) > Add entry > Question + Answer.
+The FAQ section already tells Google these are questions and answers, so they can show in search and AI answers.)
 
-1. Question: Is salmon oil safe for my dog every day?
+1. Question: Is salmon oil good for dogs?
+   Answer: Yes. Salmon oil is one of the richest natural sources of the omega-3 fatty acids EPA and DHA, which dogs use for healthy skin, a shiny coat, joint mobility and heart health. Give it daily at the dose for your dog's weight, as part of a balanced diet.
+
+2. Question: Is salmon oil safe for dogs every day?
    Answer: At the right dose for your dog's weight, salmon oil is a common daily supplement. Start with half the dose for the first week, then give the full dose. Ask your vet first if your dog is under 8 weeks old, pregnant or nursing, takes medicine or has a health condition.
 
-2. Question: When will I notice a difference?
-   Answer: Omega-3s build up slowly, so give it every day. Many owners do a coat check after about four weeks. Every dog is different, and a supplement does not replace care from your vet.
+3. Question: How much salmon oil should I give my dog?
+   Answer: It depends on your dog's body weight. Vettofit Salmon Oil has a measured pump, and the dose guide on this page shows the daily pumps for each weight. Give it once a day with food and always follow the label.
 
-3. Question: Can puppies have it?
-   Answer: Yes, from 8 weeks old, using the dose for their weight. For puppies under 8 weeks, please ask your vet first.
+4. Question: How long does salmon oil take to work for dogs?
+   Answer: Omega-3s build up in the body slowly, so daily use matters most. Many pet parents do a coat check after about four weeks. Every dog is different, and a supplement does not replace care from your vet.
 
-4. Question: What if my dog has a sensitive stomach?
-   Answer: Start with half the dose for the first week, then move to the full dose. If you notice an upset stomach or anything unusual, stop and talk to your vet.
+5. Question: Can I give salmon oil to my puppy?
+   Answer: Yes, from 8 weeks old, using the dose for their weight. DHA is part of normal brain and eye development in growing puppies. For puppies under 8 weeks, please ask your vet first.
 
-5. Question: Does it help with shedding?
-   Answer: Omega-3s help support healthy skin, which helps keep the coat in good shape through shedding seasons. Sudden or patchy hair loss can have other causes, so please see your vet if you notice it.
+6. Question: Does salmon oil help with dog shedding?
+   Answer: Omega-3s help support healthy skin, which helps keep the coat strong through shedding seasons. Sudden or patchy hair loss can have other causes, so please see your vet if you notice it.
 
-6. Question: Can I give it to a dog with joint problems?
-   Answer: EPA helps support normal joint function in active and older dogs. It is not a treatment for joint disease. If your dog is stiff or limping, see your vet first and ask if a supplement fits their plan.
+7. Question: Can salmon oil help a dog with itchy or dry skin?
+   Answer: EPA and DHA help support a healthy skin barrier, which matters for dogs with dry, flaky skin. Itching can have many causes, such as fleas, allergies or infections, so if your dog is very itchy, red or losing hair, see your vet first.
 
-7. Question: How do I store it?
-   Answer: Refrigerate after opening and use within 90 days. Store upright, away from direct sunlight.
+8. Question: Is salmon oil good for dogs with joint problems?
+   Answer: EPA helps support normal joint function and flexibility, especially in active, large-breed and senior dogs. It is not a treatment for joint disease. If your dog is stiff or limping, see your vet first and ask if a supplement fits their plan.
 
-8. Question: How long does a bottle last?
-   Answer: It depends on your dog's weight. Add your dog's weight in the Name Tag at the top of the page and we'll work it out from the dose guide.
+9. Question: Which is better for dogs, salmon oil or fish oil?
+   Answer: Both give omega-3s. "Fish oil" can be a blend of several fish, wild or farmed. Salmon oil comes from salmon only. Vettofit uses single-source, wild-caught Alaskan salmon oil that is not blended with other oils.
+
+10. Question: What if my dog has a sensitive stomach?
+    Answer: Start with half the dose for the first week, then move to the full dose. If you notice an upset stomach or anything unusual, stop and talk to your vet.
+
+11. Question: Does it smell fishy or make a mess?
+    Answer: It is salmon oil, so it smells like salmon, which most dogs love. The pump puts the oil straight onto food, so there is no pouring and no spills.
+
+12. Question: How do I store salmon oil?
+    Answer: Refrigerate after opening and use within 90 days. Store upright in a cool, dry place, away from direct sunlight.
+
+13. Question: How long does a bottle last?
+    Answer: It depends on your dog's weight. Add your dog's weight in the Name Tag at the top of the page and we'll work it out from the dose guide.

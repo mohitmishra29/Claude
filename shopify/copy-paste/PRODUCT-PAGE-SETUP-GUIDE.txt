@@ -158,7 +158,9 @@ B) PRODUCT METAFIELDS (Settings → Custom data → Products → Add definition)
    vettofit.safety_notes          Rich text           "Ask a vet first if…" list
    vettofit.benefits              List of metaobjects (vf_benefit)
    vettofit.mechanism             Multi-line text     NEW  optional, "How it works" line
-   vettofit.ingredients           List of metaobjects (vf_ingredient)  NEW
+   vettofit.ingredients           Multi-line text  NEW  one ingredient per line:
+                                    Name | Per pump | Why it's there
+                                    (a List of vf_ingredient metaobjects also works)
    vettofit.sourcing_steps        List of metaobjects (vf_sourcing_step)  NEW
    vettofit.vet_reviewer          Metaobject (vf_expert)  NEW
    vettofit.reviewed_on           Date                NEW  when the vet checked the page

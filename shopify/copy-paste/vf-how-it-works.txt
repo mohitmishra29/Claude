@@ -1,81 +1,173 @@
 {%- comment -%}
   Vettofit product page: How it works — sections/vf-how-it-works.liquid
-  One plain mechanism line, then what's inside each pump.
-  Ingredients: product metafield vettofit.ingredients (list of vf_ingredient: name, amount_per_pump, role, source_link).
-  Falls back to the section's blocks. Mechanism line: product metafield vettofit.mechanism, else the setting.
+  A plain mechanism line, then a "label" card of what's inside each pump. Set PER PRODUCT:
+  - vettofit.ingredients as Multi-line text, one ingredient per line:  Name | Per pump | Why it's there
+    (or as a List of vf_ingredient metaobjects: name, amount_per_pump, role, source_link)
+  - vettofit.mechanism (multi-line text) for the line under the heading.
+  The section's blocks are only a backup and are the same on every product, so they can be switched off.
 {%- endcomment -%}
 
 {%- liquid
   assign ss = section.settings
-  assign list = product.metafields.vettofit.ingredients.value | default: product.metafields.vf.ingredients.value
+  assign mf = product.metafields.vettofit.ingredients | default: product.metafields.vf.ingredients
   assign fallback = section.blocks | where: 'type', 'ingredient'
   assign mech = product.metafields.vettofit.mechanism.value | default: product.metafields.vf.mechanism.value | default: ss.mechanism
+  assign mode = 'none'
+  if mf != blank
+    assign mode = 'text'
+    if mf.type contains 'metaobject'
+      assign mode = 'meta'
+    endif
+  elsif ss.use_backup and fallback.size > 0
+    assign mode = 'blocks'
+  endif
+  assign lines = mf.value | append: '' | newline_to_br | split: '<br />'
 -%}
 
 {%- capture s -%}#vf-hw-{{ section.id }}{%- endcapture -%}
 
-<section id="vf-hw-{{ section.id }}" class="vf-hw" aria-labelledby="vf-hw-h-{{ section.id }}">
+<section id="vf-hw-{{ section.id }}" class="vf-hw vf-hw--{{ ss.look }}" aria-labelledby="vf-hw-h-{{ section.id }}">
   <div class="vf-hw__in">
-    <h2 class="vf-hw__h" id="vf-hw-h-{{ section.id }}">{{ ss.heading }}</h2>
-    {%- if mech != blank -%}<p class="vf-hw__mech">{{ mech }}</p>{%- endif -%}
-
-    {%- if list != blank or fallback.size > 0 -%}
-      <div class="vf-hw__table" role="table" aria-label="{{ ss.table_label | escape }}">
-        <div class="vf-hw__row vf-hw__row--head" role="row">
-          <span role="columnheader">{{ ss.col_name }}</span>
-          <span role="columnheader">{{ ss.col_amount }}</span>
-          <span role="columnheader">{{ ss.col_role }}</span>
-        </div>
-        {%- if list != blank -%}
-          {%- for x in list limit: 12 -%}
-            <div class="vf-hw__row" role="row">
-              <span role="cell" class="vf-hw__name">
-                {%- assign link = x.source_link.value -%}
-                {%- if link != blank -%}<a href="{{ link }}" target="_blank" rel="noopener">{{ x.name.value }}<span class="vf-vh"> (opens source in a new tab)</span></a>{%- else -%}{{ x.name.value }}{%- endif -%}
-              </span>
-              <span role="cell" class="vf-hw__amt">{{ x.amount_per_pump.value }}</span>
-              <span role="cell" class="vf-hw__role">{{ x.role.value }}</span>
-            </div>
-          {%- endfor -%}
-        {%- else -%}
-          {%- for b in fallback limit: 12 -%}
-            <div class="vf-hw__row" role="row" {{ b.shopify_attributes }}>
-              <span role="cell" class="vf-hw__name">{%- if b.settings.link != blank -%}<a href="{{ b.settings.link }}" target="_blank" rel="noopener">{{ b.settings.name }}<span class="vf-vh"> (opens source in a new tab)</span></a>{%- else -%}{{ b.settings.name }}{%- endif -%}</span>
-              <span role="cell" class="vf-hw__amt">{{ b.settings.amount }}</span>
-              <span role="cell" class="vf-hw__role">{{ b.settings.role }}</span>
-            </div>
-          {%- endfor -%}
-        {%- endif -%}
+    <div class="vf-hw__intro">
+      {%- if ss.kicker != blank -%}<span class="vf-hw__kicker">{{ ss.kicker }}</span>{%- endif -%}
+      <h2 class="vf-hw__h" id="vf-hw-h-{{ section.id }}">{{ ss.heading }}</h2>
+      {%- if mech != blank -%}<p class="vf-hw__mech">{{ mech }}</p>{%- endif -%}
+      <div class="vf-hw__art" aria-hidden="true">
+        <svg viewBox="0 0 220 200" focusable="false">
+          <path class="vf-hw__bowl" d="M120 150h92c0 26-20 42-46 42s-46-16-46-42z"/>
+          <path class="vf-hw__rim" d="M114 150h104"/>
+          <g class="vf-hw__drops"><path class="vf-hw__drop" d="M86 70c-4 6-6 9-6 12a6 6 0 0 0 12 0c0-3-2-6-6-12z"/><path class="vf-hw__drop vf-hw__drop--2" d="M86 70c-4 6-6 9-6 12a6 6 0 0 0 12 0c0-3-2-6-6-12z"/></g>
+          <path class="vf-hw__pump" d="M20 22h44v10H44v14H32V32H20z"/>
+          <path class="vf-hw__nozzle" d="M64 22h22v8"/>
+          <rect class="vf-hw__bottle" x="14" y="46" width="40" height="120" rx="12"/>
+          <rect class="vf-hw__label" x="18" y="86" width="32" height="40" rx="3"/>
+          <path class="vf-hw__arrow" d="M100 60c30-12 54 8 62 70"/><path class="vf-hw__arrow" d="M154 122l8 10 6-12"/>
+        </svg>
+        {%- if ss.art_note != blank -%}<span class="vf-hw__artnote">{{ ss.art_note }}</span>{%- endif -%}
       </div>
-    {%- elsif request.design_mode -%}
-      <p class="vf-hw__ed">Ingredients come from the product's "ingredients" metafield, or from Ingredient blocks. (Only you see this note.)</p>
-    {%- endif -%}
-    {%- if ss.footnote != blank -%}<p class="vf-hw__foot">{{ ss.footnote }}</p>{%- endif -%}
+    </div>
+
+    <div class="vf-hw__card">
+      {%- if mode != 'none' -%}
+        <div class="vf-hw__table" role="table" aria-label="{{ ss.table_label | escape }}">
+          <div class="vf-hw__cap" aria-hidden="true">{{ ss.table_label }}</div>
+          <div class="vf-hw__row vf-hw__row--head" role="row">
+            <span role="columnheader">{{ ss.col_name }}</span>
+            <span role="columnheader">{{ ss.col_amount }}</span>
+            <span role="columnheader">{{ ss.col_role }}</span>
+          </div>
+          {%- case mode -%}
+            {%- when 'meta' -%}
+              {%- for x in mf.value limit: 12 -%}
+                {%- assign link = x.source_link.value -%}
+                <div class="vf-hw__row" role="row">
+                  <span role="cell" class="vf-hw__name">{%- if link != blank -%}<a href="{{ link }}" target="_blank" rel="noopener">{{ x.name.value }}<span class="vf-vh"> (opens source in a new tab)</span></a>{%- else -%}{{ x.name.value }}{%- endif -%}</span>
+                  <span role="cell" class="vf-hw__amt">{{ x.amount_per_pump.value }}</span>
+                  <span role="cell" class="vf-hw__role">{{ x.role.value }}</span>
+                </div>
+              {%- endfor -%}
+            {%- when 'text' -%}
+              {%- for line in lines limit: 12 -%}
+                {%- assign parts = line | strip | split: '|' -%}
+                {%- assign nm = parts[0] | strip -%}
+                {%- if nm != blank -%}
+                  <div class="vf-hw__row" role="row">
+                    <span role="cell" class="vf-hw__name">{{ nm | escape }}</span>
+                    <span role="cell" class="vf-hw__amt">{{ parts[1] | strip | escape }}</span>
+                    <span role="cell" class="vf-hw__role">{{ parts[2] | strip | escape }}</span>
+                  </div>
+                {%- endif -%}
+              {%- endfor -%}
+            {%- else -%}
+              {%- for b in fallback limit: 12 -%}
+                <div class="vf-hw__row" role="row" {{ b.shopify_attributes }}>
+                  <span role="cell" class="vf-hw__name">{%- if b.settings.link != blank -%}<a href="{{ b.settings.link }}" target="_blank" rel="noopener">{{ b.settings.name }}<span class="vf-vh"> (opens source in a new tab)</span></a>{%- else -%}{{ b.settings.name }}{%- endif -%}</span>
+                  <span role="cell" class="vf-hw__amt">{{ b.settings.amount }}</span>
+                  <span role="cell" class="vf-hw__role">{{ b.settings.role }}</span>
+                </div>
+              {%- endfor -%}
+          {%- endcase -%}
+        </div>
+        {%- if ss.footnote != blank -%}<p class="vf-hw__foot">{{ ss.footnote }}</p>{%- endif -%}
+      {%- endif -%}
+      {%- if request.design_mode and mode != 'meta' and mode != 'text' -%}
+        <p class="vf-hw__ed">This table is the same on every product right now. To set it per product, fill the product's "vettofit.ingredients" metafield (Multi-line text, one line each: Name | Per pump | Why it's there). (Only you see this note.)</p>
+      {%- endif -%}
+    </div>
   </div>
 </section>
 
 {% style %}
-  {{ s }} { --c-carbon: var(--vf-carbon, #111); background: {% if ss.surface == 'white' %}#FFFFFF{% elsif ss.surface == 'sand' %}#ECE6DA{% else %}var(--vf-chalk, #F7F5EF){% endif %}; color: var(--c-carbon); font-family: var(--vf-font-body, "Inter", system-ui, sans-serif); padding: {{ ss.space_top }}px 16px {{ ss.space_bottom }}px; }
+  {{ s }} { --c-carbon: var(--vf-carbon, #111); --c-coral: var(--vf-coral, #FF8A74); --c-teal: var(--vf-teal, #09D1C7); --c-plum: #2B1B3A; background: {% if ss.surface == 'white' %}#FFFFFF{% elsif ss.surface == 'sand' %}#ECE6DA{% else %}var(--vf-chalk, #F7F5EF){% endif %}; color: var(--c-carbon); font-family: var(--vf-font-body, "Inter", system-ui, sans-serif); padding: {{ ss.space_top }}px 16px {{ ss.space_bottom }}px; }
   {{ s }} :where(h2, p) { margin: 0; }
   {{ s }} .vf-vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  {{ s }} .vf-hw__in { max-width: 760px; margin: 0 auto; display: grid; gap: 18px; }
+  {{ s }} .vf-hw__in { max-width: 760px; margin: 0 auto; display: grid; gap: 22px; }
+  {{ s }} .vf-hw__intro { display: grid; gap: 14px; justify-items: start; align-content: start; }
+  {{ s }} .vf-hw__kicker, {{ s }} .vf-hw__art, {{ s }} .vf-hw__cap { display: none; }
   {{ s }} .vf-hw__h { font-family: var(--vf-font-display, "Inter Display", "Inter", sans-serif); font-weight: 700; font-size: clamp(26px, 2vw + 18px, 38px); line-height: 1.1; letter-spacing: -0.02em; }
   {{ s }} .vf-hw__mech { font-family: var(--vf-font-serif, "EB Garamond", Georgia, serif); font-size: clamp(20px, 1vw + 16px, 24px); line-height: 1.4; }
+  {{ s }} .vf-hw__card { display: grid; gap: 12px; align-content: start; min-width: 0; }
   {{ s }} .vf-hw__table { display: grid; border-top: 2px solid var(--c-carbon); }
-  {{ s }} .vf-hw__row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 4px 16px; padding: 14px 0; border-bottom: 1px solid rgba(17,17,17,.14); font-size: 15px; line-height: 1.45; }
+  {{ s }} .vf-hw__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 14px 0; border-bottom: 1px solid rgba(17,17,17,.14); font-size: 15px; line-height: 1.45; }
   {{ s }} .vf-hw__row--head { display: none; }
   {{ s }} .vf-hw__name { font-weight: 700; }
   {{ s }} .vf-hw__name a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
   {{ s }} .vf-hw__amt { text-align: right; font-variant-numeric: tabular-nums; }
   {{ s }} .vf-hw__role { grid-column: 1 / -1; color: rgba(17,17,17,.72); }
+  {{ s }} .vf-hw__role:empty { display: none; }
   {{ s }} .vf-hw__foot { font-size: 13px; color: rgba(17,17,17,.6); }
   {{ s }} .vf-hw__ed { padding: 12px 14px; border-radius: 10px; background: #FFF4C2; font-size: 13px; }
-  @media (min-width: 750px) {
-    {{ s }} .vf-hw__row { grid-template-columns: minmax(0, 1fr) 140px minmax(0, 1.4fr); align-items: baseline; }
-    {{ s }} .vf-hw__row--head { display: grid; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 10px 0; }
-    {{ s }} .vf-hw__amt { text-align: left; }
-    {{ s }} .vf-hw__role { grid-column: auto; }
+
+  /* Playful look: the "label" card */
+  {{ s }}.vf-hw--playful .vf-hw__in { max-width: 1120px; gap: 28px; }
+  {{ s }}.vf-hw--playful .vf-hw__kicker { display: inline-block; padding: 5px 12px; border: 2px solid var(--c-carbon); border-radius: 999px; background: var(--c-teal); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; box-shadow: 3px 3px 0 var(--c-carbon); transform: rotate(-3deg); }
+  {{ s }}.vf-hw--playful .vf-hw__mech { position: relative; padding: 16px 18px 16px 22px; background: #FFFFFF; border: 2px solid var(--c-carbon); border-radius: 4px 18px 18px 18px; box-shadow: 5px 5px 0 var(--c-coral); font-size: clamp(19px, .8vw + 15px, 22px); transform: rotate(-.6deg); }
+  {{ s }}.vf-hw--playful .vf-hw__mech::before { content: ""; position: absolute; top: -12px; left: 24px; width: 64px; height: 20px; background: rgba(255,214,107,.85); border: 1px solid rgba(17,17,17,.15); transform: rotate(-4deg); }
+  {{ s }}.vf-hw--playful .vf-hw__art { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 360px; }
+  {{ s }}.vf-hw--playful .vf-hw__art svg { width: 190px; height: auto; flex: none; fill: none; stroke: var(--c-carbon); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+  {{ s }}.vf-hw--playful .vf-hw__bottle { fill: var(--c-coral); }
+  {{ s }}.vf-hw--playful .vf-hw__label { fill: #FFFFFF; stroke-width: 2; }
+  {{ s }}.vf-hw--playful .vf-hw__pump { fill: var(--c-carbon); }
+  {{ s }}.vf-hw--playful .vf-hw__bowl { fill: var(--c-teal); }
+  {{ s }}.vf-hw--playful .vf-hw__arrow { stroke: var(--c-carbon); stroke-width: 2.5; stroke-dasharray: 5 7; }
+  {{ s }}.vf-hw--playful .vf-hw__drop { fill: #FFD66B; stroke-width: 2; animation: vf-hw-drip 2.4s ease-in infinite; transform-box: fill-box; }
+  {{ s }}.vf-hw--playful .vf-hw__drop--2 { animation-delay: 1.2s; }
+  {{ s }}.vf-hw--playful .vf-hw__artnote { font-family: var(--vf-font-serif, "EB Garamond", Georgia, serif); font-style: italic; font-size: 18px; line-height: 1.25; transform: rotate(-4deg); }
+  @keyframes vf-hw-drip { 0% { transform: translate(0, -6px); opacity: 0; } 15% { opacity: 1; } 70% { transform: translate(52px, 60px); opacity: 1; } 100% { transform: translate(64px, 78px); opacity: 0; } }
+
+  {{ s }}.vf-hw--playful .vf-hw__card { gap: 14px; }
+  {{ s }}.vf-hw--playful .vf-hw__table { border: 3px solid var(--c-carbon); border-radius: 18px; background: #FFFFFF; box-shadow: 8px 8px 0 var(--c-teal); overflow: hidden; }
+  {{ s }}.vf-hw--playful .vf-hw__cap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; background: var(--c-carbon); color: #FFFFFF; font-family: var(--vf-font-display, "Inter Display", "Inter", sans-serif); font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+  {{ s }}.vf-hw--playful .vf-hw__cap::after { content: ""; flex: none; width: 34px; height: 12px; border-radius: 99px; background: repeating-linear-gradient(90deg, var(--c-teal) 0 8px, var(--c-coral) 8px 16px, #FFD66B 16px 24px); }
+  {{ s }}.vf-hw--playful .vf-hw__row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name amt" "role amt"; align-items: center; gap: 3px 14px; padding: 14px 18px; border-bottom: 1.5px dashed rgba(17,17,17,.22); }
+  {{ s }}.vf-hw--playful .vf-hw__row:last-child { border-bottom: 0; }
+  {{ s }}.vf-hw--playful .vf-hw__row:nth-child(even):not(.vf-hw__row--head) { background: #F7F5EF; }
+  {{ s }}.vf-hw--playful .vf-hw__row--head { display: grid; grid-template-areas: "name amt"; padding: 8px 18px; border-bottom: 3px solid var(--c-carbon); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+  {{ s }}.vf-hw--playful .vf-hw__row--head span:last-child { display: none; }
+  {{ s }}.vf-hw--playful .vf-hw__name { grid-area: name; font-size: 16.5px; }
+  {{ s }}.vf-hw--playful .vf-hw__amt { grid-area: amt; justify-self: end; text-align: right; }
+  {{ s }}.vf-hw--playful .vf-hw__row:not(.vf-hw__row--head) .vf-hw__amt { padding: 5px 11px; border: 2px solid var(--c-carbon); border-radius: 999px; background: #FFF1ED; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  {{ s }}.vf-hw--playful .vf-hw__row:not(.vf-hw__row--head):nth-child(3n+1) .vf-hw__amt { background: #E8FBFA; }
+  {{ s }}.vf-hw--playful .vf-hw__row:not(.vf-hw__row--head):nth-child(3n+2) .vf-hw__amt { background: #FFF6D9; }
+  {{ s }}.vf-hw--playful .vf-hw__role { grid-area: role; font-size: 14.5px; }
+  {{ s }}.vf-hw--playful .vf-hw__foot { padding-left: 4px; }
+  @media (min-width: 990px) {
+    {{ s }}.vf-hw--playful .vf-hw__in { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 56px; align-items: start; }
+    {{ s }}.vf-hw--playful .vf-hw__table { transform: rotate(.6deg); }
   }
+  @media (min-width: 750px) {
+    {{ s }}.vf-hw--calm .vf-hw__row { grid-template-columns: minmax(0, 1fr) 140px minmax(0, 1.4fr); align-items: baseline; }
+    {{ s }}.vf-hw--calm .vf-hw__row--head { display: grid; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 10px 0; }
+    {{ s }}.vf-hw--calm .vf-hw__amt { text-align: left; }
+    {{ s }}.vf-hw--calm .vf-hw__role { grid-column: auto; }
+  }
+  @media (max-width: 749px) {
+    {{ s }}.vf-hw--playful .vf-hw__art svg { width: 150px; }
+    {{ s }}.vf-hw--playful .vf-hw__row { padding: 12px 14px; }
+    {{ s }}.vf-hw--playful .vf-hw__cap { font-size: 18px; padding: 11px 14px; }
+    {{ s }}.vf-hw--playful .vf-hw__table { box-shadow: 5px 5px 0 var(--c-teal); }
+  }
+  @media (prefers-reduced-motion: reduce) { {{ s }}.vf-hw--playful .vf-hw__drop { animation: none; } {{ s }}.vf-hw--playful .vf-hw__drop--2 { display: none; } }
 {% endstyle %}
 
 {% schema %}
@@ -85,12 +177,17 @@
   "class": "vf-how-it-works-section",
   "enabled_on": { "templates": ["product"] },
   "settings": [
+    { "type": "paragraph", "content": "Set per product: fill the product's vettofit.ingredients metafield (Multi-line text). One ingredient per line: Name | Per pump | Why it's there" },
+    { "type": "select", "id": "look", "label": "Look", "default": "playful", "options": [{ "value": "playful", "label": "Playful (label card and drawing)" }, { "value": "calm", "label": "Calm (plain table)" }] },
+    { "type": "text", "id": "kicker", "label": "Small label above heading", "default": "Pump. Stir. Serve.", "info": "Playful look only. Leave empty to hide." },
     { "type": "text", "id": "heading", "label": "Heading", "default": "How it works." },
     { "type": "textarea", "id": "mechanism", "label": "Mechanism line", "info": "Used if the product has no vettofit.mechanism metafield. One or two plain sentences, no claims.", "default": "Fish oil carries omega-3s, EPA and DHA. One pump stirred into food adds them to your pet's daily meal." },
-    { "type": "text", "id": "table_label", "label": "Table name (screen readers)", "default": "What's in each pump" },
+    { "type": "text", "id": "art_note", "label": "Note next to the drawing", "default": "One pump, onto dinner.", "info": "Playful look only. Leave empty to hide." },
+    { "type": "text", "id": "table_label", "label": "Table title", "default": "What's in each pump" },
     { "type": "text", "id": "col_name", "label": "Column 1", "default": "Ingredient" },
     { "type": "text", "id": "col_amount", "label": "Column 2", "default": "Per pump" },
     { "type": "text", "id": "col_role", "label": "Column 3", "default": "Why it's there" },
+    { "type": "checkbox", "id": "use_backup", "label": "Use the backup blocks when a product has no ingredients", "default": true, "info": "Blocks are the same on every product. Turn this off once each product has its own list, so one product's ingredients never show on another." },
     { "type": "text", "id": "footnote", "label": "Footnote", "default": "Amounts are per pump, as printed on the label." },
     { "type": "select", "id": "surface", "label": "Background", "default": "chalk", "options": [{ "value": "chalk", "label": "Chalk" }, { "value": "white", "label": "White" }, { "value": "sand", "label": "Sand" }] },
     { "type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 96, "step": 8, "default": 56, "unit": "px" },
@@ -100,7 +197,7 @@
     {
       "type": "ingredient", "name": "Ingredient (backup)",
       "settings": [
-        { "type": "paragraph", "content": "Used only if the product has no ingredients metafield. Match the label exactly." },
+        { "type": "paragraph", "content": "Backup only: shows on EVERY product that has no ingredients metafield. Match the label exactly." },
         { "type": "text", "id": "name", "label": "Name", "default": "Fish oil" },
         { "type": "text", "id": "amount", "label": "Per pump", "default": "As on label" },
         { "type": "text", "id": "role", "label": "Why it's there", "default": "Source of omega-3 (EPA and DHA)" },

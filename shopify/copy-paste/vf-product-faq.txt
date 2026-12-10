@@ -65,6 +65,11 @@
               assign it = faq_mf.value
             endunless
             assign qf = it.question | default: it.title | default: it.faq_question | default: it.name
+            if qf.type contains 'rich_text'
+              assign q_txt = qf | metafield_tag | strip_html | strip_newlines | strip
+            else
+              assign q_txt = qf.value | strip | escape
+            endif
             assign af = it.answer | default: it.faq_answer | default: it.content | default: it.description
             if af.type contains 'rich_text'
               assign ans = af | metafield_tag
@@ -73,7 +78,7 @@
             endif
           -%}
           <details class="vf-pf__item"{% if forloop.first and ss.first_open %} open{% endif %}>
-            <summary class="vf-pf__q"><span class="vf-pf__n" aria-hidden="true"></span><span class="vf-pf__qt">{{ qf.value }}</span><span class="vf-pf__pm" aria-hidden="true"></span></summary>
+            <summary class="vf-pf__q"><span class="vf-pf__n" aria-hidden="true"></span><span class="vf-pf__qt">{{ q_txt }}</span><span class="vf-pf__pm" aria-hidden="true"></span></summary>
             <div class="vf-pf__a">{{ ans }}</div>
           </details>
         {%- endfor -%}
@@ -102,6 +107,11 @@
               assign it = faq_mf.value
             endunless
             assign qf = it.question | default: it.title | default: it.faq_question | default: it.name
+            if qf.type contains 'rich_text'
+              assign q_txt = qf | metafield_tag | strip_html | strip_newlines | strip
+            else
+              assign q_txt = qf.value | strip | escape
+            endif
             assign af = it.answer | default: it.faq_answer | default: it.content | default: it.description
             if af.type contains 'rich_text'
               assign ans_t = af | metafield_tag | strip_html | strip_newlines | strip
@@ -109,7 +119,7 @@
               assign ans_t = af.value | strip_newlines | strip
             endif
           -%}
-          { "@type": "Question", "name": {{ qf.value | json }}, "acceptedAnswer": { "@type": "Answer", "text": {{ ans_t | json }} } }{% unless forloop.last %},{% endunless %}
+          { "@type": "Question", "name": {{ q_txt | replace: '&#39;', "'" | replace: '&quot;', '"' | replace: '&#34;', '"' | replace: '&lt;', '<' | replace: '&gt;', '>' | replace: '&amp;', '&' | json }}, "acceptedAnswer": { "@type": "Answer", "text": {{ ans_t | json }} } }{% unless forloop.last %},{% endunless %}
         {%- endfor -%}
       {%- else -%}
         {%- for b in fallback limit: 20 -%}

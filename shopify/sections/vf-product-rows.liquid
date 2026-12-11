@@ -288,7 +288,6 @@
         >
           {%- comment -%} ---------- Photo / video side ---------- {%- endcomment -%}
           <div class="vf-row__media vf-row__media--{{ media_fit }}">
-            <span class="vf-row__tape" aria-hidden="true"></span>
             {%- if video != blank -%}
               {{ video | video_tag: muted: true, loop: true, playsinline: true, autoplay: false, controls: false, preload: 'none', class: 'vf-row__video', image_size: '1200x' }}
               <button class="vf-row__play" type="button" aria-label="Play video" aria-pressed="false" data-play>
@@ -795,101 +794,62 @@
   }
 
   /* ---------- Base for the decorations (hidden in the Calm style) ---------- */
-  {{ s }} .vf-rows__squig, {{ s }} .vf-row__squig, {{ s }} .vf-row__tape { display: none; }
+  {{ s }} .vf-rows__squig, {{ s }} .vf-row__squig { display: none; }
 
-  /* ================= Playful style: stickers, blobs, squiggles ================= */
-  {{ s }}.vf-look--playful { --r-coral: var(--vf-coral, #FF8A74); --r-sun: #FFD66B; --r-plum: var(--vf-plum, #2B1B3A); --r-line: 2px solid var(--vf-carbon, #111111); }
+  /* ================= Playful style: a few light sticker touches ================= */
+  {{ s }}.vf-look--playful { --r-coral: var(--vf-coral, #FF8A74); --r-line: 2px solid var(--vf-carbon, #111111); }
   {{ s }}.vf-look--playful .vf-row { --r-accent: var(--r-coral); --r-tint: #FFE3DC; }
-  {{ s }}.vf-look--playful .vf-row:nth-child(4n+2) { --r-accent: var(--r-signal); --r-tint: #CFF6F3; }
-  {{ s }}.vf-look--playful .vf-row:nth-child(4n+3) { --r-accent: var(--r-sun); --r-tint: #FFF0C7; }
-  {{ s }}.vf-look--playful .vf-row:nth-child(4n) { --r-accent: var(--r-plum); --r-tint: #E9E2F1; }
-  {{ s }}.vf-look--playful .vf-panel--accent { --p-squig: var(--r-ink); --p-btn-sh: #FFFFFF; --p-blob: rgba(255,255,255,.28); }
-  {{ s }}.vf-look--playful .vf-panel--chalk, {{ s }}.vf-look--playful .vf-panel--white { --p-squig: var(--r-coral); --p-btn-sh: var(--r-coral); --p-blob: var(--r-tint); }
-  {{ s }}.vf-look--playful .vf-panel--plum, {{ s }}.vf-look--playful .vf-panel--carbon { --p-squig: var(--r-signal); --p-btn-sh: var(--r-signal); --p-blob: rgba(255,255,255,.07); }
-  {{ s }}.vf-look--playful .vf-panel--carbon { --p-btn-sh: var(--r-coral); }
+  {{ s }}.vf-look--playful .vf-row:nth-child(even) { --r-accent: var(--r-signal); --r-tint: #CFF6F3; }
+  {{ s }}.vf-look--playful .vf-panel--accent { --p-squig: var(--r-ink); --p-btn-sh: #FFFFFF; }
+  {{ s }}.vf-look--playful .vf-panel--chalk, {{ s }}.vf-look--playful .vf-panel--white { --p-squig: var(--r-coral); --p-btn-sh: var(--r-coral); }
+  {{ s }}.vf-look--playful .vf-panel--plum, {{ s }}.vf-look--playful .vf-panel--carbon { --p-squig: var(--r-signal); --p-btn-sh: var(--r-signal); }
 
   /* Heading: coral squiggle instead of the thin line */
   {{ s }}.vf-look--playful .vf-rows__signal { display: none; }
-  {{ s }}.vf-look--playful .vf-rows__squig { display: block; width: 120px; height: 12px; margin-top: 14px; fill: none; stroke: var(--r-coral); stroke-width: 3; stroke-linecap: round; }
+  {{ s }}.vf-look--playful .vf-rows__squig { display: block; width: 110px; height: 12px; margin-top: 14px; fill: none; stroke: var(--r-coral); stroke-width: 3; stroke-linecap: round; }
   {{ s }}.vf-look--playful.vf-align--center .vf-rows__squig { margin-left: auto; margin-right: auto; }
 
-  /* Cards on phones: carbon outline + offset shadow in the row colour */
-  {{ s }}.vf-look--playful .vf-rows__track { padding-top: 6px; padding-bottom: 18px; }
-  {{ s }}.vf-look--playful .vf-row { border: var(--r-line); border-radius: 26px; box-shadow: 6px 6px 0 var(--r-accent); }
+  /* Phone cards: carbon outline + offset shadow */
+  {{ s }}.vf-look--playful .vf-rows__track { padding-top: 4px; padding-bottom: 14px; }
+  {{ s }}.vf-look--playful .vf-row { border: var(--r-line); border-radius: 24px; box-shadow: 5px 5px 0 var(--r-accent); }
+  {{ s }}.vf-look--playful .vf-row__media { border-bottom: var(--r-line); }
 
-  /* Photo side: dotted paper, a tilted blob behind the pack, a strip of tape */
-  {{ s }}.vf-look--playful .vf-row__media { background-color: #FFFFFF; background-image: radial-gradient(rgba(17,17,17,.13) 1.2px, transparent 1.5px); background-size: 22px 22px; border-bottom: var(--r-line); }
-  {{ s }}.vf-look--playful .vf-row__media--contain::before { content: ""; position: absolute; left: 50%; top: 52%; width: min(74%, 480px); aspect-ratio: 1; border: var(--r-line); border-radius: 46% 54% 52% 48% / 55% 45% 55% 45%; background: var(--r-tint); box-shadow: 8px 8px 0 var(--r-accent); transform: translate(-50%, -50%) rotate(-8deg); }
-  /* position without z-index keeps the photo above the blob; multiply lets a white photo background show the blob through */
+  /* A soft tinted blob behind the pack shot (white photo backgrounds blend into it) */
+  {{ s }}.vf-look--playful .vf-row__media--contain::before { content: ""; position: absolute; left: 50%; top: 52%; width: min(70%, 460px); aspect-ratio: 1; border-radius: 46% 54% 52% 48% / 55% 45% 55% 45%; background: var(--r-tint); transform: translate(-50%, -50%) rotate(-8deg); }
   {{ s }}.vf-look--playful .vf-row__media-link { position: relative; }
-  {{ s }}.vf-look--playful .vf-row__media--contain .vf-row__img { mix-blend-mode: multiply; transition: transform .35s var(--r-ease); }
-  @media (hover: hover) { {{ s }}.vf-look--playful .vf-row:hover .vf-row__media--contain .vf-row__img { transform: rotate(-3deg) scale(1.03); } }
-  {{ s }}.vf-look--playful .vf-row__tape { display: block; position: absolute; z-index: 2; top: 18px; right: 26px; width: 96px; height: 26px; background: rgba(9,209,199,.55); border-left: 2px dashed rgba(17,17,17,.25); border-right: 2px dashed rgba(17,17,17,.25); transform: rotate(8deg); }
-  {{ s }}.vf-look--playful .vf-row__label { z-index: 3; padding: 8px 14px; border: var(--r-line); background: var(--r-coral); color: var(--r-ink); box-shadow: 3px 3px 0 var(--r-ink); transform: rotate(-6deg); }
-  {{ s }}.vf-look--playful .vf-row__play { z-index: 3; border: var(--r-line); background: #FFFFFF; color: var(--r-ink); box-shadow: 3px 3px 0 var(--r-ink); }
+  {{ s }}.vf-look--playful .vf-row__media--contain .vf-row__img { mix-blend-mode: multiply; }
+  {{ s }}.vf-look--playful .vf-row__label { z-index: 2; border: var(--r-line); background: var(--r-coral); color: var(--r-ink); transform: rotate(-4deg); }
 
-  /* Colour panel: a soft blob and a little sparkle doodle */
-  {{ s }}.vf-look--playful .vf-row__panel { position: relative; overflow: hidden; }
-  {{ s }}.vf-look--playful .vf-row__panel::before { content: ""; position: absolute; right: -70px; top: -70px; width: 240px; height: 240px; border-radius: 50%; background: var(--p-blob); pointer-events: none; }
-  {{ s }}.vf-look--playful .vf-row__panel::after { content: ""; position: absolute; left: 18px; bottom: 18px; width: 34px; height: 34px; opacity: .9; pointer-events: none; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FFD66B' stroke='%23111' stroke-width='1.4' stroke-linejoin='round'%3E%3Cpath d='M12 2.5l2.2 6.6 6.8.2-5.4 4.1 2 6.6L12 16l-5.6 4 2-6.6L3 9.3l6.8-.2z'/%3E%3C/svg%3E"); transform: rotate(-12deg); }
-  {{ s }}.vf-look--playful .vf-row__content { position: relative; z-index: 1; }
-
-  /* Small label as a tilted sticker */
+  /* Small label as a sticker pill, squiggle under the name */
   {{ s }}.vf-look--playful .vf-row__eyebrow::before, {{ s }}.vf-look--playful .vf-row__eyebrow::after { display: none; }
-  {{ s }}.vf-look--playful .vf-row__eyebrow span { display: inline-block; padding: 6px 14px; border: var(--r-line); border-radius: 999px; background: #FFFFFF; color: var(--r-ink); box-shadow: 3px 3px 0 var(--r-ink); letter-spacing: .12em; transform: rotate(-3deg); }
-
-  /* Squiggle under the big name */
-  {{ s }}.vf-look--playful .vf-row__squig { display: block; width: 110px; height: 12px; margin-top: -6px; fill: none; stroke: var(--p-squig); stroke-width: 3; stroke-linecap: round; }
+  {{ s }}.vf-look--playful .vf-row__eyebrow span { display: inline-block; padding: 5px 13px; border: 1.5px solid var(--r-ink); border-radius: 999px; background: #FFFFFF; color: var(--r-ink); letter-spacing: .12em; transform: rotate(-2deg); }
+  {{ s }}.vf-look--playful .vf-row__squig { display: block; width: 100px; height: 12px; margin-top: -6px; fill: none; stroke: var(--p-squig); stroke-width: 3; stroke-linecap: round; }
   {{ s }}.vf-look--playful.vf-align--center .vf-row__squig { margin-left: auto; margin-right: auto; }
 
-  /* Benefit chips, size chips and price as stickers */
-  {{ s }}.vf-look--playful .vf-benefit { border: 1.5px solid var(--p-fg); }
-  {{ s }}.vf-look--playful .vf-benefit:nth-child(odd) { transform: rotate(-1.2deg); }
-  {{ s }}.vf-look--playful .vf-benefit:nth-child(even) { transform: rotate(1deg); }
-  {{ s }}.vf-look--playful .vf-benefit__icon { background: var(--r-signal); color: var(--r-ink); border: 1.5px solid var(--r-ink); }
-  {{ s }}.vf-look--playful .vf-chip span { border: 2px solid var(--p-fg); }
-  {{ s }}.vf-look--playful .vf-chip input:checked + span { box-shadow: 3px 3px 0 var(--p-btn-sh); }
-  {{ s }}.vf-look--playful .vf-po__seg { border: 2px solid var(--p-fg); }
-  {{ s }}.vf-look--playful .vf-price__off { border: 1.5px solid var(--r-ink); box-shadow: 2px 2px 0 var(--r-ink); transform: rotate(-6deg); }
-
   /* Button: carbon outline with a pop-out shadow; presses in when tapped */
-  {{ s }}.vf-look--playful .vf-btn { border: var(--r-line); box-shadow: 5px 5px 0 var(--p-btn-sh); transition: transform 150ms var(--r-ease), box-shadow 150ms var(--r-ease); }
+  {{ s }}.vf-look--playful .vf-btn { border: var(--r-line); box-shadow: 4px 4px 0 var(--p-btn-sh); transition: transform 150ms var(--r-ease), box-shadow 150ms var(--r-ease); }
   {{ s }}.vf-look--playful .vf-panel--plum .vf-btn, {{ s }}.vf-look--playful .vf-panel--carbon .vf-btn { border-color: var(--p-btn-bg); }
-  @media (hover: hover) { {{ s }}.vf-look--playful .vf-btn:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--p-btn-sh); } }
-  {{ s }}.vf-look--playful .vf-btn:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--p-btn-sh); }
+  @media (hover: hover) { {{ s }}.vf-look--playful .vf-btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--p-btn-sh); } }
+  {{ s }}.vf-look--playful .vf-btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--p-btn-sh); }
   {{ s }}.vf-look--playful .vf-btn:disabled { box-shadow: none; transform: none; }
 
-  /* Cost per day in a dashed note */
-  {{ s }}.vf-look--playful .vf-row__perday { width: fit-content; padding: 6px 14px; border: 1.5px dashed var(--p-fg); border-radius: 999px; background: var(--p-chip); }
-  {{ s }}.vf-look--playful.vf-align--center .vf-row__perday { margin-left: auto; margin-right: auto; }
-
-  {{ s }}.vf-look--playful .vf-arrow { border-width: 2px; }
-
   @media (max-width: 749px) {
-    {{ s }}.vf-look--playful .vf-row__media--contain::before { width: 62%; box-shadow: 6px 6px 0 var(--r-accent); }
-    {{ s }}.vf-look--playful .vf-row__tape { top: 12px; right: 18px; width: 72px; height: 22px; }
-    {{ s }}.vf-look--playful .vf-row__panel::before { width: 170px; height: 170px; right: -60px; top: -60px; }
-    {{ s }}.vf-look--playful .vf-row__panel::after { width: 26px; height: 26px; left: 14px; top: 14px; bottom: auto; }
-    {{ s }}.vf-look--playful .vf-row__media--contain::before { width: auto; height: 84%; }
+    {{ s }}.vf-look--playful .vf-row__media--contain::before { width: auto; height: 82%; }
   }
   @media (min-width: 750px) {
-    /* Edge to edge: rows framed by carbon lines, photo and panel split by a carbon line */
     {{ s }}.vf-look--playful .vf-rows__track { padding-top: 0; padding-bottom: 0; }
+    /* Edge to edge: thin carbon lines between rows and between photo and panel */
     {{ s }}.vf-look--playful.vf-rows--full .vf-row { border: 0; border-top: var(--r-line); border-radius: 0; box-shadow: none; }
     {{ s }}.vf-look--playful.vf-rows--full .vf-row:last-child { border-bottom: var(--r-line); }
     {{ s }}.vf-look--playful .vf-row__media { border-bottom: 0; border-left: var(--r-line); }
     {{ s }}.vf-look--playful.vf-rows--alternate .vf-row.is-flip .vf-row__media { border-left: 0; border-right: var(--r-line); }
-    /* Page width: sticker cards with a big offset shadow */
-    {{ s }}.vf-look--playful.vf-rows--page .vf-rows__track { gap: 36px; padding-bottom: 12px; }
-    {{ s }}.vf-look--playful.vf-rows--page .vf-row { border-radius: 30px; box-shadow: 10px 10px 0 var(--r-accent); }
-    {{ s }}.vf-look--playful .vf-row__tape { top: 28px; right: 40px; width: 120px; height: 30px; }
-    {{ s }}.vf-look--playful .vf-row__panel::before { width: 340px; height: 340px; right: -110px; top: -110px; }
-    {{ s }}.vf-look--playful .vf-row__panel::after { left: 32px; bottom: 32px; width: 44px; height: 44px; }
-    {{ s }}.vf-look--playful .vf-row__squig { width: 140px; height: 14px; margin-top: -8px; }
-    {{ s }}.vf-look--playful .vf-row__label { top: 28px; left: 28px; font-size: 13px; }
+    /* Page width: cards with an offset shadow */
+    {{ s }}.vf-look--playful.vf-rows--page .vf-rows__track { gap: 32px; padding-bottom: 8px; }
+    {{ s }}.vf-look--playful.vf-rows--page .vf-row { border-radius: 28px; box-shadow: 8px 8px 0 var(--r-accent); }
+    {{ s }}.vf-look--playful .vf-row__squig { width: 120px; height: 14px; margin-top: -8px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    {{ s }}.vf-look--playful .vf-row:hover .vf-row__media--contain .vf-row__img, {{ s }}.vf-look--playful .vf-btn:hover, {{ s }}.vf-look--playful .vf-btn:active { transform: none; }
+    {{ s }}.vf-look--playful .vf-btn:hover, {{ s }}.vf-look--playful .vf-btn:active { transform: none; }
   }
 {% endstyle %}
 
@@ -1169,7 +1129,7 @@
       "type": "select",
       "id": "look",
       "label": "Style",
-      "info": "Playful adds sticker borders, a colour blob behind the pack, a squiggle and a pop-out button. Calm is the plain version.",
+      "info": "Playful adds a few light sticker touches: outlines, a soft colour blob behind the pack, a squiggle and a pop-out button. Calm is the plain version.",
       "options": [
         {
           "value": "playful",

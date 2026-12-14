@@ -5,12 +5,14 @@
   Up to 4 behaviour-photo tiles (a dog mid-scratch, a cat ignoring dinner, a dog on a walk).
   Behaviour photos only, never staged suffering. Tapping a tile filters the product grid
   without a page reload when it points at this same collection (with filter settings),
-  otherwise it simply opens the linked collection. The active tile gets the teal Signal Line.
+  otherwise it simply opens the linked collection. The active tile gets a coral squiggle
+  (Playful: sticker cards with a coloured offset shadow) or the teal Signal Line (Calm).
   Desktop: one row. Mobile: swipe row, tiles at 70% width.
 {%- endcomment -%}
 
 {%- liquid
   assign ss = section.settings
+  assign look = ss.look | default: 'playful'
   assign show = true
   if ss.show_on == 'main' and collection.handle != 'all'
     assign show = false
@@ -19,7 +21,7 @@
 -%}
 
 {%- if show or request.design_mode -%}
-<vf-need-tiles id="vf-nt-{{ section.id }}" class="vf-nt vf-scheme--{{ ss.color_scheme }} vf-nt--pb-{{ ss.space_bottom }}{% unless show %} is-off{% endunless %}">
+<vf-need-tiles id="vf-nt-{{ section.id }}" class="vf-nt vf-look--{{ look }} vf-scheme--{{ ss.color_scheme }} vf-nt--pb-{{ ss.space_bottom }}{% unless show %} is-off{% endunless %}">
   <div class="vf-nt__inner">
     {%- unless show -%}
       <p class="vf-nt__note">Need tiles are set to show on the main shop page (/collections/all) only, so shoppers don't see them here. Change "Show on" to show them on every collection. (Only you see this note.)</p>
@@ -37,7 +39,14 @@
                 <span class="vf-nt__empty" aria-hidden="true"></span>
               {%- endif -%}
             </span>
-            <span class="vf-nt__label">{{ block.settings.label }}</span>
+            {%- if look == 'calm' -%}
+              <span class="vf-nt__label">{{ block.settings.label }}</span>
+            {%- else -%}
+              <span class="vf-nt__foot">
+                <span class="vf-nt__label">{{ block.settings.label }}<svg class="vf-nt__squig" viewBox="0 0 120 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 6c8-6 12-6 20 0s12 6 20 0 12-6 20 0 12 6 20 0 12-6 20 0 12 6 16 2"/></svg></span>
+                <span class="vf-nt__go" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M3 8h9M8.5 4l4 4-4 4"/></svg></span>
+              </span>
+            {%- endif -%}
           </a>
         </li>
       {%- endfor -%}
@@ -104,6 +113,57 @@
   }
   @media (prefers-reduced-motion: reduce) {
     {{ s }} .vf-nt__media img, {{ s }} .vf-nt__label::after { transition: none; }
+  }
+
+  /* ---------- Playful look: sticker cards, a squiggle for the active tile ---------- */
+  {{ s }}.vf-look--playful { --n-ink: var(--vf-carbon, #111111); --n-pop: var(--vf-coral, #FF8A74); }
+  {{ s }}.vf-look--playful .vf-nt__row { padding-top: 6px; padding-bottom: 14px; }
+  {{ s }}.vf-look--playful .vf-nt__item { --n-acc: var(--vf-teal, #09D1C7); --n-tint: #CFF6F3; --n-tilt: -0.8deg; }
+  {{ s }}.vf-look--playful .vf-nt__item:nth-child(4n+2) { --n-acc: var(--vf-coral, #FF8A74); --n-tint: #FFE3DC; --n-tilt: 0.7deg; }
+  {{ s }}.vf-look--playful .vf-nt__item:nth-child(4n+3) { --n-acc: var(--vf-sun, #FFD66B); --n-tint: #FFF0C7; --n-tilt: -0.5deg; }
+  {{ s }}.vf-look--playful .vf-nt__item:nth-child(4n+4) { --n-acc: var(--vf-plum, #2B1B3A); --n-tint: #E9E2F1; --n-tilt: 0.8deg; }
+  {{ s }}.vf-look--playful .vf-nt__tile {
+    position: relative; overflow: hidden; border-radius: 22px; background: #FFFFFF;
+    border: 2px solid var(--n-ink); box-shadow: 5px 5px 0 var(--n-acc); margin: 0 5px 5px 0;
+    transform: rotate(var(--n-tilt)); transition: transform 220ms cubic-bezier(.2,.7,.2,1), box-shadow 220ms cubic-bezier(.2,.7,.2,1);
+  }
+  {{ s }}.vf-look--playful .vf-nt__item { display: flex; }
+  {{ s }}.vf-look--playful .vf-nt__tile { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+  {{ s }}.vf-look--playful .vf-nt__foot { flex: 1 1 auto; }
+  {{ s }}.vf-look--playful .vf-nt__media { border-radius: 0; border-bottom: 2px solid var(--n-ink); background: var(--n-tint); }
+  {{ s }}.vf-look--playful .vf-nt__empty { background: var(--n-tint); }
+  {{ s }}.vf-look--playful .vf-nt__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px 14px 16px; }
+  {{ s }}.vf-look--playful .vf-nt__label { margin: 0; padding-bottom: 10px; min-width: 0; color: var(--n-ink); }
+  {{ s }}.vf-look--playful .vf-nt__label::after { content: none; }
+  {{ s }} .vf-nt__squig {
+    position: absolute; left: 0; bottom: 0; width: min(100%, 120px); height: 9px; overflow: visible;
+    fill: none; stroke: var(--n-pop); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+  }
+  {{ s }} .vf-nt__squig path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 380ms cubic-bezier(.2,.7,.2,1); }
+  {{ s }}.vf-look--playful .vf-nt__tile[aria-current="true"] .vf-nt__squig path { stroke-dashoffset: 0; }
+  {{ s }} .vf-nt__go {
+    flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+    border: 1.5px solid var(--n-ink); background: var(--n-tint); color: var(--n-ink);
+    transition: background-color 200ms ease, transform 200ms cubic-bezier(.2,.7,.2,1);
+  }
+  {{ s }} .vf-nt__go svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  {{ s }}.vf-look--playful .vf-nt__tile[aria-current="true"] { box-shadow: 5px 5px 0 var(--n-ink); }
+  {{ s }}.vf-look--playful .vf-nt__tile[aria-current="true"] .vf-nt__go { background: var(--n-ink); color: #FFFFFF; }
+  {{ s }}.vf-look--playful .vf-nt__tile:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--n-acc); }
+  {{ s }}.vf-look--playful .vf-nt__tile:focus-visible { outline: 2px solid var(--n-ink); outline-offset: 5px; }
+  @media (hover: hover) {
+    {{ s }}.vf-look--playful .vf-nt__tile:hover { transform: rotate(0deg) translate(-2px, -2px); box-shadow: 7px 7px 0 var(--n-acc); }
+    {{ s }}.vf-look--playful .vf-nt__tile[aria-current="true"]:hover { box-shadow: 7px 7px 0 var(--n-ink); }
+    {{ s }}.vf-look--playful .vf-nt__tile:hover .vf-nt__squig path { stroke-dashoffset: .6; }
+    {{ s }}.vf-look--playful .vf-nt__tile[aria-current="true"]:hover .vf-nt__squig path { stroke-dashoffset: 0; }
+    {{ s }}.vf-look--playful .vf-nt__tile:hover .vf-nt__go { transform: translateX(3px); }
+  }
+  @media (min-width: 990px) {
+    {{ s }}.vf-look--playful .vf-nt__row { padding: 6px 0 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    {{ s }}.vf-look--playful .vf-nt__tile, {{ s }}.vf-look--playful .vf-nt__tile:hover { transform: none; transition: none; }
+    {{ s }} .vf-nt__squig path, {{ s }} .vf-nt__go { transition: none; }
   }
 {% endstyle %}
 
@@ -177,6 +237,11 @@
       "type": "select", "id": "color_scheme", "label": "Colour scheme",
       "options": [ { "value": "chalk", "label": "Chalk" }, { "value": "white", "label": "White" } ],
       "default": "chalk"
+    },
+    {
+      "type": "select", "id": "look", "label": "Style",
+      "options": [ { "value": "playful", "label": "Playful (sticker cards, squiggle)" }, { "value": "calm", "label": "Calm (plain photos, teal line)" } ],
+      "default": "playful"
     },
     { "type": "text", "id": "heading", "label": "Heading", "default": "Shop by what you notice" },
     { "type": "checkbox", "id": "hide_heading", "label": "Hide heading (still read by Google and screen readers)", "default": true },

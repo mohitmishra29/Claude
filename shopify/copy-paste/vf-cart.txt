@@ -1,0 +1,1444 @@
+{%- comment -%}
+  Vettofit cart — sections/vf-cart.liquid
+  "Packed for Bruno." From the Vettofit Cart Page Guidelines (Quirky, Premium, On-Brand).
+
+  One self-contained section for the cart page: headline, line items, one "Pairs well" card,
+  the order summary (free-shipping Signal Line, totals, delivery, one Checkout button,
+  express checkout, reassurances, help, note for the packer), a sticky mobile checkout bar
+  and the empty-bowl state. Works on any theme (no Dawn cart files needed).
+
+  Premium rules locked in code: one H1, Checkout is the only primary button, the purchase switch
+  never pre-selects a subscription, no timers or stock-pressure messages, vendor never shown,
+  discounts only as plain lines, no jokes near money.
+
+  The pet's name comes from the product page Name Tag (browser key "vf_pet_tag": name, weight, species).
+  Liquid can't read it, so each line carries the facts and the script does the maths.
+
+  Metafields (vettofit.*, falling back to vf.*): card_title, species, need_primary, volume_ml,
+  ml_per_pump, feeding_guide (min_kg, max_kg, pumps_per_day), complementary_product.
+
+  Setup: Online Store → Customize → Cart page → Add section → "Vettofit cart",
+  then hide Dawn's "Cart items" and "Subtotal" sections.
+{%- endcomment -%}
+
+{%- liquid
+  assign ss = section.settings
+  assign look = ss.look | default: 'playful'
+  assign state = 'filled'
+  if cart.item_count == 0
+    assign state = 'empty'
+  endif
+
+  assign threshold = ss.free_ship_from | default: 0 | times: 100
+  assign show_ship = false
+  if ss.show_shipping and threshold > 0 and cart.currency.iso_code == shop.currency
+    assign show_ship = true
+  endif
+  assign ship_left = threshold | minus: cart.total_price
+  assign ship_done = false
+  if ship_left <= 0
+    assign ship_done = true
+    assign ship_pct = 100
+  else
+    assign ship_pct = cart.total_price | times: 100 | divided_by: threshold
+  endif
+  assign ship_left_money = ship_left | money_without_trailing_zeros
+  assign total_money = cart.total_price | money
+
+  assign form_id = 'vf-cart-form-' | append: section.id
+  assign checkout_text = ss.checkout_label | default: 'Checkout' | append: ' · ' | append: total_money
+
+  assign items_word = 'items'
+  if cart.item_count == 1
+    assign items_word = 'item'
+  endif
+-%}
+
+{%- capture ship_html -%}
+  {%- if show_ship -%}
+    <div class="vf-ship{% if ship_done %} is-done{% endif %}" data-ship data-pct="{{ ship_pct }}">
+      <p class="vf-ship__text">
+        {%- if ship_done -%}
+          <svg class="vf-ship__check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{ ss.ship_done }}
+        {%- else -%}
+          {{ ss.ship_todo | replace: '[amount]', ship_left_money }}
+        {%- endif -%}
+      </p>
+      <span class="vf-ship__track" aria-hidden="true"><span class="vf-ship__fill" data-ship-fill style="width: {{ ship_pct }}%"></span></span>
+    </div>
+  {%- endif -%}
+{%- endcapture -%}
+
+<vf-cart
+  id="vf-cart-{{ section.id }}"
+  class="vf-cart vf-look--{{ look }} vf-scheme--{{ ss.color_scheme }} vf-cart--pt-{{ ss.space_top }} vf-cart--pb-{{ ss.space_bottom }}"
+  data-section-id="{{ section.id }}"
+>
+  <script type="application/json" data-cfg>
+    {
+      "money": {{ shop.money_format | json }},
+      "root": {{ routes.root_url | json }},
+      "cartUrl": {{ routes.cart_url | json }},
+      "currency": {{ cart.currency.iso_code | json }},
+      "showName": {{ ss.show_name | json }},
+      "showPet": {{ ss.show_pet_line | json }},
+      "wDog": {{ ss.weight_dog | json }},
+      "wCat": {{ ss.weight_cat | json }},
+      "t": {
+        "title": {{ ss.title_name | json }},
+        "emptyName": {{ ss.empty_name | json }},
+        "subChosen": {{ ss.sub_chosen | json }},
+        "pairs": {{ ss.pairs_line | json }},
+        "reorder": {{ ss.reorder_text | json }},
+        "days": "enough for about [days] days",
+        "petName": "For [name] · lasts about [days] days · about [price] a day",
+        "petOwn": "Lasts about [days] days · about [price] a day",
+        "petDefault": "Lasts about [days] days for a [weight] kg [pet] · about [price] a day",
+        "removed": "[product] removed.",
+        "undo": "Undo",
+        "limit": "Only [count] available right now. We've updated your cart.",
+        "error": "Something went wrong. Your cart is safe. Try again.",
+        "updated": "Cart updated.",
+        "added": "Added to your cart.",
+        "pairsLabel": "Pairs well",
+        "add": "Add"
+      }
+    }
+  </script>
+
+  <div class="vf-cart__wrap">
+    <div class="vf-cart__body" data-cart-body data-state="{{ state }}">
+      {%- if state == 'filled' -%}
+
+        {%- comment -%} Mobile: the shipping line comes first, before any scrolling {%- endcomment -%}
+        <div class="vf-cart__ship-top" data-r="ship-top">{{ ship_html }}</div>
+
+        <header class="vf-cart__head" data-r="head">
+          <div class="vf-cart__head-words">
+            <h1 class="vf-cart__title" data-title>{{ ss.title_fallback | default: 'Your cart' }}</h1>
+            <svg class="vf-cart__squig" viewBox="0 0 120 12" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 6c8-6 12-6 20 0s12 6 20 0 12-6 20 0 12 6 20 0 12-6 20 0 12 6 16 2"/></svg>
+            <p class="vf-cart__sub"><span>{{ cart.item_count }} {{ items_word }}</span><span data-days hidden></span></p>
+          </div>
+          <a class="vf-cart__keep" href="{{ routes.all_products_collection_url }}">Continue shopping</a>
+        </header>
+
+        {%- if request.design_mode and ss.show_shipping and threshold == 0 -%}
+          <p class="vf-cart__note-ed">Free-shipping line is hidden: add your "Free shipping from" amount in this section's settings (it must match your shipping settings). (Only you see this note.)</p>
+        {%- endif -%}
+
+        <div class="vf-cart__grid">
+          <div class="vf-cart__main">
+            <h2 class="vf-vh">Items in your cart</h2>
+            <ul class="vf-cart__lines" role="list" data-r="lines">
+              {%- for item in cart.items -%}
+                {%- liquid
+                  assign p = item.product
+                  assign v = item.variant
+
+                  assign line_name = p.metafields.vettofit.card_title.value | default: p.metafields.vf.card_title.value
+                  if line_name == blank
+                    assign line_name = p.title | split: '|' | first | strip
+                    assign vend = p.vendor | downcase | append: ' '
+                    assign head = line_name | downcase | slice: 0, vend.size
+                    if head == vend and line_name.size > vend.size
+                      assign line_name = line_name | slice: vend.size, 300 | strip
+                    endif
+                  endif
+
+                  assign sp_raw = p.metafields.vettofit.species.value | default: p.metafields.vf.species.value | append: '' | downcase
+                  if sp_raw == blank
+                    assign t_low = p.title | downcase
+                    if t_low contains 'for cat'
+                      assign sp_raw = 'cat'
+                    elsif t_low contains 'for dog'
+                      assign sp_raw = 'dog'
+                    endif
+                  endif
+                  assign sp = 'any'
+                  assign sp_chip = ''
+                  if sp_raw contains 'dog' and sp_raw contains 'cat'
+                    assign sp_chip = 'For dogs and cats'
+                  elsif sp_raw contains 'cat'
+                    assign sp = 'cat'
+                    assign sp_chip = 'For cats'
+                  elsif sp_raw contains 'dog'
+                    assign sp = 'dog'
+                    assign sp_chip = 'For dogs'
+                  endif
+
+                  assign need_mf = p.metafields.vettofit.need_primary | default: p.metafields.vf.need_primary
+                  assign need = ''
+                  if need_mf != blank
+                    if need_mf.type contains 'metaobject'
+                      assign need = need_mf.value.title.value | default: need_mf.value.name.value
+                    elsif need_mf.type contains 'list.'
+                      assign need = need_mf.value | first
+                    else
+                      assign need = need_mf.value
+                    endif
+                  endif
+
+                  assign vol = v.metafields.vettofit.volume_ml.value | default: v.metafields.vf.volume_ml.value | default: p.metafields.vettofit.volume_ml.value | default: p.metafields.vf.volume_ml.value | default: 0 | times: 1.0
+                  assign size = ''
+                  if vol > 0
+                    assign size = vol | round | append: ' ml'
+                  elsif p.has_only_default_variant == false
+                    assign size = v.title
+                  endif
+                  assign ml_pp = p.metafields.vettofit.ml_per_pump.value | default: p.metafields.vf.ml_per_pump.value | default: 0
+                  assign guide_rows = p.metafields.vettofit.feeding_guide.value | default: p.metafields.vf.feeding_guide.value
+
+                  assign img_alt = item.image.alt | default: line_name
+                  assign cur_plan = item.selling_plan_allocation.selling_plan
+                  assign plan_label = ''
+                  if cur_plan
+                    assign plan_label = cur_plan.name | split: ',' | first | replace: 'Delivery every', 'Every' | replace: 'Deliver every', 'Every' | strip
+                  endif
+                  assign step = v.quantity_rule.increment | default: 1
+                -%}
+                {%- capture guide_json -%}[{%- for r in guide_rows -%}{"min":{{ r.min_kg.value | default: 0 | json }},"max":{{ r.max_kg.value | default: 0 | json }},"pumps":{{ r.pumps_per_day.value | default: r.pumps.value | default: 0 | json }}}{%- unless forloop.last -%},{%- endunless -%}{%- endfor -%}]{%- endcapture -%}
+                <li
+                  class="vf-cl"
+                  data-line-item
+                  data-line="{{ item.index | plus: 1 }}"
+                  data-key="{{ item.key }}"
+                  data-variant="{{ v.id }}"
+                  data-product="{{ item.product_id }}"
+                  data-qty="{{ item.quantity }}"
+                  data-step="{{ step }}"
+                  data-plan="{{ cur_plan.id }}"
+                  data-plan-label="{{ plan_label | escape }}"
+                  data-name="{{ line_name | escape }}"
+                  data-unit="{{ item.final_price }}"
+                  data-sp="{{ sp }}"
+                  data-props="{{ item.properties | json | escape }}"
+                >
+                  <a class="vf-cl__media" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
+                    {%- if item.image -%}
+                      {{ item.image | image_url: width: 300, height: 300, crop: 'center' | image_tag: widths: '180, 240, 300', sizes: '(min-width: 750px) 120px, 88px', loading: 'lazy', alt: img_alt, class: 'vf-cl__img' }}
+                    {%- endif -%}
+                  </a>
+
+                  <div class="vf-cl__info">
+                    {%- if need != blank or sp_chip != '' -%}
+                      <p class="vf-cl__tags">
+                        {%- if need != blank -%}<span class="vf-cl__need"><span class="vf-cl__dot" aria-hidden="true"></span>{{ need }}</span>{%- endif -%}
+                        {%- if sp_chip != '' -%}<span class="vf-chip">{{ sp_chip }}</span>{%- endif -%}
+                      </p>
+                    {%- endif -%}
+
+                    <div class="vf-cl__top">
+                      <p class="vf-cl__name"><a href="{{ item.url }}">{{ line_name | escape }}</a>{%- if size != '' -%}<span class="vf-cl__size"><span class="vf-cl__size-dot"> · </span>{{ size }}</span>{%- endif -%}</p>
+                      <div class="vf-cl__price">
+                        {%- if item.original_line_price != item.final_line_price -%}
+                          <s class="vf-cl__was"><span class="vf-vh">Regular price </span>{{ item.original_line_price | money }}</s>
+                          <span class="vf-cl__now"><span class="vf-vh">Sale price </span>{{ item.final_line_price | money }}</span>
+                        {%- else -%}
+                          <span class="vf-cl__now">{{ item.final_line_price | money }}</span>
+                        {%- endif -%}
+                        {%- for alloc in item.line_level_discount_allocations -%}
+                          <span class="vf-cl__disc">{{ alloc.discount_application.title | escape }} (−{{ alloc.amount | money }})</span>
+                        {%- endfor -%}
+                        {%- if item.variant.available and item.unit_price_measurement -%}
+                          <span class="vf-cl__unit">
+                            {{ item.unit_price | money }}/
+                            {%- if item.unit_price_measurement.reference_value != 1 -%}{{ item.unit_price_measurement.reference_value }}{%- endif -%}
+                            {{ item.unit_price_measurement.reference_unit }}
+                          </span>
+                        {%- endif -%}
+                      </div>
+                    </div>
+
+                    <p
+                      class="vf-cl__pet"
+                      data-pet
+                      data-vol="{{ vol }}"
+                      data-mlpp="{{ ml_pp }}"
+                      data-price="{{ item.final_line_price }}"
+                      data-guide="{{ guide_json | escape }}"
+                      hidden
+                    ></p>
+
+                    {%- if p.has_only_default_variant == false and size != v.title -%}
+                      <p class="vf-cl__opt">
+                        {%- for option in item.options_with_values -%}{{ option.name }}: {{ option.value }}{% unless forloop.last %} · {% endunless %}{%- endfor -%}
+                      </p>
+                    {%- endif -%}
+                    {%- for property in item.properties -%}
+                      {%- assign first_char = property.first | slice: 0 -%}
+                      {%- if property.last != blank and first_char != '_' -%}
+                        <p class="vf-cl__opt">{{ property.first }}: {% if property.last contains '/uploads/' %}<a href="{{ property.last }}" target="_blank" rel="noopener">{{ property.last | split: '/' | last }}</a>{% else %}{{ property.last }}{% endif %}</p>
+                      {%- endif -%}
+                    {%- endfor -%}
+
+                    {%- if ss.show_switch and p.selling_plan_groups.size > 0 -%}
+                      <fieldset class="vf-cl__plan">
+                        <legend class="vf-vh">How often for {{ line_name | escape }}</legend>
+                        <div class="vf-seg">
+                          {%- unless p.requires_selling_plan -%}
+                            <label class="vf-seg__opt">
+                              <input type="radio" name="vf-plan-{{ section.id }}-{{ item.index }}" value="" data-plan-input{% unless cur_plan %} checked{% endunless %}>
+                              <span>One-time</span>
+                            </label>
+                          {%- endunless -%}
+                          {%- liquid
+                            comment
+                              One plan only: the chosen one, else the first. Keeps the switch to two calm options.
+                            endcomment
+                            assign plan = cur_plan
+                            if plan == blank
+                              assign plan = p.selling_plan_groups.first.selling_plans.first
+                            endif
+                            assign pl = plan.name | split: ',' | first | replace: 'Delivery every', 'Every' | replace: 'Deliver every', 'Every' | strip
+                            assign adj = plan.price_adjustments.first
+                            assign save = ''
+                            if adj.value_type == 'percentage' and adj.value > 0
+                              assign save = ' · save ' | append: adj.value | append: '%'
+                            endif
+                          -%}
+                          <label class="vf-seg__opt">
+                            <input type="radio" name="vf-plan-{{ section.id }}-{{ item.index }}" value="{{ plan.id }}" data-plan-input{% if cur_plan %} checked{% endif %}>
+                            <span>{{ pl }}{{ save }}</span>
+                          </label>
+                        </div>
+                      </fieldset>
+                      {%- if cur_plan -%}
+                        {%- liquid
+                          assign your_pet = 'your pet'
+                          if sp == 'dog'
+                            assign your_pet = 'your dog'
+                          elsif sp == 'cat'
+                            assign your_pet = 'your cat'
+                          endif
+                        -%}
+                        <p class="vf-cl__subnote" data-sub-msg>{{ ss.sub_chosen | replace: '[plan]', plan_label | replace: '[name]', your_pet }}</p>
+                      {%- endif -%}
+                    {%- elsif cur_plan -%}
+                      <p class="vf-cl__opt">{{ cur_plan.name }}</p>
+                    {%- endif -%}
+
+                    <div class="vf-cl__ctrl">
+                      <div class="vf-qty">
+                        <button type="button" class="vf-qty__btn" data-step-btn="-1" aria-label="One less {{ line_name | escape }}">
+                          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h12"/></svg>
+                        </button>
+                        <input
+                          class="vf-qty__in"
+                          type="number"
+                          inputmode="numeric"
+                          name="updates[]"
+                          form="{{ form_id }}"
+                          value="{{ item.quantity }}"
+                          min="0"
+                          step="{{ step }}"
+                          {% if v.quantity_rule.max != null %}max="{{ v.quantity_rule.max }}"{% endif %}
+                          aria-label="Quantity of {{ line_name | escape }}"
+                          data-qty-input
+                        >
+                        <button type="button" class="vf-qty__btn" data-step-btn="1" aria-label="One more {{ line_name | escape }}">
+                          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h12M12 6v12"/></svg>
+                        </button>
+                      </div>
+                      <a class="vf-cl__remove" href="{{ item.url_to_remove }}" data-remove aria-label="Remove {{ line_name | escape }}">Remove</a>
+                    </div>
+                    <p class="vf-cl__status" role="status" aria-live="polite" data-status></p>
+                  </div>
+                </li>
+              {%- endfor -%}
+            </ul>
+            <noscript><button type="submit" name="update" form="{{ form_id }}" class="vf-btn vf-btn--ghost vf-btn--auto">Update cart</button></noscript>
+
+            {%- comment -%} ---------- Pairs well (max 1) ---------- {%- endcomment -%}
+            <div class="vf-cart__pairs" data-r="pairs">
+              {%- liquid
+                assign pair = nil
+                assign pair_for = ''
+                if ss.pairs_mode == 'pick' and ss.pairs_product != blank
+                  assign pair = ss.pairs_product
+                  assign pair_for = cart.items.first.product.metafields.vettofit.card_title.value | default: cart.items.first.product.metafields.vf.card_title.value | default: 'order'
+                elsif ss.pairs_mode == 'auto'
+                  for item in cart.items
+                    if pair == nil
+                      assign c = item.product.metafields.vettofit.complementary_product.value | default: item.product.metafields.vf.complementary_product.value
+                      if c != blank
+                        assign pair = c
+                        assign pair_for = item.product.metafields.vettofit.card_title.value | default: item.product.metafields.vf.card_title.value | default: 'order'
+                      endif
+                    endif
+                  endfor
+                endif
+                if pair != nil
+                  for item in cart.items
+                    if item.product_id == pair.id
+                      assign pair = nil
+                    endif
+                  endfor
+                endif
+                if pair != nil and pair.available == false
+                  assign pair = nil
+                endif
+                assign pair_for_low = pair_for | downcase
+              -%}
+              {%- if pair != nil -%}
+                {%- liquid
+                  assign pv = pair.selected_or_first_available_variant
+                  assign pair_name = pair.metafields.vettofit.card_title.value | default: pair.metafields.vf.card_title.value | default: pair.title
+                  assign pair_name = pair_name | split: '|' | first | strip
+                -%}
+                <div class="vf-pair" data-pair data-for="{{ pair_for_low | escape }}">
+                  <p class="vf-pair__label">Pairs well</p>
+                  <div class="vf-pair__row">
+                    <a class="vf-pair__media" href="{{ pair.url }}" tabindex="-1" aria-hidden="true">
+                      {%- if pair.featured_image -%}{{ pair.featured_image | image_url: width: 200, height: 200, crop: 'center' | image_tag: loading: 'lazy', alt: '', class: 'vf-pair__img' }}{%- endif -%}
+                    </a>
+                    <div class="vf-pair__words">
+                      <p class="vf-pair__line" data-pair-line>{{ ss.pairs_line | replace: "[pet's]", 'your' | replace: '[product]', pair_for_low }}</p>
+                      <p class="vf-pair__name"><a href="{{ pair.url }}">{{ pair_name | escape }}</a> · {{ pv.price | money }}</p>
+                    </div>
+                    <form action="{{ routes.cart_add_url }}" method="post" class="vf-pair__form" data-add-form data-kind="pairs">
+                      <input type="hidden" name="id" value="{{ pv.id }}">
+                      <input type="hidden" name="quantity" value="1">
+                      <button type="submit" class="vf-btn vf-btn--ghost vf-btn--auto vf-btn--sm" aria-label="Add {{ pair_name | escape }}">Add</button>
+                    </form>
+                  </div>
+                  <p class="vf-cl__status" role="status" aria-live="polite" data-status></p>
+                </div>
+              {%- elsif ss.pairs_mode == 'auto' -%}
+                {%- assign first_name = cart.items.first.product.metafields.vettofit.card_title.value | default: cart.items.first.product.metafields.vf.card_title.value | default: 'order' | downcase -%}
+                <div class="vf-pair-slot" data-pairs-auto data-pid="{{ cart.items.first.product_id }}" data-for="{{ first_name | escape }}" hidden></div>
+              {%- endif -%}
+            </div>
+          </div>
+
+          {%- comment -%} ---------- Order summary ---------- {%- endcomment -%}
+          <aside class="vf-cart__side" aria-labelledby="vf-cart-sum-{{ section.id }}">
+            <div class="vf-sum">
+              <h2 class="vf-vh" id="vf-cart-sum-{{ section.id }}">Order summary</h2>
+              <div data-r="summary">
+                <div class="vf-sum__ship">{{ ship_html }}</div>
+
+                <dl class="vf-sum__rows">
+                  <div class="vf-sum__row"><dt>Subtotal</dt><dd>{{ cart.items_subtotal_price | money }}</dd></div>
+                  {%- for app in cart.cart_level_discount_applications -%}
+                    <div class="vf-sum__row vf-sum__row--disc"><dt>{{ app.title | escape }}</dt><dd>−{{ app.total_allocated_amount | money }}</dd></div>
+                  {%- endfor -%}
+                  {%- if ss.show_shipping -%}
+                    <div class="vf-sum__row"><dt>Shipping</dt><dd>{% if show_ship and ship_done %}Free{% else %}Calculated at checkout{% endif %}</dd></div>
+                  {%- endif -%}
+                  <div class="vf-sum__row vf-sum__row--total"><dt>Estimated total</dt><dd>{{ total_money }}</dd></div>
+                </dl>
+                {%- if ss.tax_line != blank -%}<p class="vf-sum__fine">{{ ss.tax_line }}</p>{%- endif -%}
+                {%- if ss.code_text != blank -%}<p class="vf-sum__fine">{{ ss.code_text }}</p>{%- endif -%}
+                {%- if ss.delivery_text != blank -%}
+                  <p class="vf-sum__deliv">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>
+                    {{ ss.delivery_text }}
+                  </p>
+                {%- endif -%}
+
+                <button type="submit" name="checkout" form="{{ form_id }}" class="vf-btn vf-btn--checkout" data-checkout data-checkout-main>{{ checkout_text }}</button>
+              </div>
+
+              {%- if ss.show_express and additional_checkout_buttons -%}
+                <div class="vf-sum__express">{{ content_for_additional_checkout_buttons }}</div>
+              {%- endif -%}
+
+              {%- assign reassure = section.blocks | where: 'type', 'reassure' -%}
+              {%- if reassure.size > 0 -%}
+                <ul class="vf-sum__trust" role="list">
+                  {%- for block in reassure limit: 3 -%}
+                    <li {{ block.shopify_attributes }}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        {%- case block.settings.icon -%}
+                          {%- when 'lock' -%}<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>
+                          {%- when 'cash' -%}<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/>
+                          {%- when 'phone' -%}<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 17.5h2"/>
+                          {%- when 'return' -%}<path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 0 1 0 10h-3"/>
+                          {%- when 'truck' -%}<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>
+                          {%- else -%}<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>
+                        {%- endcase -%}
+                      </svg>
+                      <span>{{ block.settings.text }}</span>
+                    </li>
+                  {%- endfor -%}
+                </ul>
+              {%- endif -%}
+
+              {%- if ss.help_link != blank and ss.help_text != blank -%}
+                <p class="vf-sum__help"><a href="{{ ss.help_link }}" target="_blank" rel="noopener">{{ ss.help_text }}</a></p>
+              {%- endif -%}
+
+              {%- if ss.show_note -%}
+                <details class="vf-note"{% if cart.note != blank %} open{% endif %}>
+                  <summary class="vf-note__sum">
+                    <span>{{ ss.note_label }}</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h12M12 6v12"/></svg>
+                  </summary>
+                  <label class="vf-vh" for="vf-cart-note-{{ section.id }}">{{ ss.note_label }}</label>
+                  <textarea
+                    id="vf-cart-note-{{ section.id }}"
+                    class="vf-note__box"
+                    name="note"
+                    form="{{ form_id }}"
+                    maxlength="250"
+                    rows="3"
+                    placeholder="{{ ss.note_prompt | escape }}"
+                    data-note
+                  >{{ cart.note }}</textarea>
+                  <p class="vf-note__count" aria-hidden="true"><span data-note-n>{{ cart.note.size | default: 0 }}</span>/250</p>
+                </details>
+              {%- endif -%}
+            </div>
+          </aside>
+        </div>
+
+        {%- comment -%} Mobile: sticky total + Checkout while the summary's own button is off screen {%- endcomment -%}
+        <div class="vf-cart__bar" data-r="bar" aria-hidden="true">
+          <p class="vf-cart__bar-total"><span>Estimated total</span><strong>{{ total_money }}</strong></p>
+          <button type="submit" name="checkout" form="{{ form_id }}" class="vf-btn vf-btn--auto" data-checkout tabindex="-1">{{ ss.checkout_label | default: 'Checkout' }}</button>
+        </div>
+
+        <form id="{{ form_id }}" action="{{ routes.cart_url }}" method="post" class="vf-vh" aria-hidden="true"></form>
+
+      {%- else -%}
+
+        {%- comment -%} ---------- The empty bowl ---------- {%- endcomment -%}
+        {%- liquid
+          assign ec = ss.empty_collection
+          if ec == blank
+            assign ec = collections.all
+          endif
+        -%}
+        <h1 class="vf-vh">{{ ss.title_fallback | default: 'Your cart' }}</h1>
+        <div class="vf-empty">
+          <div class="vf-empty__photo">
+            {%- if ss.empty_dog != blank -%}
+              <div class="vf-empty__img" data-photo="dog">{{ ss.empty_dog | image_url: width: 900 | image_tag: widths: '450, 675, 900', sizes: '(min-width: 990px) 420px, 88vw', loading: 'eager', alt: ss.empty_dog.alt | default: '' }}</div>
+            {%- endif -%}
+            {%- if ss.empty_cat != blank -%}
+              <div class="vf-empty__img" data-photo="cat"{% if ss.empty_dog != blank %} hidden{% endif %}>{{ ss.empty_cat | image_url: width: 900 | image_tag: widths: '450, 675, 900', sizes: '(min-width: 990px) 420px, 88vw', loading: 'lazy', alt: ss.empty_cat.alt | default: '' }}</div>
+            {%- endif -%}
+            {%- if ss.empty_dog == blank and ss.empty_cat == blank -%}
+              <div class="vf-empty__img vf-empty__img--art" aria-hidden="true">
+                <svg viewBox="0 0 200 150" focusable="false"><ellipse class="vf-empty__shadow" cx="100" cy="122" rx="74" ry="10"/><path class="vf-empty__bowl" d="M28 80h144l-14 34a14 14 0 0 1-13 9H55a14 14 0 0 1-13-9z"/><ellipse class="vf-empty__rim" cx="100" cy="80" rx="72" ry="13"/><path class="vf-empty__crumb" d="M84 79h4M104 77h3M118 80h3"/></svg>
+              </div>
+            {%- endif -%}
+          </div>
+
+          <div class="vf-empty__words">
+            <p class="vf-empty__title" data-empty-title>{{ ss.empty_line }}</p>
+            <svg class="vf-cart__squig" viewBox="0 0 120 12" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 6c8-6 12-6 20 0s12 6 20 0 12-6 20 0 12 6 20 0 12-6 20 0 12 6 16 2"/></svg>
+            <div data-undo-slot></div>
+
+            {%- if ss.show_reorder and customer and customer.orders_count > 0 -%}
+              {%- liquid
+                assign rv = nil
+                for li in customer.orders.first.line_items
+                  if rv == nil and li.variant and li.variant.available
+                    assign rv = li.variant
+                  endif
+                endfor
+              -%}
+              {%- if rv != nil -%}
+                <form action="{{ routes.cart_add_url }}" method="post" class="vf-empty__reorder" data-add-form data-kind="reorder">
+                  <input type="hidden" name="id" value="{{ rv.id }}">
+                  <input type="hidden" name="quantity" value="1">
+                  <p data-reorder-line>{{ ss.reorder_text | replace: "[pet's]", 'your' }}</p>
+                  <button type="submit" class="vf-btn vf-btn--auto vf-btn--sm">Reorder</button>
+                  <p class="vf-cl__status" role="status" aria-live="polite" data-status></p>
+                </form>
+              {%- endif -%}
+            {%- endif -%}
+
+            <ul class="vf-empty__list" role="list" data-empty-list>
+              {%- for product in ec.products limit: 8 -%}
+                {%- liquid
+                  assign ev = product.selected_or_first_available_variant
+                  assign e_name = product.metafields.vettofit.card_title.value | default: product.metafields.vf.card_title.value
+                  if e_name == blank
+                    assign e_name = product.title | split: '|' | first | strip
+                  endif
+                  assign e_sp_raw = product.metafields.vettofit.species.value | default: product.metafields.vf.species.value | append: '' | downcase
+                  if e_sp_raw == blank
+                    assign e_low = product.title | downcase
+                    if e_low contains 'for cat'
+                      assign e_sp_raw = 'cat'
+                    elsif e_low contains 'for dog'
+                      assign e_sp_raw = 'dog'
+                    endif
+                  endif
+                  assign e_sp = 'any'
+                  assign e_chip = ''
+                  if e_sp_raw contains 'dog' and e_sp_raw contains 'cat'
+                    assign e_chip = 'For dogs and cats'
+                  elsif e_sp_raw contains 'cat'
+                    assign e_sp = 'cat'
+                    assign e_chip = 'For cats'
+                  elsif e_sp_raw contains 'dog'
+                    assign e_sp = 'dog'
+                    assign e_chip = 'For dogs'
+                  endif
+                -%}
+                {%- if product.available -%}
+                  <li class="vf-mini" data-sp="{{ e_sp }}"{% if forloop.index > 2 %} hidden{% endif %}>
+                    <a class="vf-mini__media" href="{{ product.url }}" tabindex="-1" aria-hidden="true">
+                      {%- if product.featured_image -%}{{ product.featured_image | image_url: width: 400, height: 400, crop: 'center' | image_tag: widths: '200, 300, 400', sizes: '160px', loading: 'lazy', alt: '', class: 'vf-mini__img' }}{%- endif -%}
+                      {%- if e_chip != '' -%}<span class="vf-chip vf-mini__chip">{{ e_chip }}</span>{%- endif -%}
+                    </a>
+                    <p class="vf-mini__name"><a href="{{ product.url }}">{{ e_name | escape }}</a></p>
+                    <p class="vf-mini__price">{{ ev.price | money }}</p>
+                    <form action="{{ routes.cart_add_url }}" method="post" data-add-form data-kind="empty">
+                      <input type="hidden" name="id" value="{{ ev.id }}">
+                      <input type="hidden" name="quantity" value="1">
+                      <button type="submit" class="vf-btn vf-btn--ghost vf-btn--sm" aria-label="Add {{ e_name | escape }} to cart">Add to cart</button>
+                    </form>
+                    <p class="vf-cl__status" role="status" aria-live="polite" data-status></p>
+                  </li>
+                {%- endif -%}
+              {%- endfor -%}
+            </ul>
+
+            <p class="vf-empty__links">
+              {%- if ss.fit_link != blank -%}<span>Not sure what fits? <a href="{{ ss.fit_link }}">Find their fit</a></span>{%- endif -%}
+              <a href="{{ routes.all_products_collection_url }}">Browse the shop</a>
+            </p>
+            {%- if shop.customer_accounts_enabled and customer == nil -%}
+              <p class="vf-empty__login">Have an account? <a href="{{ routes.account_login_url }}">Log in</a> to check out faster.</p>
+            {%- endif -%}
+          </div>
+        </div>
+      {%- endif -%}
+    </div>
+  </div>
+  <p class="vf-vh" role="status" aria-live="polite" data-live></p>
+</vf-cart>
+
+{%- capture s -%}#vf-cart-{{ section.id }}{%- endcapture -%}
+{% style %}
+  {{ s }}.vf-scheme--chalk { --c-bg: var(--vf-chalk, #F7F5EF); --c-card: #FFFFFF; --c-soft: var(--vf-chalk, #F7F5EF); }
+  {{ s }}.vf-scheme--white { --c-bg: #FFFFFF; --c-card: #FFFFFF; --c-soft: var(--vf-chalk, #F7F5EF); }
+  {{ s }} {
+    --c-ink: var(--vf-carbon, #111111);
+    --c-muted: rgba(17,17,17,.64);
+    --c-line: rgba(17,17,17,.12);
+    --c-teal: var(--vf-teal, #09D1C7);
+    --c-coral: var(--vf-coral, #FF8A74);
+    --c-sun: #FFF0C7;
+    --c-gutter: 20px;
+    --c-border: 1px solid var(--c-line);
+    --c-font: var(--vf-font-body, "Inter", var(--font-body-family, system-ui, -apple-system, "Segoe UI", sans-serif));
+    --c-display: var(--vf-font-display, "Inter Display", "Inter", var(--font-heading-family, system-ui, sans-serif));
+    display: block; background: var(--c-bg); color: var(--c-ink); font-family: var(--c-font); letter-spacing: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+  {{ s }}.vf-look--playful { --c-border: 1.5px solid var(--c-ink); }
+  {{ s }} *, {{ s }} *::before, {{ s }} *::after { box-sizing: border-box; }
+  {{ s }} p, {{ s }} ul, {{ s }} li, {{ s }} dl, {{ s }} dd, {{ s }} fieldset, {{ s }} h1, {{ s }} h2 { margin: 0; padding: 0; letter-spacing: 0; text-transform: none; }
+  {{ s }} ul, {{ s }} li { list-style: none; }
+  {{ s }} li::marker { content: none; }
+  {{ s }} fieldset { border: 0; min-width: 0; }
+  {{ s }} a { color: inherit; }
+  {{ s }} [hidden] { display: none !important; }
+  {{ s }} .vf-vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  {{ s }}.vf-cart--pt-none { padding-top: 0; } {{ s }}.vf-cart--pt-small { padding-top: 24px; } {{ s }}.vf-cart--pt-medium { padding-top: 32px; } {{ s }}.vf-cart--pt-large { padding-top: 56px; }
+  {{ s }}.vf-cart--pb-none { padding-bottom: 0; } {{ s }}.vf-cart--pb-small { padding-bottom: 32px; } {{ s }}.vf-cart--pb-medium { padding-bottom: 56px; } {{ s }}.vf-cart--pb-large { padding-bottom: 88px; }
+  {{ s }} .vf-cart__wrap { max-width: 1200px; margin: 0 auto; padding: 0 var(--c-gutter); }
+  {{ s }} a:focus-visible, {{ s }} button:focus-visible, {{ s }} summary:focus-visible, {{ s }} input:focus-visible, {{ s }} textarea:focus-visible { outline: 2px solid var(--c-teal); outline-offset: 3px; }
+  {{ s }} .vf-cart__note-ed { margin: 0 0 16px; padding: 8px 12px; border-radius: 10px; background: #FFF4B8; font-size: 13px; }
+
+  /* ---------- Buttons ---------- */
+  {{ s }} .vf-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 20px;
+    border: 0; border-radius: 14px; background: var(--c-ink); color: #FFFFFF; cursor: pointer; text-decoration: none;
+    font: inherit; font-size: 16px; font-weight: 700; letter-spacing: 0; white-space: nowrap; font-variant-numeric: tabular-nums;
+    transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  }
+  {{ s }} .vf-btn--auto { width: auto; }
+  {{ s }} .vf-btn--sm { min-height: 44px; padding: 0 16px; font-size: 15px; }
+  {{ s }} .vf-btn--ghost { background: transparent; color: var(--c-ink); box-shadow: inset 0 0 0 1.5px var(--c-ink); }
+  {{ s }} .vf-btn--checkout { min-height: 56px; font-size: 17px; margin-top: 18px; }
+  {{ s }} .vf-btn[aria-busy="true"] { opacity: .65; cursor: progress; }
+  @media (hover: hover) {
+    {{ s }} .vf-btn--ghost:hover { background: var(--c-ink); color: #FFFFFF; }
+    {{ s }} .vf-btn:not(.vf-btn--ghost):hover { background: #2A2A2A; }
+  }
+
+  /* ---------- Chips + Signal Line ---------- */
+  {{ s }} .vf-chip { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 999px; background: var(--c-soft); color: var(--c-ink); font-size: 12px; font-weight: 600; white-space: nowrap; }
+  {{ s }} .vf-ship__text { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; }
+  {{ s }} .vf-ship__check { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--c-teal); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+  {{ s }} .vf-ship.is-new .vf-ship__check { animation: vf-cart-draw-{{ section.id | replace: '-', '' }} 450ms cubic-bezier(.2,.7,.2,1) 250ms both; }
+  {{ s }} .vf-ship__track { display: block; height: 4px; margin-top: 10px; border-radius: 4px; background: var(--c-line); overflow: hidden; }
+  {{ s }} .vf-ship__fill { display: block; height: 100%; max-width: 100%; border-radius: 4px; background: var(--c-teal); transition: width 450ms cubic-bezier(.2,.7,.2,1); }
+  @keyframes vf-cart-draw-{{ section.id | replace: '-', '' }} { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  {{ s }} .vf-cart__ship-top { margin-bottom: 20px; }
+  {{ s }} .vf-cart__ship-top:empty { display: none; }
+  {{ s }} .vf-cart__ship-top .vf-ship { padding: 14px 16px; border-radius: 16px; background: var(--c-card); border: var(--c-border); }
+
+  /* ---------- Headline ---------- */
+  {{ s }} .vf-cart__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+  {{ s }} .vf-cart__head-words { min-width: 0; }
+  {{ s }} .vf-cart__title { font-family: var(--c-display); font-weight: 800; font-size: clamp(34px, 9vw, 44px); line-height: 1.04; letter-spacing: -0.035em; color: var(--c-ink); overflow-wrap: break-word; }
+  {{ s }} .vf-cart__squig { display: none; }
+  {{ s }} .vf-cart__sub { margin-top: 10px; font-size: 15px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+  {{ s }} .vf-cart__keep { flex: none; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; padding: 10px 0; }
+
+  /* ---------- Line items ---------- */
+  {{ s }} .vf-cart__lines { display: grid; gap: 16px; }
+  {{ s }} .vf-cl { position: relative; display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 14px; padding: 14px; border-radius: 24px; background: var(--c-card); border: var(--c-border); transition: opacity 200ms ease; }
+  {{ s }} .vf-cart__body[aria-busy="true"] .vf-cl { opacity: .6; }
+  {{ s }} .vf-cl__media { display: block; width: 88px; height: 88px; border-radius: 14px; overflow: hidden; background: #FFFFFF; border: 1px solid var(--c-line); }
+  {{ s }} .vf-cl__img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  {{ s }} .vf-cl__info { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  {{ s }} .vf-cl__tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  {{ s }} .vf-cl__need { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--c-muted); }
+  {{ s }} .vf-cl__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c-coral); flex: none; }
+  {{ s }} .vf-cl__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  {{ s }} .vf-cl__name { font-family: var(--c-display); font-size: 18px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; min-width: 0; overflow-wrap: break-word; }
+  {{ s }} .vf-cl__name a { text-decoration: none; }
+  {{ s }} .vf-cl__size { font-family: var(--c-font); font-size: 14px; font-weight: 500; color: var(--c-muted); white-space: nowrap; }
+  {{ s }} .vf-cl__price { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; font-variant-numeric: tabular-nums; flex: none; }
+  {{ s }} .vf-cl__now { font-size: 17px; font-weight: 700; }
+  {{ s }} .vf-cl__was { font-size: 13px; color: var(--c-muted); }
+  {{ s }} .vf-cl__disc, {{ s }} .vf-cl__unit { font-size: 12px; color: var(--c-muted); max-width: 16ch; }
+  {{ s }} .vf-cl__pet { font-size: 14px; line-height: 1.45; color: var(--c-ink); font-variant-numeric: tabular-nums; }
+  {{ s }} .vf-cl__opt { font-size: 13px; color: var(--c-muted); }
+  {{ s }} .vf-cl__subnote { font-size: 13px; line-height: 1.4; color: var(--c-ink); }
+  {{ s }} .vf-cl__status { font-size: 13px; line-height: 1.4; }
+  {{ s }} .vf-cl__status:empty { display: none; }
+  {{ s }} .vf-cl__status.is-error { color: #B42318; }
+
+  {{ s }} .vf-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, auto); gap: 4px; padding: 3px; border-radius: 14px; background: var(--c-soft); border: 1px solid var(--c-line); width: fit-content; max-width: 100%; }
+  {{ s }} .vf-seg__opt { position: relative; }
+  {{ s }} .vf-seg__opt input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+  {{ s }} .vf-seg__opt span { display: flex; align-items: center; justify-content: center; height: 100%; min-height: 38px; padding: 4px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; transition: background-color 160ms ease; }
+  {{ s }} .vf-seg__opt input:checked + span { background: var(--c-teal); color: var(--c-ink); }
+  {{ s }} .vf-seg__opt input:focus-visible + span { outline: 2px solid var(--c-ink); outline-offset: 2px; }
+
+  {{ s }} .vf-cl__ctrl { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 2px; }
+  {{ s }} .vf-qty { display: inline-flex; align-items: center; border-radius: 999px; border: var(--c-border); background: var(--c-card); }
+  {{ s }} .vf-qty__btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--c-ink); cursor: pointer; }
+  {{ s }} .vf-qty__btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+  {{ s }} .vf-qty__in { width: 36px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--c-ink); font: inherit; font-size: 16px; font-weight: 700; text-align: center; -moz-appearance: textfield; appearance: textfield; font-variant-numeric: tabular-nums; }
+  {{ s }} .vf-qty__in::-webkit-outer-spin-button, {{ s }} .vf-qty__in::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  {{ s }} .vf-cl__remove { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-size: 14px; font-weight: 600; color: var(--c-muted); text-decoration: underline; text-underline-offset: 4px; }
+  @media (hover: hover) { {{ s }} .vf-cl__remove:hover { color: var(--c-ink); } {{ s }} .vf-qty__btn:hover { background: var(--c-soft); } }
+
+  /* Undo row */
+  {{ s }} .vf-cl--undo { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 8px 10px 8px 18px; background: transparent; border: 1.5px dashed rgba(17,17,17,.4); overflow: hidden; }
+  {{ s }} .vf-cl--undo p { font-size: 15px; font-weight: 600; }
+  {{ s }} .vf-cart__undo { min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--c-ink); font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+  {{ s }} .vf-cl--undo::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--c-coral); transform-origin: left center; animation: vf-cart-undo-{{ section.id | replace: '-', '' }} var(--undo-ms, 5000ms) linear forwards; }
+  @keyframes vf-cart-undo-{{ section.id | replace: '-', '' }} { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  {{ s }} [data-undo-slot] .vf-cl--undo { margin: 18px 0 0; }
+
+  /* ---------- Pairs well ---------- */
+  {{ s }} .vf-cart__pairs:empty { display: none; }
+  {{ s }} .vf-pair { margin-top: 16px; padding: 14px 14px 14px 16px; border-radius: 24px; background: var(--c-card); border: var(--c-border); }
+  {{ s }} .vf-pair__label { margin-bottom: 8px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--c-muted); }
+  {{ s }} .vf-pair__row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+  {{ s }} .vf-pair__media { display: block; width: 56px; height: 56px; border-radius: 12px; overflow: hidden; background: #FFFFFF; border: 1px solid var(--c-line); }
+  {{ s }} .vf-pair__img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  {{ s }} .vf-pair__line { font-size: 14px; color: var(--c-muted); line-height: 1.35; }
+  {{ s }} .vf-pair__name { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  {{ s }} .vf-pair__name a { text-decoration: none; }
+  {{ s }} .vf-pair__form { margin: 0; }
+
+  /* ---------- Summary ---------- */
+  {{ s }} .vf-cart__side { margin-top: 24px; }
+  {{ s }} .vf-sum { padding: 22px 20px; border-radius: 24px; background: var(--c-card); border: var(--c-border); }
+  {{ s }} .vf-sum__ship { margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--c-line); }
+  {{ s }} .vf-sum__ship:empty { display: none; }
+  {{ s }} .vf-sum__rows { display: grid; gap: 10px; }
+  {{ s }} .vf-sum__row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; font-size: 15px; font-variant-numeric: tabular-nums; }
+  {{ s }} .vf-sum__row dt { color: var(--c-muted); }
+  {{ s }} .vf-sum__row dd { text-align: right; font-weight: 600; }
+  {{ s }} .vf-sum__row--total { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--c-line); }
+  {{ s }} .vf-sum__row--total dt { color: var(--c-ink); font-weight: 700; font-size: 16px; }
+  {{ s }} .vf-sum__row--total dd { font-family: var(--c-display); font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+  {{ s }} .vf-sum__fine { margin-top: 8px; font-size: 13px; color: var(--c-muted); }
+  {{ s }} .vf-sum__deliv { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; font-weight: 600; }
+  {{ s }} .vf-sum__deliv svg, {{ s }} .vf-sum__trust svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  {{ s }} .vf-sum__express { margin-top: 12px; }
+  {{ s }} .vf-sum__express:empty { display: none; }
+  {{ s }} .vf-sum__trust { display: grid; gap: 10px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--c-line); }
+  {{ s }} .vf-sum__trust li { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  {{ s }} .vf-sum__help { margin-top: 14px; font-size: 14px; }
+  {{ s }} .vf-sum__help a { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+  {{ s }} .vf-note { margin-top: 16px; border-top: 1px solid var(--c-line); }
+  {{ s }} .vf-note__sum { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-size: 15px; font-weight: 600; cursor: pointer; list-style: none; }
+  {{ s }} .vf-note__sum::-webkit-details-marker { display: none; }
+  {{ s }} .vf-note__sum svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; transition: transform 200ms ease; }
+  {{ s }} .vf-note[open] .vf-note__sum svg { transform: rotate(45deg); }
+  {{ s }} .vf-note__box { display: block; width: 100%; min-height: 96px; padding: 12px 14px; border: var(--c-border); border-radius: 14px; background: #FFFFFF; color: var(--c-ink); font: inherit; font-size: 16px; line-height: 1.45; resize: vertical; }
+  {{ s }} .vf-note__count { margin-top: 6px; text-align: right; font-size: 12px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+
+  /* ---------- Sticky mobile bar ---------- */
+  {{ s }} .vf-cart__bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 12px var(--c-gutter) calc(12px + env(safe-area-inset-bottom)); background: var(--c-card); border-top: var(--c-border);
+    transform: translateY(110%); transition: transform 240ms cubic-bezier(.2,.7,.2,1); visibility: hidden;
+  }
+  {{ s }} .vf-cart__bar.is-on { transform: none; visibility: visible; }
+  {{ s }} .vf-cart__bar-total { display: grid; font-variant-numeric: tabular-nums; }
+  {{ s }} .vf-cart__bar-total span { font-size: 12px; color: var(--c-muted); }
+  {{ s }} .vf-cart__bar-total strong { font-size: 18px; font-weight: 800; }
+  {{ s }} .vf-cart__bar .vf-btn { min-height: 52px; padding: 0 28px; }
+
+  /* ---------- Empty bowl ---------- */
+  {{ s }} .vf-empty { display: grid; gap: 28px; padding: 8px 0; }
+  {{ s }} .vf-empty__img { border-radius: 24px; overflow: hidden; aspect-ratio: 4 / 3; background: var(--c-card); }
+  {{ s }} .vf-empty__img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  {{ s }} .vf-empty__img--art { display: grid; place-items: center; background: var(--c-sun); }
+  {{ s }} .vf-empty__img--art svg { width: 62%; height: auto; }
+  {{ s }} .vf-empty__shadow { fill: rgba(17,17,17,.08); }
+  {{ s }} .vf-empty__bowl { fill: var(--c-coral); stroke: var(--c-ink); stroke-width: 3; stroke-linejoin: round; }
+  {{ s }} .vf-empty__rim { fill: #FFFFFF; stroke: var(--c-ink); stroke-width: 3; }
+  {{ s }} .vf-empty__crumb { stroke: var(--c-ink); stroke-width: 3; stroke-linecap: round; }
+  {{ s }} .vf-empty__title { font-family: var(--c-display); font-weight: 800; font-size: clamp(30px, 8vw, 44px); line-height: 1.08; letter-spacing: -0.03em; max-width: 18ch; }
+  {{ s }} .vf-empty__reorder { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 20px; padding: 14px 16px; border-radius: 18px; background: var(--c-card); border: var(--c-border); }
+  {{ s }} .vf-empty__reorder p:first-of-type { flex: 1 1 200px; font-size: 15px; font-weight: 600; }
+  {{ s }} .vf-empty__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
+  {{ s }} .vf-mini { display: flex; flex-direction: column; gap: 6px; padding: 10px 10px 12px; border-radius: 20px; background: var(--c-card); border: var(--c-border); }
+  {{ s }} .vf-mini__media { position: relative; display: block; aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden; background: #FFFFFF; }
+  {{ s }} .vf-mini__img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  {{ s }} .vf-mini__chip { position: absolute; left: 8px; top: 8px; }
+  {{ s }} .vf-mini__name { margin-top: 4px; font-family: var(--c-display); font-size: 16px; font-weight: 700; line-height: 1.25; }
+  {{ s }} .vf-mini__name a { text-decoration: none; }
+  {{ s }} .vf-mini__price { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+  {{ s }} .vf-mini form { margin-top: auto; }
+  {{ s }} .vf-empty__links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 22px; font-size: 15px; }
+  {{ s }} .vf-empty__links a { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+  {{ s }} .vf-empty__login { margin-top: 14px; font-size: 14px; color: var(--c-muted); }
+  {{ s }} .vf-empty__login a { color: var(--c-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ---------- Playful look: sticker touches, money stays calm ---------- */
+  {{ s }}.vf-look--playful .vf-cart__squig {
+    display: block; width: 118px; height: 13px; margin: 10px 0 0 2px; overflow: visible;
+    fill: none; stroke: var(--c-coral); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+  }
+  {{ s }}.vf-look--playful .vf-cart__squig path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: vf-cart-squig-{{ section.id | replace: '-', '' }} 650ms cubic-bezier(.2,.7,.2,1) 150ms forwards; }
+  @keyframes vf-cart-squig-{{ section.id | replace: '-', '' }} { to { stroke-dashoffset: 0; } }
+  {{ s }}.vf-look--playful .vf-chip { background: #FFFFFF; box-shadow: inset 0 0 0 1.5px var(--c-ink); }
+  {{ s }}.vf-look--playful .vf-cl__dot { width: 8px; height: 8px; box-shadow: 0 0 0 1.5px var(--c-ink); }
+  {{ s }}.vf-look--playful .vf-cl__media { border: 1.5px solid var(--c-ink); }
+  {{ s }}.vf-look--playful .vf-seg { border: 1.5px solid var(--c-ink); background: #FFFFFF; }
+  {{ s }}.vf-look--playful .vf-seg__opt input:checked + span { box-shadow: inset 0 0 0 1.5px var(--c-ink); }
+  {{ s }}.vf-look--playful .vf-ship__track { height: 6px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px var(--c-ink); }
+  {{ s }}.vf-look--playful .vf-ship__fill { box-shadow: inset 0 0 0 1.5px var(--c-ink); }
+  {{ s }}.vf-look--playful .vf-sum { border-width: 2px; box-shadow: 6px 6px 0 var(--c-ink); }
+  {{ s }}.vf-look--playful .vf-pair { border-style: dashed; }
+  {{ s }}.vf-look--playful .vf-empty__img { border: 2px solid var(--c-ink); box-shadow: 6px 6px 0 var(--c-coral); transform: rotate(-1.2deg); }
+  {{ s }}.vf-look--playful .vf-empty__words .vf-cart__squig { margin-top: 14px; }
+  {{ s }}.vf-look--playful .vf-btn--checkout:active, {{ s }}.vf-look--playful .vf-mini .vf-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+  @media (hover: hover) {
+    {{ s }}.vf-look--playful .vf-btn--checkout:hover { background: var(--c-ink); transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--c-coral); }
+    {{ s }}.vf-look--playful .vf-mini { transition: transform 200ms cubic-bezier(.2,.7,.2,1), box-shadow 200ms cubic-bezier(.2,.7,.2,1); }
+    {{ s }}.vf-look--playful .vf-mini:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--c-teal); }
+  }
+
+  /* ---------- Tablet / desktop ---------- */
+  @media (min-width: 750px) {
+    {{ s }} { --c-gutter: clamp(32px, 5vw, 64px); }
+    {{ s }}.vf-cart--pt-medium { padding-top: 48px; }
+    {{ s }} .vf-cl { grid-template-columns: 120px minmax(0, 1fr); gap: 20px; padding: 18px; }
+    {{ s }} .vf-cl__media { width: 120px; height: 120px; }
+    {{ s }} .vf-cl__name { font-size: 20px; }
+    {{ s }} .vf-cl__now { font-size: 18px; }
+    {{ s }} .vf-cart__title { font-size: clamp(44px, 5vw, 56px); }
+    {{ s }} .vf-empty__list { grid-template-columns: repeat(2, minmax(0, 220px)); }
+  }
+  @media (max-width: 989px) {
+    {{ s }} .vf-sum__ship { display: none; }
+  }
+  @media (min-width: 990px) {
+    {{ s }} .vf-cart__ship-top { display: none; }
+    {{ s }} .vf-cart__grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 40px; align-items: start; }
+    {{ s }} .vf-cart__side { position: sticky; top: calc(var(--vf-header-h, 0px) + 24px); margin-top: 0; }
+    {{ s }} .vf-sum { padding: 28px 26px; }
+    {{ s }} .vf-cart__bar { display: none; }
+    {{ s }} .vf-empty { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: center; padding: 16px 0 24px; }
+  }
+  @media (max-width: 749px) {
+    {{ s }} .vf-cart__head { flex-wrap: wrap; align-items: flex-start; }
+    {{ s }} .vf-cart__keep { display: none; }
+    {{ s }} .vf-seg { width: 100%; grid-auto-columns: minmax(0, 1fr); }
+    {{ s }} .vf-seg__opt span { padding: 4px 8px; }
+    {{ s }} .vf-cl__size { display: block; margin-top: 2px; }
+    {{ s }} .vf-cl__size-dot { display: none; }
+  }
+  @media (max-width: 380px) {
+    {{ s }} .vf-cl { grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding: 12px; }
+    {{ s }} .vf-cl__media { width: 72px; height: 72px; }
+    {{ s }} .vf-cl__name { font-size: 17px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    {{ s }} *, {{ s }} *::before, {{ s }} *::after { transition-duration: 0.01ms !important; animation: none !important; }
+    {{ s }} .vf-cart__squig path { stroke-dashoffset: 0 !important; }
+    {{ s }}.vf-look--playful .vf-empty__img { transform: none; }
+    {{ s }} .vf-cl--undo::after { display: none; }
+  }
+{% endstyle %}
+
+<script>
+  (function () {
+    if (customElements.get('vf-cart')) return;
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function track(name, data) {
+      data = data || {};
+      try { (window.dataLayer = window.dataLayer || []).push(Object.assign({ event: name }, data)); } catch (e) {}
+      try { if (window.Shopify && Shopify.analytics && Shopify.analytics.publish) Shopify.analytics.publish(name, data); } catch (e) {}
+    }
+    function readTag() { try { return JSON.parse(localStorage.getItem('vf_pet_tag') || 'null') || {}; } catch (e) { return {}; } }
+    function readPet() { try { return localStorage.getItem('vf_pet'); } catch (e) { return null; } }
+    function fill(tpl, map) { return String(tpl || '').replace(/\[([a-z' ]+)\]/gi, function (m, k) { return Object.prototype.hasOwnProperty.call(map, k) ? map[k] : m; }); }
+    function poss(n) { return /s$/i.test(n) ? n + "'" : n + "'s"; }
+    function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+    class VfCart extends HTMLElement {
+      connectedCallback() {
+        if (this._ready) return;
+        this._ready = true;
+        var self = this;
+        this.sid = this.dataset.sectionId;
+        try { this.cfg = JSON.parse(this.querySelector('[data-cfg]').textContent); } catch (e) { this.cfg = { t: {} }; }
+        this.t = this.cfg.t || {};
+        this.root = String(this.cfg.root || '/').replace(/\/?$/, '/');
+        this.rec = {};
+        this.qtyTimers = {};
+
+        this.addEventListener('click', function (e) { self.onClick(e); });
+        this.addEventListener('change', function (e) { self.onChange(e); });
+        this.addEventListener('submit', function (e) { self.onSubmit(e); });
+        this.addEventListener('input', function (e) { if (e.target.matches('[data-note]')) self.onNote(e.target); });
+        this.onExternal = function () { if (!self._selfPing) self.refresh(); };
+        this.onShow = function (e) { if (e.persisted) self.refresh(); };
+        document.addEventListener('vf:cart:changed', this.onExternal);
+        window.addEventListener('pageshow', this.onShow);
+
+        this.after(true);
+        var lines = this.items();
+        if (lines.length) track('view_cart', { ecommerce: { currency: this.cfg.currency, value: lines.reduce(function (a, i) { return a + i.price * i.quantity; }, 0), items: lines } });
+      }
+
+      disconnectedCallback() {
+        document.removeEventListener('vf:cart:changed', this.onExternal);
+        window.removeEventListener('pageshow', this.onShow);
+        if (this.io) this.io.disconnect();
+      }
+
+      /* ---------- helpers ---------- */
+      body() { return this.querySelector('[data-cart-body]'); }
+      lines() { return Array.prototype.slice.call(this.querySelectorAll('[data-line-item]')); }
+      items() {
+        return this.lines().map(function (li, i) {
+          return { item_id: li.dataset.product, item_variant: li.dataset.variant, item_name: li.dataset.name, price: Number(li.dataset.unit || 0) / 100, quantity: Number(li.dataset.qty || 1), index: i };
+        });
+      }
+      money(cents, whole) {
+        var fmt = this.cfg.money || ('₹{' + '{amount}}');
+        var v = whole ? Math.round(cents / 100) * 100 : Math.round(cents);
+        function num(n, dec, ts, ds) { var s = (n / 100).toFixed(dec).split('.'); s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ts); return s[1] ? s[0] + ds + s[1] : s[0]; }
+        var out = fmt.replace(/\{\{\s*(\w+)\s*\}\}/, function (m, k) {
+          switch (k) {
+            case 'amount_no_decimals': return num(v, 0, ',', '.');
+            case 'amount_with_comma_separator': return num(v, 2, '.', ',');
+            case 'amount_no_decimals_with_comma_separator': return num(v, 0, '.', ',');
+            case 'amount_with_apostrophe_separator': return num(v, 2, "'", '.');
+            default: return num(v, 2, ',', '.');
+          }
+        });
+        return out.replace(/([.,])00(?!\d)/, '').replace(/<[^>]*>/g, '');
+      }
+      say(msg) { var l = this.querySelector('[data-live]'); if (!l) return; l.textContent = ''; setTimeout(function () { l.textContent = msg; }, 30); }
+      busy(on) { var b = this.body(); if (b) { if (on) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy'); } }
+      ping() {
+        this._selfPing = true;
+        document.dispatchEvent(new CustomEvent('vf:cart:changed'));
+        this._selfPing = false;
+      }
+      pet() {
+        var tag = readTag();
+        var name = this.cfg.showName && tag.name ? String(tag.name).replace(/[<>]/g, '').trim() : '';
+        if (name.length > 14) name = '';
+        var sp = tag.species === 'dog' || tag.species === 'cat' ? tag.species : (readPet() === 'dog' || readPet() === 'cat' ? readPet() : '');
+        return { name: name, species: sp, tagSpecies: tag.species, weight: Number(tag.weight) || 0 };
+      }
+
+      /* ---------- Cart API ---------- */
+      post(path, body) {
+        body.sections = [this.sid];
+        body.sections_url = this.cfg.cartUrl || '/cart';
+        return fetch(this.root + path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          body: JSON.stringify(body)
+        }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, json: j }; }); });
+      }
+
+      change(li, qty, plan) {
+        var self = this;
+        var key = li.dataset.key;
+        var body = { line: Number(li.dataset.line), quantity: qty };
+        if (plan !== undefined) body.selling_plan = plan ? Number(plan) : null;
+        this.busy(true);
+        return this.post('cart/change.js', body).then(function (res) {
+          if (!res.ok) {
+            var d = String((res.json && (res.json.description || res.json.message)) || '');
+            var m = d.match(/(\d+)/);
+            self._flash = { key: key, msg: m ? fill(self.t.limit, { count: m[1] }) : self.t.error, err: !m };
+            return self.refresh();
+          }
+          if (qty > 0 && plan === undefined) {
+            var it = (res.json.items || []).filter(function (i) { return i.key === key; })[0];
+            if (it && it.quantity < qty) self._flash = { key: key, msg: fill(self.t.limit, { count: it.quantity }) };
+          }
+          self.render(res.json.sections && res.json.sections[self.sid]);
+          self.ping();
+          if (!self._flash && qty > 0) self.say(self.t.updated);
+        }).catch(function () {
+          self._flash = { key: key, msg: self.t.error, err: true };
+          self.showFlash();
+        }).finally(function () { self.busy(false); });
+      }
+
+      refresh() {
+        var self = this;
+        var url = (this.cfg.cartUrl || '/cart') + '?section_id=' + encodeURIComponent(this.sid);
+        return fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+          .then(function (html) { self.render(html); })
+          .catch(function () {});
+      }
+
+      render(html) {
+        if (!html) { this.refresh(); return; }
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var fresh = doc.querySelector('[data-cart-body]');
+        var body = this.body();
+        if (!fresh || !body) { window.location.reload(); return; }
+        var was = body.dataset.state, now = fresh.dataset.state;
+        if (was !== now) {
+          /* Empty -> filled needs the express checkout buttons, which only start on a page load */
+          if (now === 'filled') { window.location.reload(); return; }
+          body.replaceWith(fresh);
+        } else {
+          Array.prototype.forEach.call(fresh.querySelectorAll('[data-r]'), function (n) {
+            var o = body.querySelector('[data-r="' + n.dataset.r + '"]');
+            if (o) o.replaceWith(n);
+          });
+        }
+        this.after(false);
+      }
+
+      /* ---------- After every render ---------- */
+      after(first) {
+        this.applyPet();
+        this.ship(first);
+        this.showUndo();
+        this.showFlash();
+        this.bindBar();
+        this.pairsAuto();
+        this.emptyPick();
+      }
+
+      applyPet() {
+        var self = this, t = this.t, cfg = this.cfg;
+        var p = this.pet();
+        var used = false, minDays = Infinity;
+        this.lines().forEach(function (li) {
+          var sp = li.dataset.sp;
+          var el = li.querySelector('[data-pet]');
+          var matches = !!p.name && (sp === 'any' || !p.tagSpecies || p.tagSpecies === sp);
+          var full = matches && p.weight > 0;
+          var w = full ? p.weight : (sp === 'cat' ? Number(cfg.wCat) : Number(cfg.wDog));
+          var days = 0;
+          if (el) {
+            var guide = []; try { guide = JSON.parse(el.dataset.guide || '[]'); } catch (e) {}
+            var row = guide.filter(function (r) { return w >= Number(r.min) && w <= Number(r.max); })[0];
+            var daily = row ? Number(row.pumps) * Number(el.dataset.mlpp || 0) : 0;
+            var vol = Number(el.dataset.vol || 0) * Number(li.dataset.qty || 1);
+            if (daily > 0 && vol > 0) days = Math.floor(vol / daily);
+            if (days > 0 && cfg.showPet) {
+              var perDay = self.money(Number(el.dataset.price || 0) / days, true);
+              var text;
+              if (full && !used) { text = fill(t.petName, { name: p.name, days: days, price: perDay }); used = true; li._named = true; }
+              else if (full) { text = fill(t.petOwn, { days: days, price: perDay }); }
+              else { text = fill(t.petDefault, { days: days, price: perDay, weight: w, pet: sp === 'cat' ? 'cat' : 'dog' }); }
+              el.textContent = text;
+              el.hidden = false;
+              if (days < minDays) minDays = days;
+            } else { el.hidden = true; }
+          }
+          var sub = li.querySelector('[data-sub-msg]');
+          if (sub && li.dataset.planLabel) {
+            var who = li._named ? p.name : (sp === 'cat' ? 'your cat' : sp === 'dog' ? 'your dog' : 'your pet');
+            sub.textContent = fill(t.subChosen, { plan: li.dataset.planLabel, name: who });
+          }
+        });
+
+        var title = this.querySelector('[data-title]');
+        if (title && p.name && t.title) title.textContent = fill(t.title, { name: p.name });
+        var days = this.querySelector('[data-days]');
+        if (days) {
+          if (minDays !== Infinity) { days.textContent = ' · ' + fill(t.days, { days: minDays }); days.hidden = false; }
+          else days.hidden = true;
+        }
+        var whose = p.name && !used ? poss(p.name) : 'your';
+        var pl = this.querySelector('[data-pair-line]');
+        var pair = this.querySelector('[data-pair]');
+        if (pl && pair) pl.textContent = cap(fill(t.pairs, { "pet's": whose, product: pair.dataset.for || '' }));
+        var et = this.querySelector('[data-empty-title]');
+        if (et && p.name && t.emptyName) et.textContent = fill(t.emptyName, { "pet's": poss(p.name) });
+        var ro = this.querySelector('[data-reorder-line]');
+        if (ro && t.reorder) ro.textContent = fill(t.reorder, { "pet's": p.name ? poss(p.name) : 'your' });
+      }
+
+      ship(first) {
+        var self = this;
+        var fills = this.querySelectorAll('[data-ship-fill]');
+        var ships = this.querySelectorAll('[data-ship]');
+        if (!ships.length) return;
+        var to = Number(ships[0].dataset.pct || 0);
+        var from = first ? 0 : (this._pct == null ? to : this._pct);
+        if (to >= 100 && this._pct != null && this._pct < 100) Array.prototype.forEach.call(ships, function (s) { s.classList.add('is-new'); });
+        if (!reduce.matches && from !== to) {
+          Array.prototype.forEach.call(fills, function (f) {
+            f.style.transition = 'none'; f.style.width = from + '%';
+            void f.offsetWidth;
+            f.style.transition = ''; f.style.width = to + '%';
+          });
+        }
+        this._pct = to;
+      }
+
+      /* ---------- Quantity, remove, undo, purchase switch ---------- */
+      onClick(e) {
+        var t = e.target;
+        var stepBtn = t.closest('[data-step-btn]');
+        if (stepBtn) {
+          var li = stepBtn.closest('[data-line-item]');
+          var input = li.querySelector('[data-qty-input]');
+          var step = Number(li.dataset.step || 1);
+          var next = Math.max(0, Number(input.value || 0) + Number(stepBtn.dataset.stepBtn) * step);
+          if (input.max && next > Number(input.max)) next = Number(input.max);
+          if (next === 0) { this.remove(li); return; }
+          input.value = next;
+          this.queueQty(li, next);
+          return;
+        }
+        var rm = t.closest('[data-remove]');
+        if (rm) { e.preventDefault(); this.remove(rm.closest('[data-line-item]')); return; }
+        if (t.closest('[data-undo]')) { this.undo(); return; }
+        if (t.closest('[data-checkout]')) {
+          track('begin_checkout', { ecommerce: { currency: this.cfg.currency, items: this.items() } });
+        }
+      }
+
+      onChange(e) {
+        var t = e.target;
+        if (t.matches('[data-qty-input]')) {
+          var li = t.closest('[data-line-item]');
+          var n = Math.max(0, parseInt(t.value, 10) || 0);
+          if (n === 0) { this.remove(li); return; }
+          clearTimeout(this.qtyTimers[li.dataset.key]);
+          this.change(li, n);
+          return;
+        }
+        if (t.matches('[data-plan-input]')) {
+          var line = t.closest('[data-line-item]');
+          track('vf_cart_purchase_switch', { item_name: line.dataset.name, mode: t.value ? 'subscription' : 'one_time' });
+          this.change(line, Number(line.dataset.qty || 1), t.value || null);
+        }
+      }
+
+      queueQty(li, n) {
+        var self = this, k = li.dataset.key;
+        clearTimeout(this.qtyTimers[k]);
+        this.qtyTimers[k] = setTimeout(function () { self.change(li, n); }, 380);
+      }
+
+      remove(li) {
+        var self = this;
+        if (!li) return;
+        var props = {}; try { props = JSON.parse(li.dataset.props || '{}') || {}; } catch (e) {}
+        var index = this.lines().indexOf(li);
+        this._undo = { variant: Number(li.dataset.variant), qty: Number(li.dataset.qty || 1), plan: li.dataset.plan || '', props: props, name: li.dataset.name, index: index, until: Date.now() + 5000 };
+        clearTimeout(this._undoT);
+        this._undoT = setTimeout(function () { self._undo = null; self.showUndo(); }, 5000);
+        track('remove_from_cart', { ecommerce: { currency: this.cfg.currency, items: [{ item_id: li.dataset.product, item_variant: li.dataset.variant, item_name: li.dataset.name, quantity: Number(li.dataset.qty || 1) }] } });
+        this.change(li, 0).then(function () {
+          self.say(fill(self.t.removed, { product: li.dataset.name }) + ' ' + self.t.undo);
+          var b = self.querySelector('[data-undo]'); if (b) b.focus({ preventScroll: true });
+        });
+      }
+
+      showUndo() {
+        Array.prototype.forEach.call(this.querySelectorAll('.vf-cl--undo'), function (n) { n.remove(); });
+        var u = this._undo;
+        if (!u || u.until <= Date.now()) return;
+        var row = document.createElement(this.querySelector('[data-r="lines"]') ? 'li' : 'div');
+        row.className = 'vf-cl vf-cl--undo';
+        row.style.setProperty('--undo-ms', Math.max(0, u.until - Date.now()) + 'ms');
+        row.innerHTML = '<p>' + esc(fill(this.t.removed, { product: u.name })) + '</p><button type="button" class="vf-cart__undo" data-undo>' + esc(this.t.undo) + '<span class="vf-vh"> ' + esc(u.name) + '</span></button>';
+        var list = this.querySelector('[data-r="lines"]');
+        if (list) {
+          var items = list.querySelectorAll('[data-line-item]');
+          if (items[u.index]) list.insertBefore(row, items[u.index]); else list.appendChild(row);
+        } else {
+          var slot = this.querySelector('[data-undo-slot]');
+          if (slot) slot.appendChild(row);
+        }
+      }
+
+      undo() {
+        var self = this, u = this._undo;
+        if (!u) return;
+        this._undo = null;
+        clearTimeout(this._undoT);
+        var item = { id: u.variant, quantity: u.qty };
+        if (u.props && Object.keys(u.props).length) item.properties = u.props;
+        if (u.plan) item.selling_plan = Number(u.plan);
+        this.busy(true);
+        this.post('cart/add.js', { items: [item] }).then(function (res) {
+          if (!res.ok) { self.say(self.t.error); self.showUndo(); return; }
+          track('vf_cart_undo', { item_name: u.name });
+          self.render(res.json.sections && res.json.sections[self.sid]);
+          self.ping();
+          self.say(self.t.updated);
+          var back = self.querySelector('[data-line-item][data-variant="' + u.variant + '"] .vf-cl__name a');
+          if (back) back.focus({ preventScroll: true });
+        }).catch(function () { self.say(self.t.error); }).finally(function () { self.busy(false); });
+      }
+
+      showFlash() {
+        var f = this._flash;
+        if (!f) return;
+        this._flash = null;
+        var li = this.querySelector('[data-line-item][data-key="' + (window.CSS && CSS.escape ? CSS.escape(f.key) : f.key) + '"]');
+        var st = li ? li.querySelector('[data-status]') : null;
+        if (st) { st.textContent = f.msg; st.classList.toggle('is-error', !!f.err); }
+        else this.say(f.msg);
+      }
+
+      /* ---------- Add (pairs well, empty state, reorder) ---------- */
+      onSubmit(e) {
+        var form = e.target;
+        if (!form.matches('[data-add-form]')) return;
+        e.preventDefault();
+        var self = this;
+        var btn = form.querySelector('button[type="submit"]');
+        var status = (form.closest('[data-pair], .vf-mini') || form).querySelector('[data-status]');
+        var fd = new FormData(form);
+        var item = { id: Number(fd.get('id')), quantity: Number(fd.get('quantity') || 1) };
+        if (btn) btn.setAttribute('aria-busy', 'true');
+        this.post('cart/add.js', { items: [item] }).then(function (res) {
+          if (!res.ok) throw new Error('cart');
+          var kind = form.dataset.kind;
+          track('add_to_cart', { ecommerce: { currency: self.cfg.currency, items: [{ item_variant: String(item.id), quantity: 1, item_list_name: 'cart_' + kind }] } });
+          if (kind === 'pairs') track('vf_cart_pairs_add', { item_variant: String(item.id) });
+          self.ping();
+          self.say(self.t.added);
+          self.render(res.json.sections && res.json.sections[self.sid]);
+        }).catch(function () {
+          if (status) { status.textContent = self.t.error; status.classList.add('is-error'); }
+        }).finally(function () { if (btn) btn.removeAttribute('aria-busy'); });
+      }
+
+      /* ---------- Pairs well (automatic) ---------- */
+      pairsAuto() {
+        var self = this;
+        var slot = this.querySelector('[data-pairs-auto]');
+        if (!slot) return;
+        var pid = slot.dataset.pid;
+        var inCart = this.lines().map(function (li) { return li.dataset.product; });
+        var got = this.rec[pid] ? Promise.resolve(this.rec[pid]) : fetch(this.root + 'recommendations/products.json?product_id=' + encodeURIComponent(pid) + '&intent=complementary&limit=4')
+          .then(function (r) { return r.ok ? r.json() : { products: [] }; })
+          .then(function (j) { self.rec[pid] = j; return j; })
+          .catch(function () { return { products: [] }; });
+        got.then(function (j) {
+          if (!slot.isConnected) return;
+          var p = (j.products || []).filter(function (x) { return x.available && inCart.indexOf(String(x.id)) < 0; })[0];
+          if (!p) return;
+          var v = (p.variants || []).filter(function (x) { return x.available; })[0];
+          if (!v) return;
+          var name = String(p.title || '').split('|')[0].trim();
+          if (p.vendor && name.toLowerCase().indexOf(p.vendor.toLowerCase() + ' ') === 0) name = name.slice(p.vendor.length + 1);
+          var img = p.featured_image ? String(p.featured_image).replace(/^\/\//, 'https://') : '';
+          if (img) img += (img.indexOf('?') > -1 ? '&' : '?') + 'width=200';
+          slot.outerHTML =
+            '<div class="vf-pair" data-pair data-for="' + esc(slot.dataset.for || '') + '">' +
+              '<p class="vf-pair__label">' + esc(self.t.pairsLabel) + '</p>' +
+              '<div class="vf-pair__row">' +
+                '<a class="vf-pair__media" href="' + esc(p.url) + '" tabindex="-1" aria-hidden="true">' + (img ? '<img class="vf-pair__img" src="' + esc(img) + '" alt="" loading="lazy" width="56" height="56">' : '') + '</a>' +
+                '<div class="vf-pair__words"><p class="vf-pair__line" data-pair-line></p><p class="vf-pair__name"><a href="' + esc(p.url) + '">' + esc(name) + '</a> · ' + esc(self.money(v.price)) + '</p></div>' +
+                '<form action="' + esc(self.root) + 'cart/add" method="post" class="vf-pair__form" data-add-form data-kind="pairs"><input type="hidden" name="id" value="' + v.id + '"><input type="hidden" name="quantity" value="1"><button type="submit" class="vf-btn vf-btn--ghost vf-btn--auto vf-btn--sm" aria-label="' + esc(self.t.add + ' ' + name) + '">' + esc(self.t.add) + '</button></form>' +
+              '</div>' +
+              '<p class="vf-cl__status" role="status" aria-live="polite" data-status></p>' +
+            '</div>';
+          self.applyPet();
+        });
+      }
+
+      /* ---------- Empty bowl: photo + two products for the chosen pet ---------- */
+      emptyPick() {
+        var list = this.querySelector('[data-empty-list]');
+        if (!list) return;
+        var sp = this.pet().species;
+        var photos = this.querySelectorAll('[data-photo]');
+        if (sp && photos.length > 1) Array.prototype.forEach.call(photos, function (ph) { ph.hidden = ph.dataset.photo !== sp; });
+        var all = Array.prototype.slice.call(list.children);
+        var pick = sp ? all.filter(function (li) { return li.dataset.sp === sp || li.dataset.sp === 'any'; }) : all.slice();
+        all.forEach(function (li) { if (pick.indexOf(li) < 0) pick.push(li); });
+        pick = pick.slice(0, 2);
+        all.forEach(function (li) { li.hidden = pick.indexOf(li) < 0; });
+        pick.forEach(function (li) { list.appendChild(li); });
+      }
+
+      /* ---------- Note for the packer ---------- */
+      onNote(el) {
+        var self = this;
+        var n = this.querySelector('[data-note-n]');
+        if (n) n.textContent = el.value.length;
+        clearTimeout(this._noteT);
+        this._noteT = setTimeout(function () {
+          fetch(self.root + 'cart/update.js', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ note: el.value }) }).catch(function () {});
+          if (!self._noteTracked && el.value.trim()) { self._noteTracked = true; track('vf_cart_note_used', {}); }
+        }, 600);
+      }
+
+      /* ---------- Sticky mobile bar ---------- */
+      bindBar() {
+        var self = this;
+        if (this.io) this.io.disconnect();
+        var target = this.querySelector('[data-checkout-main]');
+        var bar = this.querySelector('[data-r="bar"]');
+        if (!target || !bar || !('IntersectionObserver' in window)) return;
+        this.io = new IntersectionObserver(function (en) {
+          var on = !en[0].isIntersecting;
+          bar.classList.toggle('is-on', on);
+          bar.setAttribute('aria-hidden', on ? 'false' : 'true');
+          var b = bar.querySelector('button'); if (b) b.tabIndex = on ? 0 : -1;
+        });
+        this.io.observe(target);
+      }
+    }
+
+    customElements.define('vf-cart', VfCart);
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Vettofit cart",
+  "tag": "section",
+  "class": "vf-cart-section",
+  "enabled_on": { "templates": ["cart"] },
+  "max_blocks": 3,
+  "settings": [
+    { "type": "paragraph", "content": "After adding this section, hide Dawn's \"Cart items\" and \"Subtotal\" sections on the cart page so there's only one cart." },
+    {
+      "type": "select", "id": "look", "label": "Style",
+      "options": [ { "value": "playful", "label": "Playful (sticker touches)" }, { "value": "calm", "label": "Calm (flat and plain)" } ],
+      "default": "playful"
+    },
+    {
+      "type": "select", "id": "color_scheme", "label": "Colour scheme",
+      "options": [ { "value": "chalk", "label": "Chalk (white cards)" }, { "value": "white", "label": "White" } ],
+      "default": "chalk"
+    },
+
+    { "type": "header", "content": "Headline and pet" },
+    { "type": "checkbox", "id": "show_name", "label": "Show the pet's name from the Name Tag", "default": true },
+    { "type": "text", "id": "title_name", "label": "Headline with a name", "info": "Keep [name]. Names over 14 characters use the headline below.", "default": "Packed for [name]." },
+    { "type": "text", "id": "title_fallback", "label": "Headline without a name", "default": "Your cart" },
+    { "type": "checkbox", "id": "show_pet_line", "label": "Show how long each item lasts", "info": "Uses the feeding guide, bottle size and ml per pump. No health claims.", "default": true },
+    { "type": "range", "id": "weight_dog", "label": "Example weight without a Name Tag (dogs)", "min": 5, "max": 40, "step": 1, "default": 10, "unit": "kg" },
+    { "type": "range", "id": "weight_cat", "label": "Example weight without a Name Tag (cats)", "min": 2, "max": 10, "step": 1, "default": 4, "unit": "kg" },
+
+    { "type": "header", "content": "Line items" },
+    { "type": "checkbox", "id": "show_switch", "label": "Show the one-time / subscription switch", "info": "Only on products with selling plans. Never pre-selects a subscription.", "default": true },
+    { "type": "text", "id": "sub_chosen", "label": "When a subscription is chosen", "info": "Keep [plan] and [name].", "default": "[plan] suits [name]. Pause or skip anytime." },
+    {
+      "type": "select", "id": "pairs_mode", "label": "Pairs well card",
+      "options": [ { "value": "auto", "label": "Automatic (complementary products)" }, { "value": "pick", "label": "Pick a product" }, { "value": "off", "label": "Off" } ],
+      "default": "auto",
+      "info": "Automatic uses each product's \"complementary_product\" metafield, then Search & Discovery's complementary products. Hidden if it's already in the cart."
+    },
+    { "type": "product", "id": "pairs_product", "label": "Pairs well product (if picked)" },
+    { "type": "text", "id": "pairs_line", "label": "Pairs well line", "info": "Keep [pet's] and [product].", "default": "Pairs well with [pet's] [product]." },
+
+    { "type": "header", "content": "Order summary" },
+    { "type": "checkbox", "id": "show_shipping", "label": "Show free-shipping line and shipping row", "default": true },
+    { "type": "number", "id": "free_ship_from", "label": "Free shipping from (₹)", "info": "Must match Settings → Shipping and delivery. Leave empty to hide the free-shipping line." },
+    { "type": "text", "id": "ship_todo", "label": "Free-shipping line, in progress", "info": "Keep [amount].", "default": "You're [amount] away from free shipping." },
+    { "type": "text", "id": "ship_done", "label": "Free-shipping line, done", "default": "Free shipping unlocked." },
+    { "type": "text", "id": "tax_line", "label": "Tax line", "info": "Match your market settings. Leave empty to hide.", "default": "Inclusive of all taxes." },
+    { "type": "text", "id": "code_text", "label": "Discount code line", "default": "Have a code? Add it at checkout." },
+    { "type": "text", "id": "delivery_text", "label": "Delivery line", "info": "From your support info. Leave empty to hide.", "default": "Ships in 1–2 business days." },
+    { "type": "text", "id": "checkout_label", "label": "Checkout button", "info": "The total is added after it: \"Checkout · ₹1,383\".", "default": "Checkout" },
+    { "type": "checkbox", "id": "show_express", "label": "Show express checkout buttons", "default": true },
+    { "type": "text", "id": "help_text", "label": "Help line", "default": "Questions? WhatsApp us, 10am–7pm." },
+    { "type": "url", "id": "help_link", "label": "Help link", "info": "e.g. https://wa.me/91XXXXXXXXXX. Leave empty to hide the help line." },
+    { "type": "checkbox", "id": "show_note", "label": "Show note for the packer", "default": true },
+    { "type": "text", "id": "note_label", "label": "Note button", "default": "Add a note for the packer" },
+    { "type": "text", "id": "note_prompt", "label": "Note prompt", "default": "Anything we should know? Gift message, delivery tips, fan mail." },
+
+    { "type": "header", "content": "Empty cart" },
+    { "type": "image_picker", "id": "empty_dog", "label": "Dog photo", "info": "A real dog looking up beside an empty bowl. Shown when the shopper picked Dog." },
+    { "type": "image_picker", "id": "empty_cat", "label": "Cat photo", "info": "Shown when the shopper picked Cat." },
+    { "type": "text", "id": "empty_name", "label": "Headline with a name", "info": "Keep [pet's].", "default": "[pet's] bowl is looking very empty." },
+    { "type": "text", "id": "empty_line", "label": "Headline without a name", "default": "Your cart is empty. The bowl noticed." },
+    { "type": "collection", "id": "empty_collection", "label": "Products to suggest", "info": "Two are shown, matched to Dog or Cat. e.g. Best sellers." },
+    { "type": "url", "id": "fit_link", "label": "\"Find their fit\" link", "info": "e.g. your need finder page. Leave empty to hide." },
+    { "type": "checkbox", "id": "show_reorder", "label": "Offer reorder to returning customers", "default": true },
+    { "type": "text", "id": "reorder_text", "label": "Reorder line", "info": "Keep [pet's].", "default": "Welcome back. Reorder [pet's] last bottle?" },
+
+    { "type": "header", "content": "Spacing" },
+    {
+      "type": "select", "id": "space_top", "label": "Space above",
+      "options": [ { "value": "none", "label": "None" }, { "value": "small", "label": "Small" }, { "value": "medium", "label": "Medium" }, { "value": "large", "label": "Large" } ],
+      "default": "medium"
+    },
+    {
+      "type": "select", "id": "space_bottom", "label": "Space below",
+      "options": [ { "value": "none", "label": "None" }, { "value": "small", "label": "Small" }, { "value": "medium", "label": "Medium" }, { "value": "large", "label": "Large" } ],
+      "default": "medium"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "reassure",
+      "name": "Reassurance",
+      "limit": 3,
+      "settings": [
+        {
+          "type": "select", "id": "icon", "label": "Icon",
+          "options": [
+            { "value": "lock", "label": "Lock" },
+            { "value": "cash", "label": "Cash" },
+            { "value": "phone", "label": "Phone (UPI)" },
+            { "value": "return", "label": "Return arrow" },
+            { "value": "truck", "label": "Delivery truck" },
+            { "value": "shield", "label": "Shield" }
+          ],
+          "default": "lock"
+        },
+        { "type": "text", "id": "text", "label": "Text", "default": "Secure checkout" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Vettofit cart",
+      "blocks": [
+        { "type": "reassure", "settings": { "icon": "lock", "text": "Secure checkout" } },
+        { "type": "reassure", "settings": { "icon": "cash", "text": "COD and UPI available" } },
+        { "type": "reassure", "settings": { "icon": "return", "text": "Easy returns on sealed bottles" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

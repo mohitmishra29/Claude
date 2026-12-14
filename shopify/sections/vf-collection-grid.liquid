@@ -22,6 +22,7 @@
 
 {%- liquid
   assign ss = section.settings
+  assign look = ss.look | default: 'playful'
   assign today_num = 'now' | date: '%Y%m%d' | plus: 0
   assign total = collection.products_count | default: 0
 
@@ -65,7 +66,7 @@
 
 <vf-collection-grid
   id="vf-cg-{{ section.id }}"
-  class="vf-cg vf-scheme--{{ ss.color_scheme }}"
+  class="vf-cg vf-look--{{ look }} vf-scheme--{{ ss.color_scheme }}"
   data-section-id="{{ section.id }}"
   data-switch="{{ ss.show_switch }}"
   data-pb="{{ ss.photobomb_hover }}"
@@ -1002,6 +1003,93 @@
     {{ s }} *, {{ s }} *::before, {{ s }} *::after { transition-duration: 0.01ms !important; animation: none !important; }
     {{ s }} .vf-pc__pb { display: none !important; }
   }
+
+  /* ==========================================================================
+     Playful look: a few sticker touches, cards stay clean and premium.
+     Calm look = everything above, untouched.
+     ========================================================================== */
+  {{ s }}.vf-look--playful { --g-squig: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12'%3E%3Cpath d='M2 6c8-6 12-6 20 0s12 6 20 0 12-6 20 0 12 6 20 0 12-6 20 0 12 6 16 2' fill='none' stroke='%23FF8A74' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); --g-tint: #CFF6F3; --g-sun: #FFF0C7; }
+
+  /* Bar: Dog / Cat switch, filter chips, sort */
+  {{ s }}.vf-look--playful .vf-cg__seg { border: 1.5px solid var(--g-ink); box-shadow: 3px 3px 0 var(--g-ink); }
+  {{ s }}.vf-look--playful .vf-cg__sp input:checked + span { box-shadow: inset 0 0 0 1.5px var(--g-ink); }
+  {{ s }}.vf-look--playful .vf-cg__sheet-btn,
+  {{ s }}.vf-look--playful .vf-cg__chip,
+  {{ s }}.vf-look--playful .vf-cg__select select { border: 1.5px solid var(--g-ink); transition: box-shadow 160ms ease, transform 160ms ease, background-color 160ms ease; }
+  {{ s }}.vf-look--playful .vf-cg__chip.is-on { background: var(--g-tint); box-shadow: none; }
+  {{ s }}.vf-look--playful .vf-cg__badge,
+  {{ s }}.vf-look--playful .vf-cg__chip-n { background: var(--g-accent); color: var(--g-ink); box-shadow: 0 0 0 1.5px var(--g-ink); }
+  {{ s }}.vf-look--playful .vf-cg__opts input:checked + label .vf-cg__box { background: var(--g-signal); border-color: var(--g-ink); }
+  {{ s }}.vf-look--playful .vf-cg__opts input:checked + label .vf-cg__box::after { border-color: var(--g-ink); }
+  {{ s }}.vf-look--playful .vf-cg__pill--clear { text-decoration-style: wavy; text-decoration-color: var(--g-accent); text-decoration-thickness: 1.5px; }
+
+  /* Product card: crisp outline, lifts with a teal shadow on hover */
+  {{ s }}.vf-look--playful .vf-pc {
+    border: 1.5px solid var(--g-ink); border-radius: 22px;
+    transition: transform 220ms cubic-bezier(.2,.7,.2,1), box-shadow 220ms cubic-bezier(.2,.7,.2,1);
+  }
+  {{ s }}.vf-look--playful .vf-pc__link::after { border-radius: 22px; }
+  {{ s }}.vf-look--playful .vf-pc__media { border-bottom: 1.5px solid var(--g-ink); }
+  {{ s }}.vf-look--playful .vf-pc__chip { background: #FFFFFF; box-shadow: inset 0 0 0 1.5px var(--g-ink); }
+  {{ s }}.vf-look--playful .vf-pc__chip--save { background: var(--g-accent); transform: rotate(-3deg); }
+  {{ s }}.vf-look--playful .vf-pc__chip--soon { background: var(--g-ink); color: #FFFFFF; }
+  {{ s }}.vf-look--playful .vf-pc__dot { width: 8px; height: 8px; box-shadow: 0 0 0 1.5px var(--g-ink); }
+  {{ s }}.vf-look--playful .vf-pc .vf-btn { transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease; }
+  {{ s }}.vf-look--playful .vf-pc .vf-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+
+  /* Photobomb tile: the one place that leans in */
+  {{ s }}.vf-look--playful .vf-tile { border: 2px solid var(--g-ink); border-radius: 22px; box-shadow: 6px 6px 0 var(--g-accent); transform: rotate(-1deg); }
+  {{ s }}.vf-look--playful .vf-cg__item--tile:nth-of-type(even) .vf-tile { box-shadow: 6px 6px 0 var(--g-signal); transform: rotate(1deg); }
+  {{ s }}.vf-look--playful .vf-tile__cap strong {
+    display: inline-block; margin: 0 4px 6px 0; padding: 2px 10px; border-radius: 999px;
+    background: #FFFFFF; color: var(--g-ink); box-shadow: inset 0 0 0 1.5px var(--g-ink); font-size: .9em; transform: rotate(-2deg);
+  }
+
+  /* "Soon." card: sun note with a squiggle */
+  {{ s }}.vf-look--playful .vf-soon { background: var(--g-sun); border: 2px solid var(--g-ink); border-radius: 22px; box-shadow: 6px 6px 0 var(--g-ink); }
+  {{ s }}.vf-look--playful .vf-soon__word { position: relative; padding-bottom: 14px; }
+  {{ s }}.vf-look--playful .vf-soon__word::after,
+  {{ s }}.vf-look--playful .vf-cg__empty-line::after,
+  {{ s }}.vf-look--playful .vf-cg__sheet-title::after {
+    content: ""; display: block; width: 96px; height: 10px; margin-top: 8px; background: var(--g-squig) no-repeat left center / contain;
+  }
+  {{ s }}.vf-look--playful .vf-soon__word::after { position: absolute; left: 4px; bottom: 0; margin: 0; }
+  {{ s }}.vf-look--playful .vf-soon__field input { border: 1.5px solid var(--g-ink); }
+  {{ s }}.vf-look--playful .vf-soon .vf-btn--ghost { background: #FFFFFF; }
+
+  /* Empty state, pager, mobile sheet */
+  {{ s }}.vf-look--playful .vf-cg__empty-line::after { margin: 10px auto 0; }
+  {{ s }}.vf-look--playful .vf-cg__empty-img { border: 2px solid var(--g-ink); box-shadow: 6px 6px 0 var(--g-signal); transform: rotate(-1deg); }
+  {{ s }}.vf-look--playful .vf-cg__pages [aria-current="page"] { background: var(--g-signal); color: var(--g-ink); box-shadow: inset 0 0 0 1.5px var(--g-ink); }
+  {{ s }}.vf-look--playful .vf-cg__pager .vf-btn--ghost { box-shadow: inset 0 0 0 1.5px var(--g-ink), 3px 3px 0 var(--g-ink); }
+
+  @media (hover: hover) {
+    {{ s }}.vf-look--playful .vf-pc:hover { transform: translate(-3px, -3px); box-shadow: 6px 6px 0 var(--g-signal); }
+    {{ s }}.vf-look--playful .vf-pc .vf-btn:hover { background: var(--g-ink); box-shadow: 3px 3px 0 var(--g-accent); transform: translate(-1px, -1px); }
+    {{ s }}.vf-look--playful .vf-cg__chip:hover,
+    {{ s }}.vf-look--playful .vf-cg__sheet-btn:hover,
+    {{ s }}.vf-look--playful .vf-cg__select select:hover { box-shadow: 2px 2px 0 var(--g-ink); transform: translate(-1px, -1px); }
+    {{ s }}.vf-look--playful .vf-cg__pager .vf-btn--ghost:hover { box-shadow: inset 0 0 0 1.5px var(--g-ink), 1px 1px 0 var(--g-ink); transform: translate(2px, 2px); }
+  }
+  @media (max-width: 749px) {
+    {{ s }}.vf-look--playful .vf-cg__bar { box-shadow: 0 1.5px 0 var(--g-ink); }
+    {{ s }}.vf-look--playful .vf-cg__seg { box-shadow: 2px 2px 0 var(--g-ink); }
+    {{ s }}.vf-look--playful .vf-cg__chip,
+    {{ s }}.vf-look--playful .vf-cg__chip:hover { border: 0; box-shadow: none; transform: none; background: transparent; }
+    {{ s }}.vf-look--playful .vf-cg__grid.is-m-compact .vf-pc { border-radius: 18px; }
+    {{ s }}.vf-look--playful .vf-cg__grid.is-m-compact .vf-tile { box-shadow: 4px 4px 0 var(--g-accent); }
+    {{ s }}.vf-look--playful .vf-cg__grid.is-m-compact .vf-cg__item--tile:nth-of-type(even) .vf-tile { box-shadow: 4px 4px 0 var(--g-signal); }
+    {{ s }}.vf-look--playful .vf-cg__grid.is-m-compact .vf-soon { box-shadow: 4px 4px 0 var(--g-ink); }
+    {{ s }}.vf-look--playful .vf-cg__grid.is-m-compact .vf-soon__word::after { width: 72px; }
+  }
+  @media (min-width: 750px) {
+    {{ s }}.vf-look--playful .vf-cg__dd-body { border: 1.5px solid var(--g-ink); box-shadow: 5px 5px 0 var(--g-signal); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    {{ s }}.vf-look--playful .vf-tile, {{ s }}.vf-look--playful .vf-cg__item--tile .vf-tile,
+    {{ s }}.vf-look--playful .vf-pc:hover, {{ s }}.vf-look--playful .vf-pc__chip--save,
+    {{ s }}.vf-look--playful .vf-tile__cap strong, {{ s }}.vf-look--playful .vf-cg__empty-img { transform: none !important; }
+  }
 {% endstyle %}
 
 <script>
@@ -1461,6 +1549,12 @@
       "type": "select", "id": "color_scheme", "label": "Colour scheme",
       "options": [ { "value": "chalk", "label": "Chalk (white cards)" }, { "value": "white", "label": "White" } ],
       "default": "chalk"
+    },
+    {
+      "type": "select", "id": "look", "label": "Style",
+      "options": [ { "value": "playful", "label": "Playful (sticker touches)" }, { "value": "calm", "label": "Calm (flat and plain)" } ],
+      "default": "playful",
+      "info": "Playful keeps product cards clean, with a crisp outline and a lift on hover. Photobomb tiles and \"Soon.\" cards get the fun."
     },
     { "type": "range", "id": "per_page", "label": "Products per page", "min": 12, "max": 36, "step": 4, "default": 24 },
     {
